@@ -51,3 +51,20 @@
   | 실기기 | NOT RUN |
 - 알려진 한계: 667×375에서 홈 패널이 13px 넘쳐 스크롤됨(저장 안내가 뜨면 더 길어짐) → 7단계 UI 정비 대상. HUD의 `DAY`는 달력 날짜이며 표기 방식(예: "1일차") 최종안은 미정.
 - 다음: 4단계 E2E 환경 정식화(Playwright Test, 화면비 매트릭스, 임시 스크립트 이관).
+
+## S4. E2E 환경 정식화 — 2026-12-05
+- 승인 범위: Playwright Test 도입, 화면비 매트릭스, 임시 스크립트와 `tests/browser_test.py` 이관.
+- 변경: `playwright.config.mjs`, `tests/e2e/{helpers,storage.spec,gameplay.spec,layout.spec}.mjs`, `npm run test:e2e`, `tests/browser_test.py` 삭제(전 항목 이관), `.gitignore`에 테스트 산출물 추가.
+- 프로젝트: 기능 테스트는 `Pixel 7 landscape`(Chromium), `iPhone 14 landscape`(WebKit). 레이아웃은 가로 프리셋 5종(iPhone SE 568×320, iPhone 14 750×340, 14 Pro Max 814×380, Galaxy S9+ 658×320, Pixel 7 863×360). 브라우저 툴바를 뺀 실제 가시 영역 기준.
+- 시나리오: 저장 8(v3 저장, 재접속 복원, v1·v2 변환·보관, 손상 보관, 새 형식 거절, 직전본 복구, 오프라인 재실행), 게임플레이 7(탭 채집, 길게 누르기 중복 방지, 조이스틱+행동 동시 터치[Chromium CDP], 키보드·Esc, 세로 회전 정지·복귀, 메뉴 중 시간 정지, 시간 UI), 레이아웃 2×5(조작부 화면 내·비중첩·44px, 패널 버튼 스크롤 없이 표시).
+- 앱 수정 1건: 시드 입력칸 글자 16px. iOS는 16px 미만 입력칸에 포커스가 가면 화면을 확대한다. WebKit 테스트가 "새 탐사" 클릭에서 `<html> intercepts pointer events`로 간헐 실패하던 시점에 적용했으나, 이후 한 번 WebKit 전체 실패가 다시 발생했다가 재현되지 않아 **간헐 실패의 원인으로 확정하지 못함**. 16px 자체는 iOS 자동 확대 방지 목적으로 유지.
+- 검증:
+  | 항목 | 결과 |
+  |---|---|
+  | `npm test` | 22/22 PASS |
+  | `npm run test:e2e` | 39 PASS(예상 실패 1 포함), 1 SKIP(WebKit 동시 터치: CDP 미지원) |
+  | 반복 실행 | `--repeat-each=2~5`, workers 3/6: 위 결과와 동일. 단, 1회(repeat 3, 기본 workers) WebKit 워커의 모든 테스트가 같은 클릭 가로채기로 실패, 이후 4회 재현 안 됨 → 간헐 결함으로 관찰 중 |
+  | 실기기 | NOT RUN |
+- 발견된 결함(7단계 대상): iPhone SE 568×320에서 하단 "현황" 버튼 폭 40.8px(<44px). `test.fail`로 표시해 두었으며 수정되면 테스트가 실패로 바뀌어 표시 제거를 요구한다. 같은 화면에서 홈 패널 하단 안내 문구가 잘려 스크롤 필요(버튼은 보임).
+- 한계: 동시 터치는 CDP 제약으로 "두 손가락 동시 누름 후 함께 뗌"까지만 검증(한 손가락만 떼기 불가), WebKit은 미검증. safe area 인셋은 에뮬레이션에서 0.
+- 다음: 5단계 Phaser 스파이크.

@@ -1,0 +1,57 @@
+import { expect } from '@playwright/test';
+
+/** Open home and wait until storage is connected (new-run button usable). */
+export async function openHome(page) {
+  await page.goto('./');
+  await expect(page.locator('#offlineNote')).not.toHaveText(/연결 중/);
+}
+export async function startRun(page, seed = 'harvest') {
+  await openHome(page);
+  await page.locator('#seed').fill(seed);
+  await page.getByRole('button', { name: '새 탐사', exact: true }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await waitSaved(page);
+}
+export async function resumeRun(page) {
+  await page.getByRole('button', { name: '이어서 탐사', exact: true }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+}
+export const waitSaved = page => expect(page.locator('#saveStatus')).toHaveText('저장됨');
+/** Pause via the HUD button; pausing triggers a save. */
+export async function pauseAndSave(page) {
+  await page.locator('#pause').click();
+  await expect(page.getByRole('heading', { name: '일시정지' })).toBeVisible();
+  await waitSaved(page);
+}
+export const panelText = page => page.locator('#panel').innerText();
+
+/** Direct access to the game's IndexedDB store for seeding and assertions (separate connection). */
+export function idb(page, op, key, value) {
+  return page.evaluate(([op, key, value]) => new Promise((resolve, reject) => {
+    const open = indexedDB.open('wilderness-p0', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('saves');
+    open.onsuccess = () => {
+      const t = open.result.transaction('saves', op === 'get' || op === 'keys' ? 'readonly' : 'readwrite'), store = t.objectStore('saves');
+      const r = op === 'get' ? store.get(key) : op === 'keys' ? store.getAllKeys() : op === 'clear' ? store.clear() : store.put(value, key);
+      t.oncomplete = () => { open.result.close(); resolve(r.result ?? null); };
+      t.onerror = () => reject(String(t.error));
+    };
+  }), [op, key, value]);
+}
+/** Replace the whole store with one active record, then reload to home so the app reads it. */
+export async function seedActive(page, record) {
+  await openHome(page);
+  await idb(page, 'clear');
+  await idb(page, 'put', 'active', record);
+  await openHome(page);
+}
+export async function archives(page) {
+  const keys = await idb(page, 'keys');
+  return Promise.all(keys.filter(k => String(k).startsWith('archive:')).map(k => idb(page, 'get', k)));
+}
+/** Fail the test on any uncaught page error. */
+export function trackErrors(page) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  return () => expect(errors).toEqual([]);
+}

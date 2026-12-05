@@ -19,14 +19,11 @@ python3 -m http.server 8080 --directory dist
 ## 개발
 ```sh
 npm install
-npm test
+npm test            # 빌드 + Node 단위 테스트
+npx playwright install chromium webkit   # 최초 1회, 브라우저 다운로드
+npm run test:e2e    # 빌드 + Playwright E2E (Chromium·WebKit, 가로 기기 5종 레이아웃)
 ```
-v0.0.2 작성 환경에서는 npm registry DNS가 실패했다. 2026-12-05 로컬 Mac(Node 26.12.0, npm 11.20.0)에서 `npm install` 성공, `package-lock.json`(TypeScript 5.8.3) 생성, `npm test` 13/13 PASS. 소스는 TypeScript 내장 포매터로 줄 단위 포맷팅했으며 기존 코드와 AST 구조 동일함을 확인했다(동작 변경 없음, SW 캐시 해시만 변경). 외부 런타임 의존성 없음. Phaser는 여전히 우선 후보이며 현재의 Canvas 렌더러는 임시 어댑터다.
-
-브라우저 테스트(로컬에서 Python Playwright 설치 후):
-```sh
-python3 -m pip install playwright
-python3 -m playwright install chromium
-python3 tests/browser_test.py
-```
-`CHROMIUM_PATH` 환경 변수로 기존 Chromium 경로 지정 가능. 자동화는 실제 모바일 단말 검증을 대체하지 않는다. 브라우저 테스트는 본 환경의 URL 차단 정책으로 최초 접속에서 중단됐고 이후 assertion은 미검증이다. v0.0.2에서는 Node 자동 테스트 13개가 통과했다.
+- 구조: `src/{core,world,simulation,storage,presentation,app}`, 단위 테스트 `tests/*.test.mjs`, E2E `tests/e2e/*.spec.mjs`. E2E 서버는 `python3 -m http.server`로 `dist`를 제공한다.
+- E2E는 데스크톱에서 모바일 화면을 흉내 낸 자동화이며 실제 iOS Safari / Android Chrome 검증, safe area(노치·홈 인디케이터) 검증을 대체하지 않는다.
+- 외부 런타임 의존성 없음. 개발 의존성은 `package.json`에 정확한 버전으로 고정. Phaser는 여전히 우선 후보이며 현재의 Canvas 렌더러는 임시 어댑터다.
+- 작업·검증 기록: `P0_WORKLOG.md`.

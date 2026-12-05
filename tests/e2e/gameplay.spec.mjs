@@ -1,0 +1,103 @@
+// Input, menus, time freezing and time UI in a real browser (replaces tests/browser_test.py).
+import { test, expect } from '@playwright/test';
+import { startRun, pauseAndSave, panelText, idb, trackErrors } from './helpers.mjs';
+
+let noErrors;
+test.beforeEach(async ({ page }) => {
+  noErrors = trackErrors(page);
+  await startRun(page);
+});
+test.afterEach(() => noErrors());
+
+const center = async locator => {
+  const b = await locator.boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+const savedState = async page => (await idb(page, 'get', 'active')).current;
+
+test('tap collects once; bag lists it', async ({ page }) => {
+  await expect(page.locator('#target')).toBeVisible();
+  await page.locator('#action').tap();
+  await expect(page.locator('#count')).toHaveText('1');
+  await page.locator('#bag').tap();
+  await expect(page.getByRole('heading', { name: '가방' })).toBeVisible();
+  expect(await panelText(page)).toContain('1개');
+});
+
+test('long press opens the action menu without also performing the default action', async ({ page }) => {
+  const c = await center(page.locator('#action'));
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.down();
+  await page.waitForTimeout(550);
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: '조사하기' })).toBeVisible();
+  await page.getByRole('button', { name: '취소' }).click();
+  await expect(page.locator('#count')).toHaveText('0');
+});
+
+test('joystick held + short action tap: both independent touches take effect', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'CDP touch injection is Chromium-only');
+  const before = await savedState(page);
+  const cdp = await context.newCDPSession(page);
+  const j = await page.locator('#joystick').boundingBox(), a = await center(page.locator('#action'));
+  const move = { x: j.x + j.width * .85, y: j.y + j.height * .5, id: 1 }, act = { ...a, id: 2 };
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [move] });
+  await page.waitForTimeout(250);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [move, act] });
+  // CDP cannot lift one finger alone (touchEnd ends all), so both lift before the 400 ms long press.
+  await page.waitForTimeout(150);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(150);
+  await pauseAndSave(page);
+  const after = await savedState(page);
+  expect(after.distance).toBeGreaterThan(before.distance);
+  expect(Object.values(after.bag).reduce((a, b) => a + b, 0)).toBe(1);
+});
+
+test('keyboard moves on desktop; Esc pauses', async ({ page }) => {
+  const before = await savedState(page);
+  await page.keyboard.down('d');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('d');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: '일시정지' })).toBeVisible();
+  await expect(page.locator('#saveStatus')).toHaveText('저장됨');
+  expect((await savedState(page)).distance).toBeGreaterThan(before.distance);
+});
+
+test('portrait rotation pauses time; landscape resumes from the pause menu', async ({ page, viewport }) => {
+  await page.setViewportSize({ width: viewport.height, height: viewport.width });
+  await expect(page.locator('#rotate')).toBeVisible();
+  const t = await page.locator('#time').innerText();
+  await page.waitForTimeout(1100);
+  expect(await page.locator('#time').innerText()).toBe(t);
+  await page.setViewportSize(viewport);
+  await expect(page.locator('#rotate')).toBeHidden();
+  await page.getByRole('button', { name: '계속하기' }).click();
+  await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('menus freeze game time', async ({ page }) => {
+  await pauseAndSave(page);
+  const paused = (await savedState(page)).elapsedMs;
+  await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: '설정' }).click();
+  await page.getByRole('button', { name: '돌아가기' }).click();
+  await page.getByRole('button', { name: '메인으로' }).click();
+  await expect(page.getByRole('button', { name: '이어서 탐사' })).toBeVisible();
+  expect((await savedState(page)).elapsedMs).toBe(paused);
+});
+
+test('time UI: HUD world clock, survival duration in status, time mode in settings', async ({ page }) => {
+  await expect(page.locator('#day')).toHaveText('DAY 01');
+  await expect(page.locator('#time')).toHaveText(/^08:0\d$/);
+  await page.locator('#journal').click();
+  const status = await panelText(page);
+  expect(status).toContain('생존 현황');
+  expect(status).toMatch(/생존 시간\s+0일 0시간 \d+분/);
+  expect(status).not.toMatch(/게임 경과|시간 설정|구조 (타이머|까지)/);
+  await page.getByRole('button', { name: '닫기' }).click();
+  await page.locator('#pause').click();
+  await page.getByRole('button', { name: '설정' }).click();
+  expect(await panelText(page)).toMatch(/시간 배율 \(이 회차\)\s+하루 20분/);
+});
