@@ -81,7 +81,7 @@ export const PROFESSIONS: Record<ProfessionId, ProfessionDef> = {
   guide: {
     id: 'guide', label: '탐사 가이드', summary: '야외 활동과 길 찾기에 익숙하다. 구조 지점의 방향과 거리를 가늠한다.', scenario: 'EXP',
     skills: { survival: 3, navigation: 3, swimming: 1 }, knowledge: ['terrain'], freeSkillPoints: 1, attributeBonus: {}, playable: true,
-    gear: [{ label: '나침반', item: 'compass', chance: .7 }, { label: '나이프', item: 'knife', chance: .6 }, { label: '물병', item: 'bottle', chance: .6 }, { label: '로프', chance: .5 }]
+    gear: [{ label: '나침반', item: 'compass', chance: .7 }, { label: '나이프', item: 'knife', chance: .6 }, { label: '물병', item: 'bottle', chance: .6 }, { label: '배낭', item: 'backpack', chance: .3 }, { label: '로프', chance: .5 }]
   },
   botanist: {
     id: 'botanist', label: '식물학자', summary: '식물을 알아보고 채집이 빠르다. 다만 모든 식물을 확신하지는 못한다.', scenario: 'EXP',

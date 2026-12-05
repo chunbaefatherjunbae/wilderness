@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. */
-export const RULES_VERSION = 12;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. */
-export const CONTENT_VERSION = 7;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. */
+export const RULES_VERSION = 13;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. */
+export const CONTENT_VERSION = 8;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -427,9 +427,9 @@ export class Simulation {
     return this.state.config.traits.reduce((f, id) => f * (TRAITS[id].effect[e] ?? 1), 1);
   }
   /** Carry limits for this character: strength scales the mass limits, not the bag volume. */
-  limits(): Limits {
-    const f = this.more('STR');
-    return { ...CARRY, comfortG: Math.round(CARRY.comfortG * f), maxG: Math.round(CARRY.maxG * f) };
+  limits(bag = this.state.bag): Limits {
+    const f = this.more('STR'), pack = (Object.keys(bag) as ItemId[]).map(k => ITEMS[k].pack).filter(p => !!p).sort((a, b) => b!.volumeMl - a!.volumeMl)[0];
+    return { volumeMl: CARRY.volumeMl + (pack?.volumeMl ?? 0), comfortG: Math.round((CARRY.comfortG + (pack?.comfortG ?? 0)) * f), maxG: Math.round(CARRY.maxG * f) };
   }
   knows(k: KnowledgeId) {
     return PROFESSIONS[this.state.config.professionId].knowledge.includes(k);
@@ -677,6 +677,12 @@ export class Simulation {
     if (s.lifecycle !== 'active' || !(Number.isInteger(n) && n > 0) || !(item in ITEMS)) return '';
     if (s.action) return '작업 중에는 내려놓을 수 없다.';
     if ((s.bag[item] ?? 0) < n) return '그만큼 가지고 있지 않다.';
+    if (ITEMS[item].pack) {
+      // Never leave the rest of the load with nowhere to go: the pack can come off only when the bag fits without it.
+      const rest = { ...s.bag };
+      take(rest, item, n);
+      if (load(rest).volumeMl > this.limits(rest).volumeMl) return '배낭을 내려놓으려면 먼저 짐을 줄여야 한다.';
+    }
     take(s.bag, item, n);
     this.put(item, n);
     return `${ITEMS[item].label} ${n}개를 내려놓았다.`;

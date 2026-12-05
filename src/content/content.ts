@@ -2,11 +2,12 @@
 import type { Kind } from '../world/world.js';
 import type { SkillId } from './professions.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled';
+export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'backpack';
 /** Eating: game ms of energy / water reserve restored, and how long eating takes. */
 export type FoodDef = { energyMs: number; waterMs: number; durationMs: number; /** Untreated water: rolls WATER_RISK. */ raw?: true };
 /** returns: the container left after consuming (a bottle stays a bottle: one item, never created or lost). */
-export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId };
+/** pack: storage gear (GDD G06) - extra bag volume and comfortable mass while carried; only the best one counts. */
+export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId; pack?: { volumeMl: number; comfortG: number } };
 /** [임시] Masses/volumes are P1 placeholders (ROADMAP: provisional in P1, tuned in P2/P5). */
 export const ITEMS: Record<ItemId, ItemDef> = {
   branch: { id: 'branch', label: '나뭇가지', massG: 300, volumeMl: 600, tags: ['wood', 'fuel'] },
@@ -22,6 +23,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
   first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] },
   // [임시] P2-M4 water: one bottle in three states. Filling and boiling swap the item; drinking returns the empty bottle.
+  // [임시] P2 storage gear: carried (worn) pack adds 7 L and 3 kg of comfortable load; its own volume is the folded size.
+  backpack: { id: 'backpack', label: '배낭', massG: 900, volumeMl: 500, tags: ['pack'], pack: { volumeMl: 7000, comfortG: 3000 } },
   bottle: { id: 'bottle', label: '빈 물병', massG: 150, volumeMl: 1100, tags: ['container'] },
   bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle' },
   bottle_boiled: { id: 'bottle_boiled', label: '물병(끓인 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle' }
@@ -74,7 +77,7 @@ export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
 /** [임시] Searching the expedition camp once (P2-M5): 30 game min; each item rolled once per run (seed + runId). */
-export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }] as readonly { item: ItemId; chance: number }[] };
+export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }] as readonly { item: ItemId; chance: number }[] };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**

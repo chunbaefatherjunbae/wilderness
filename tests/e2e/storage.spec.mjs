@@ -20,7 +20,7 @@ test('new run is saved as schema v9 with run config, integer time, rescue schedu
   await pauseAndSave(page);
   const rec = await idb(page, 'get', 'active');
   expect(rec.schemaVersion).toBe(14);
-  expect(rec.current.config).toMatchObject({ seed: 'harvest', generatorVersion: 4, rulesVersion: 12, contentVersion: 7, dayMinutes: 20, startMinuteOfDay: 480, scenarioId: 'EXP', professionId: 'guide' });
+  expect(rec.current.config).toMatchObject({ seed: 'harvest', generatorVersion: 4, rulesVersion: 13, contentVersion: 8, dayMinutes: 20, startMinuteOfDay: 480, scenarioId: 'EXP', professionId: 'guide' });
   expect(rec.current.config.runId).toMatch(/^[0-9a-f]{24}$/);
   expect(rec.current).toMatchObject({ lifecycle: 'active', outcome: null, removed: {}, placed: {}, action: null, rescue: { phase: 'waiting', openMs: 168 * 3.6e6, closeMs: 240 * 3.6e6, siteId: null } });
   expect(rec.current.events.map(e => e.type)).toEqual(['rescueOpen', 'rescueClose']);

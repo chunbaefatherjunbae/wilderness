@@ -1,6 +1,6 @@
 import { World, TILE } from '../world/world.js';
 import { COMPRESSED, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type Character, type OutcomeKind, type State } from '../simulation/simulation.js';
-import { CARRY, ENTITIES, ITEMS, RECIPES, TAG_LABEL, type ItemId, type RecipeId } from '../content/content.js';
+import { ENTITIES, ITEMS, RECIPES, TAG_LABEL, type ItemId, type RecipeId } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem, type TraitId } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, skillPointsLeft, type Attributes, type ProfessionId, type SkillId } from '../content/professions.js';
 import { clockAt, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
@@ -459,7 +459,7 @@ function showPanel(name: string, reason = '') {
       if (sim) toast(sim.drop(k, 1));
       showPanel('bag');
     }));
-    line('무게 · 부피 (임시 수치)', `${(l.massG / 1000).toFixed(1)} kg · ${(l.volumeMl / 1000).toFixed(1)} / ${(CARRY.volumeMl / 1000).toFixed(1)} L`);
+    line('무게 · 부피 (임시 수치)', `${(l.massG / 1000).toFixed(1)} kg · ${(l.volumeMl / 1000).toFixed(1)} / ${(sim.limits().volumeMl / 1000).toFixed(1)} L`);
     if (l.massG > sim.limits().comfortG) paragraph('짐이 무거워 느려지고 쉽게 지쳐.', true);
     buttons(button('제작', () => showPanel('craft')), button('닫기', play, true));
   } else if (name === 'craft') {

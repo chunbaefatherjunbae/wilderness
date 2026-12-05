@@ -13,6 +13,8 @@ export const ITEMS = {
     field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
     first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] },
     // [임시] P2-M4 water: one bottle in three states. Filling and boiling swap the item; drinking returns the empty bottle.
+    // [임시] P2 storage gear: carried (worn) pack adds 7 L and 3 kg of comfortable load; its own volume is the folded size.
+    backpack: { id: 'backpack', label: '배낭', massG: 900, volumeMl: 500, tags: ['pack'], pack: { volumeMl: 7000, comfortG: 3000 } },
     bottle: { id: 'bottle', label: '빈 물병', massG: 150, volumeMl: 1100, tags: ['container'] },
     bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle' },
     bottle_boiled: { id: 'bottle_boiled', label: '물병(끓인 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle' }
@@ -57,7 +59,7 @@ export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
 /** [임시] Searching the expedition camp once (P2-M5): 30 game min; each item rolled once per run (seed + runId). */
-export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }] };
+export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }] };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**
