@@ -76,6 +76,12 @@ export const TREAT = { durationMs: 1_200_000, base: .25, perLevel: .1 };
 export const TRIP = { day: .001, dark: .005, perSurvival: .2, terrains: ['mud', 'ridge', 'ford'], nightFrom: 19, nightTo: 6 };
 /** [임시] Each skill level shortens the matching work by 10% (expert -30%). */
 export const SKILL_TIME_STEP = .1;
+/**
+ * [임시] Perception (GDD G07, P2-M6): reach in world px within which the character can tell and use things. In the
+ * dark (night away from a lit fire) it shrinks to `darkReach`, ±`perDark` px per perception point from 5. Smoke from
+ * the attacked camp is noticed within `smokeTiles`, ±`perSmoke` tiles per perception point.
+ */
+export const PERCEPTION = { reach: 52, darkReach: 30, perDark: 3, smokeTiles: 20, perSmoke: 2 };
 /** Object particle by final consonant (을/를) for Hangul labels. */
 export function obj(word) {
     const c = word.charCodeAt(word.length - 1) - 0xac00;

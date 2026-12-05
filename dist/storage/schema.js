@@ -24,9 +24,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v12: P2 M3 - injuries by body part (state.injuries); body.sprain removed (rules v10).
  * v13: P2 M4 - bottles (raw/boiled water), fill/boil actions, waterborne illness events (rules v11, content v6).
  * v14: P2 M5 - expedition camp (generator v4), state.campLooted, search action (rules v12, content v7).
- * v4-v13 were short-lived development builds: archived with an explanation, not migrated.
+ * v15: P2 M6 - state.campNoticed (smoke cue), perception rules (rules v14).
+ * v4-v14 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 function record(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 }
@@ -138,7 +139,7 @@ export function validState(v) {
     return [s.x, s.y, s.distance].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.distance >= 0
         && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
         && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
-        && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && validInjuries(s.injuries) && typeof s.campLooted === 'boolean' && (s.lifecycle === 'ended' || s.body.health > 0)
+        && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && validInjuries(s.injuries) && typeof s.campLooted === 'boolean' && typeof s.campNoticed === 'boolean' && (s.lifecycle === 'ended' || s.body.health > 0)
         && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action) && validRescue(s) && validOutcome(s) && validEvents(s) && s.events.every(e => e.seq < s.nextSeq);
 }
 /** A valid state this build can actually resume: same generator/rules/content as the running code. */
@@ -155,7 +156,7 @@ export function parseRecord(raw) {
         return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
     if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3))
         return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-    if (typeof version === 'number' && version >= 4 && version <= 13)
+    if (typeof version === 'number' && version >= 4 && version <= 14)
         return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
     if (version !== SCHEMA_VERSION)
         return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };

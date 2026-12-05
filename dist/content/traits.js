@@ -12,7 +12,7 @@ export const TRAITS = {
     sure_footed: { id: 'sure_footed', label: '조심스러운 발걸음', note: '험한 땅에서 잘 넘어지지 않는다.', cost: 1, group: 'footing', effect: { trip: .5 } },
     clumsy: { id: 'clumsy', label: '덜렁댐', note: '험한 땅에서 더 잘 넘어진다.', cost: -1, group: 'footing', effect: { trip: 1.5 } },
     heavy_sweater: { id: 'heavy_sweater', label: '땀이 많음', note: '목이 빨리 마른다.', cost: -1, effect: { water: 1.15 } },
-    night_blind: { id: 'night_blind', label: '야맹증', note: '어두울 때 험한 땅에서 두 배 잘 넘어진다.', cost: -1, effect: { tripDark: 2 } }
+    night_blind: { id: 'night_blind', label: '야맹증', note: '어두울 때 가까운 것도 잘 안 보이고, 험한 땅에서 두 배 잘 넘어진다.', cost: -1, effect: { tripDark: 2, darkSight: .6 } }
 };
 export const TRAIT_IDS = Object.keys(TRAITS);
 export const traitPoints = (ids) => ids.reduce((n, id) => n - TRAITS[id].cost, 0);

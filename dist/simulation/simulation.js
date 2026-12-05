@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,8 +17,8 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. */
-export const RULES_VERSION = 13;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). */
+export const RULES_VERSION = 14;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. */
 export const CONTENT_VERSION = 8;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -64,7 +64,7 @@ export function newState(world, runId, professionId = 'guide', character) {
     const events = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
     const config = newConfig(world.seed, runId, professionId, character), c = cellOf(world.start.x, world.start.y);
     return {
-        config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false,
+        config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false, campNoticed: false,
         ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag: startingGear(config), action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
     };
 }
@@ -115,7 +115,7 @@ export class Simulation {
                 s.map = reveal(s.map, c.cx, c.cy, WALK_REVEAL);
             }
             if (Math.floor(s.elapsedMs / 60_000) !== minute)
-                messages.push(...this.trip());
+                messages.push(...this.trip(), ...this.smoke());
         }
         return messages;
     }
@@ -127,6 +127,22 @@ export class Simulation {
         if (hour >= TRIP.nightTo && hour < TRIP.nightFrom)
             return false;
         return !this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => p.kind === 'campfire' && this.lit(p));
+    }
+    /** Reach within which things can be told apart and used: shorter in the dark, perception and traits adjust it. */
+    reach() {
+        if (!this.dark())
+            return PERCEPTION.reach;
+        return Math.round(Math.max(12, (PERCEPTION.darkReach + PERCEPTION.perDark * (this.attr('PER') - ATTR.base)) * this.trait('darkSight')));
+    }
+    /** Indirect cue (GDD G07): smoke from the attacked camp, noticed once when close enough; perception widens it. */
+    smoke() {
+        const s = this.state, c = this.world.baseCamp;
+        if (!c || s.campNoticed || s.campLooted)
+            return [];
+        if (dist(s, c) > (PERCEPTION.smokeTiles + PERCEPTION.perSmoke * (this.attr('PER') - ATTR.base)) * TILE)
+            return [];
+        s.campNoticed = true;
+        return ['바람에 탄 냄새가 실려 온다. 습격당한 야영지가 가까운 것 같다.'];
     }
     /** One roll per walked game minute on rough ground (run RNG keyed by the minute: same run, same result). */
     trip() {
@@ -380,7 +396,7 @@ export class Simulation {
         const from = this.world.start, dx = c.x - from.x, dy = c.y - from.y;
         const dir = DIRECTIONS[(Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8];
         const far = this.skill('navigation') >= 2 || this.knows('terrain') ? `, 걸어서 약 ${Math.max(1, Math.round(Math.hypot(dx, dy) / WALK_SPEED * STEPS_PER_SECOND * this.msPerStep / 3_600_000))}시간` : '';
-        return `깨어난 곳에서 대략 ${dir}${far}` + (s.campLooted ? ' (이미 뒤졌다)' : '');
+        return `깨어난 곳에서 대략 ${dir}${far}` + (s.campLooted ? ' (이미 뒤졌다)' : s.campNoticed ? ' · 근처에서 탄 냄새를 맡았다' : '');
     }
     /** A drinkable source within reach (same reach as targets). */
     waterNear() {
@@ -804,11 +820,13 @@ export class Simulation {
     }
     targets() {
         const s = this.state, site = s.rescue.phase === 'window' ? this.site() : undefined;
-        const list = this.world.nearby(s.x, s.y, 76).filter(e => !isRemoved(s.removed, e) && dist(s, e) < 52 && e.kind !== 'tree' && e.kind !== 'bush');
+        const r = this.reach(), list = this.world.nearby(s.x, s.y, r + 24).filter(e => !isRemoved(s.removed, e) && dist(s, e) < r && e.kind !== 'tree' && e.kind !== 'bush');
         if (site && dist(s, site) < 52)
             list.push({ id: site.id, kind: 'rescue', x: site.x, y: site.y, radius: 0, variant: 0 });
+        // A lit fire is its own light: always within the normal reach. The rescue site is marked (beacon) and keeps it too.
         for (const p of this.placedNear(s.x, s.y, 52))
-            list.push({ id: p.id, kind: p.kind, x: p.x, y: p.y, radius: 0, variant: 0 });
+            if (dist(s, p) < r || (p.kind === 'campfire' && this.lit(p)))
+                list.push({ id: p.id, kind: p.kind, x: p.x, y: p.y, radius: 0, variant: 0 });
         return list;
     }
     target() {

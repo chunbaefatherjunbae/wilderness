@@ -3,7 +3,7 @@
 // at most TRAIT_MAX traits, and traits in the same group conflict. Every number is a placeholder for testing.
 
 /** Rule hooks a trait can scale: body drain (water, energy), rest recovery, food-poisoning length, trip chance. */
-export type TraitEffect = 'water' | 'energy' | 'recover' | 'sickMs' | 'trip' | 'tripDark';
+export type TraitEffect = 'water' | 'energy' | 'recover' | 'sickMs' | 'trip' | 'tripDark' | 'darkSight';
 export type TraitId = 'iron_stomach' | 'weak_stomach' | 'deep_sleeper' | 'light_sleeper' | 'small_appetite' | 'big_eater'
   | 'sure_footed' | 'clumsy' | 'heavy_sweater' | 'night_blind';
 export type TraitDef = {
@@ -25,7 +25,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   sure_footed: { id: 'sure_footed', label: '조심스러운 발걸음', note: '험한 땅에서 잘 넘어지지 않는다.', cost: 1, group: 'footing', effect: { trip: .5 } },
   clumsy: { id: 'clumsy', label: '덜렁댐', note: '험한 땅에서 더 잘 넘어진다.', cost: -1, group: 'footing', effect: { trip: 1.5 } },
   heavy_sweater: { id: 'heavy_sweater', label: '땀이 많음', note: '목이 빨리 마른다.', cost: -1, effect: { water: 1.15 } },
-  night_blind: { id: 'night_blind', label: '야맹증', note: '어두울 때 험한 땅에서 두 배 잘 넘어진다.', cost: -1, effect: { tripDark: 2 } }
+  night_blind: { id: 'night_blind', label: '야맹증', note: '어두울 때 가까운 것도 잘 안 보이고, 험한 땅에서 두 배 잘 넘어진다.', cost: -1, effect: { tripDark: 2, darkSight: .6 } }
 };
 export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
 export const traitPoints = (ids: readonly TraitId[]) => ids.reduce((n, id) => n - TRAITS[id].cost, 0);
