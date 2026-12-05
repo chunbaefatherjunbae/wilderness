@@ -8,8 +8,6 @@ const inside = (b, v) => b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width + .5 &
 const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 test('play HUD: controls inside the viewport, not overlapping, touch targets >= 44 px', async ({ page, viewport }, info) => {
-  // Known defect, fix in step 7 (UI pass). test.fail turns red once it is fixed, so remove this line then.
-  test.fail(info.project.name === 'layout: iPhone SE landscape', 'KNOWN S7: 568x320 "현황" button is 40.8 px wide (< 44 px)');
   await startRun(page);
   const parts = await Promise.all(['#hud .clock', '#hud .topright', '#joystick', '#actionGroup', '#bottom'].map(s => box(page, s)));
   await page.screenshot({ path: info.outputPath('play.png') });

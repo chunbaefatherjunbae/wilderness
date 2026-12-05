@@ -106,9 +106,9 @@ function home() {
   panel.append(input);
   line('시간 배율', SUPPORTED_DAY_MINUTES.map(m => `하루 ${m}분`).join(' / '));
   const newBtn = button('새 탐사', () => {
-    if (loaded && !confirm('현재 기술 테스트 회차를 새 월드로 교체할까?')) return;
-    if (!loaded && saveIssue && !confirm('읽을 수 없는 저장을 별도 보관하고 새 탐사를 시작할까?')) return;
-    void startNew(input.value.trim() || crypto.getRandomValues(new Uint32Array(1))[0].toString(36))
+    const seed = input.value.trim() || crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+    const question = loaded ? '현재 기술 테스트 회차를 새 월드로 교체할까?' : saveIssue ? '읽을 수 없는 저장을 별도 보관하고 새 탐사를 시작할까?' : '';
+    if (question) confirmPanel(question, () => void startNew(seed)); else void startNew(seed)
   }, true);
   newBtn.disabled = !!storageError || !saveQueue;
   const bs = [newBtn];
@@ -122,20 +122,33 @@ function home() {
   panel.lastElementChild!.id = 'offlineNote';
   paragraph('키보드: WASD / 방향키 · E 행동 · Esc 정지', true);
 }
+/** In-game replacement for window.confirm (native dialogs break fullscreen/PWA flow and the game's tone). */
+function confirmPanel(question: string, yes: () => void) {
+  beginPanel('confirm');
+  title('확인');
+  paragraph(question);
+  buttons(button('취소', home), button('진행', yes, true));
+}
+function setSaveStatus(text: string) {
+  saveStatus.textContent = text;
+  const mirror = document.getElementById('pauseSave');
+  if (mirror) mirror.textContent = text;
+}
 async function save() {
   if (!sim || !saveQueue || storageError) return false;
-  saveStatus.textContent = '저장 중';
+  setSaveStatus('저장 중');
   const current = sim;
   try {
     const committed = await saveQueue.enqueue(current.state);
     current.state.revision = committed.revision;
     loaded = committed;
     saveIssue = saveNotice = '';
-    saveStatus.textContent = saveQueue.busy ? '저장 중' : '저장됨';
+    setSaveStatus(saveQueue.busy ? '저장 중' : '저장됨');
     return true
   } catch (e) {
     storageError = String(e instanceof Error ? e.message : e);
-    saveStatus.textContent = '저장 실패';
+    setSaveStatus('저장 실패');
+    saveStatus.dataset.state = 'error';
     if (mode !== 'error') showPanel('error', storageError);
     return false
   }
@@ -199,6 +212,8 @@ function showPanel(name: string, reason = '') {
   if (name === 'pause') {
     title('일시정지');
     paragraph(reason || '게임 시간은 정지되어 있어.');
+    line('저장 상태', saveStatus.textContent || '');
+    panel.lastElementChild!.lastElementChild!.id = 'pauseSave';
     buttons(button('계속하기', play, true), button('설정', () => showPanel('settings')), button('메인으로', () => {
       void returnHome()
     }));

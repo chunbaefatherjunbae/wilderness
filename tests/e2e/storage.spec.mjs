@@ -16,7 +16,6 @@ const newRunButton = page => page.getByRole('button', { name: '새 탐사', exac
 let noErrors;
 test.beforeEach(({ page }) => {
   noErrors = trackErrors(page);
-  page.on('dialog', d => d.accept());
 });
 test.afterEach(() => noErrors());
 
@@ -79,9 +78,16 @@ test('corrupt save does not block a new run and is archived, not deleted', async
   expect(await panelText(page)).toContain('손상되어');
   await expect(resumeButtons(page)).toHaveCount(0);
   await expect(newRunButton(page)).toBeEnabled();
+  // In-game confirmation (no native dialog): cancel keeps home, proceed starts the run.
   await newRunButton(page).click();
+  expect(await panelText(page)).toContain('별도 보관하고');
+  await page.getByRole('button', { name: '취소', exact: true }).click();
+  await expect(newRunButton(page)).toBeVisible();
+  await newRunButton(page).click();
+  await page.getByRole('button', { name: '진행', exact: true }).click();
   await expect(page.locator('#hud')).toBeVisible();
   await expect(page.locator('#saveStatus')).toHaveText('저장됨');
+  await expect(page.locator('#saveStatus')).toBeHidden();
   expect((await idb(page, 'get', 'active')).current.revision).toBe(1);
   expect(await archives(page)).toEqual([corrupt]);
 });
