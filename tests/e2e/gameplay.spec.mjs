@@ -87,18 +87,41 @@ test('keyboard moves on desktop; Esc pauses', async ({ page }) => {
   expect((await savedState(page)).distance).toBeGreaterThan(before.distance);
 });
 
-test('portrait rotation pauses time; landscape resumes from the pause menu', async ({ page, viewport }) => {
+test('portrait viewport turns the game to landscape; time runs and the joystick follows the turn', async ({ page, viewport }) => {
   await page.setViewportSize({ width: viewport.height, height: viewport.width });
-  await expect(page.locator('#rotate')).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/turn/);
+  // Turned game is still a landscape box, and the backing store follows it (no stretched world).
+  await expect.poll(() => page.locator('canvas').evaluate(c => c.clientWidth > c.clientHeight && Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .02)).toBe(true);
   const t = await page.locator('#time').innerText();
-  await page.waitForTimeout(1100);
-  expect(await page.locator('#time').innerText()).toBe(t);
-  await page.setViewportSize(viewport);
-  await expect(page.locator('#rotate')).toBeHidden();
-  // Backing store must follow the new box, or the world renders stretched (seen on iPhone home-screen app).
-  await expect.poll(() => page.locator('canvas').evaluate(c => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .02)).toBe(true);
+  await expect.poll(() => page.locator('#time').innerText(), { timeout: 3000 }).not.toBe(t);
+  const drag = async () => {
+    await pauseAndSave(page);
+    const before = await savedState(page);
+    await page.getByRole('button', { name: '계속하기' }).click();
+    const c = await center(page.locator('#joystick'));
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.mouse.move(c.x, c.y + 40, { steps: 4 }); // screen down
+    await page.waitForTimeout(500);
+    await page.mouse.up();
+    await pauseAndSave(page);
+    const after = await savedState(page);
+    return { dx: after.x - before.x, dy: after.y - before.y };
+  };
+  // Turned 90° clockwise: screen down is the game's right.
+  let m = await drag();
+  expect(m.dx).toBeGreaterThan(5);
+  expect(Math.abs(m.dy)).toBeLessThan(m.dx / 2);
+  await page.getByRole('button', { name: '설정' }).click();
+  await page.getByRole('button', { name: '뒤집기' }).click();
+  await expect(page.locator('html')).toHaveClass(/flip/);
+  await page.getByRole('button', { name: '돌아가기' }).click();
   await page.getByRole('button', { name: '계속하기' }).click();
-  await expect(page.locator('#overlay')).toBeHidden();
+  m = await drag();
+  expect(m.dx).toBeLessThan(-5);
+  await page.setViewportSize(viewport);
+  await expect(page.locator('html')).not.toHaveClass(/turn/);
+  await expect.poll(() => page.locator('canvas').evaluate(c => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .02)).toBe(true);
 });
 
 test('menus freeze game time', async ({ page }) => {

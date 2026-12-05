@@ -235,9 +235,9 @@ export class Renderer {
     this.resize();
   }
   resize() {
-    const r = this.canvas.getBoundingClientRect();
-    this.w = Math.max(1, Math.round(r.width));
-    this.h = Math.max(1, Math.round(r.height));
+    // Layout size, not getBoundingClientRect: the game may be turned 90° with a CSS transform.
+    this.w = Math.max(1, this.canvas.clientWidth);
+    this.h = Math.max(1, this.canvas.clientHeight);
     this.view = viewFor(this.w, this.h, devicePixelRatio, targetZoom(this.h));
     if (!this.scene) return;
     this.game.scale.resize(this.view.backingWidth, this.view.backingHeight);

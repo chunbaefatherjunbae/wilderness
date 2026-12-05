@@ -9,14 +9,30 @@ import { openStore, readSave, writeSave } from '../storage/indexedDb.js';
 import { SaveQueue } from '../storage/saveQueue.js';
 const el = (id) => document.getElementById(id);
 const targetLabel = el('target');
-const overlay = el('overlay'), panel = el('panel'), controls = el('controls'), hud = el('hud'), joystick = el('joystick'), knob = el('knob'), action = el('action'), saveStatus = el('saveStatus'), rotate = el('rotate');
+const overlay = el('overlay'), panel = el('panel'), controls = el('controls'), hud = el('hud'), joystick = el('joystick'), knob = el('knob'), action = el('action'), saveStatus = el('saveStatus'), game = el('game');
 /** Character position before the latest sim step; rendering interpolates from it (sim stays fixed-step). */
 let prev = { x: 0, y: 0 };
-let sim, db, loaded, saveQueue, mode = 'home', blocked = false, storageError = '', position = { x: 0, y: 0 }, pointer = null, keys = new Set(), last = performance.now(), acc = 0, lastSave = 0, lastHud = 0, actionPointer = null, longTimer = 0, actionTarget = '', toastTimer = 0, offlineReady = false;
+let sim, db, loaded, saveQueue, mode = 'home', storageError = '', position = { x: 0, y: 0 }, pointer = null, keys = new Set(), last = performance.now(), acc = 0, lastSave = 0, lastHud = 0, actionPointer = null, longTimer = 0, actionTarget = '', toastTimer = 0, offlineReady = false;
 /** Shown on home until the next successful save archives the old record: unreadable reason or load notice. */
 let saveIssue = '', saveNotice = '';
 /** A newer service worker finished installing and waits (TDD T09: applied only from home, after saves). */
 let updateWorker = null, applyingUpdate = false;
+/** Device preferences, kept outside the save (not part of any run). */
+const pref = (k) => {
+    try {
+        return localStorage.getItem(`wilderness.${k}`) === '1';
+    }
+    catch {
+        return false;
+    }
+};
+const setPref = (k, on) => {
+    try {
+        localStorage.setItem(`wilderness.${k}`, on ? '1' : '0');
+    }
+    catch { /* private mode: lasts this session */ }
+};
+let devMode = pref('dev'), flip = pref('flip'), turned = false;
 const renderer = new Renderer(el('world'));
 const pad = (n) => String(n).padStart(2, '0');
 const formatDuration = (d) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
@@ -42,7 +58,7 @@ function resetInput() {
     acc = 0;
 }
 function running() {
-    return !!sim && mode === 'play' && !document.hidden && !blocked && !storageError;
+    return !!sim && mode === 'play' && !document.hidden && !storageError;
 }
 function pauseFor(reason) {
     resetInput();
@@ -145,7 +161,7 @@ function home() {
             void startNew(seed);
     }, true);
     newBtn.disabled = !!storageError || !saveQueue;
-    const bs = [newBtn];
+    const bs = [newBtn, button('설정', () => showPanel('settings'))];
     if (loaded?.lifecycle === 'ended') {
         const last = loaded;
         paragraph(`지난 회차: ${OUTCOME_TITLE[last.outcome.kind]} · 생존 ${formatDuration(survivalTime(last))}`, true);
@@ -276,6 +292,25 @@ function play() {
 }
 function showPanel(name, reason = '') {
     beginPanel(name);
+    if (name === 'settings') {
+        title('설정');
+        if (sim) {
+            line('시간 배율 (이 회차)', `하루 ${sim.state.config.dayMinutes}분`);
+            paragraph(TIME_MODE_NOTE, true);
+        }
+        row('화면 방향', '세로로 잠긴 폰에서는 게임을 눕혀 보여줘. 거꾸로면 뒤집어.', button('뒤집기', () => {
+            flip = !flip;
+            setPref('flip', flip);
+            resize();
+        }));
+        row('개발자 모드', '시간 건너뛰기·구조 지점 이동 등. 사용한 회차는 결과에 표시돼.', button(devMode ? '끄기' : '켜기', () => {
+            devMode = !devMode;
+            setPref('dev', devMode);
+            showPanel('settings');
+        }));
+        buttons(button('돌아가기', () => sim ? showPanel('pause') : home(), true));
+        return;
+    }
     if (name === 'error') {
         title('저장 오류');
         paragraph(reason);
@@ -296,7 +331,7 @@ function showPanel(name, reason = '') {
         buttons(button('계속하기', play, true), button('설정', () => showPanel('settings')), button('메인으로', () => {
             void returnHome();
         }));
-        buttons(button('탐사 포기', () => {
+        buttons(...(devMode ? [button('개발자', () => showPanel('dev'))] : []), button('탐사 포기', () => {
             beginPanel('confirm');
             title('탐사 포기');
             paragraph('이 회차를 포기로 끝낼까? 기록은 영구히 남고 다시 이어할 수 없어.');
@@ -308,10 +343,13 @@ function showPanel(name, reason = '') {
             }, true));
         }));
     }
-    else if (name === 'settings') {
-        title('설정');
-        line('시간 배율 (이 회차)', `하루 ${s.config.dayMinutes}분`);
-        paragraph(TIME_MODE_NOTE, true);
+    else if (name === 'dev') {
+        title('개발자');
+        paragraph(`${formatClock(s, s.elapsedMs)} · ${s.rescue.phase === 'waiting' ? `구조 통보 ${formatClock(s, s.rescue.openMs)}` : `구조 철수 ${formatClock(s, s.rescue.closeMs)}`}`, true);
+        const skip = (ms, keep = false) => () => devDone(sim.devSkip(ms, keep));
+        buttons(button('+1시간', skip(HOUR_MS)), button('+6시간', skip(6 * HOUR_MS)), button('+1일', skip(24 * HOUR_MS)));
+        buttons(s.rescue.phase === 'waiting' ? button('구조 통보까지', skip(s.rescue.openMs - s.elapsedMs, true)) : button('구조 지점으로', () => devDone([sim.devToSite()])), button('몸 회복', () => devDone([sim.devHeal()])), button('물자 받기', () => devDone(['branch', 'stone', 'fruit_unknown'].map(k => sim.devGive(k, 4)))));
+        paragraph('시간 건너뛰기는 실제 규칙대로 몸이 소모돼(사망 가능). \'구조 통보까지\'만 몸을 유지해.', true);
         buttons(button('돌아가기', () => showPanel('pause'), true));
     }
     else if (name === 'bag') {
@@ -395,6 +433,22 @@ function showPanel(name, reason = '') {
         buttons(button('취소', play));
     }
 }
+const HOUR_MS = 3_600_000;
+/** After a developer shortcut: endings and the rescue notice go through the normal screens. */
+function devDone(messages) {
+    if (!sim)
+        return;
+    prev = { x: sim.state.x, y: sim.state.y };
+    if (sim.state.lifecycle !== 'active')
+        return void commitEnd();
+    if (sim.state.rescue.phase === 'window' && messages.some(m => m.startsWith('구조 통보')))
+        return rescueNotice();
+    showPanel('dev');
+    const m = messages.filter(Boolean);
+    if (m.length)
+        toast(m[m.length - 1]);
+    void save();
+}
 /** Window opened (GDD G02): the game pauses on a notice so it cannot be missed. */
 function rescueNotice() {
     if (!sim)
@@ -450,6 +504,8 @@ function report(s) {
     line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`, grid);
     line('확보한 물자', `${Object.values(s.bag).reduce((a, b) => a + b, 0)}개`, grid);
     line('시드', s.config.seed, grid);
+    if (s.dev)
+        line('개발자 모드', '사용함', grid);
     paragraph('이 기록은 영구히 남고, 이 회차는 다시 이어할 수 없어.', true);
     buttons(button('메인으로', home, true));
 }
@@ -503,7 +559,9 @@ function updateHud() {
     action.style.setProperty('--p', String(sim.progress()));
 }
 function joyMove(e) {
-    const r = joystick.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, max = r.width * .33, len = Math.hypot(dx, dy);
+    const r = joystick.getBoundingClientRect(), sx = e.clientX - r.left - r.width / 2, sy = e.clientY - r.top - r.height / 2;
+    // Screen delta back into the turned game's axes (see resize).
+    const dx = !turned ? sx : flip ? -sy : sy, dy = !turned ? sy : flip ? sx : -sx, max = r.width * .33, len = Math.hypot(dx, dy);
     const f = Math.min(1, max / Math.max(len, .001));
     knob.style.transform = `translate(${dx * f}px,${dy * f}px)`;
     position = len < 6 ? { x: 0, y: 0 } : { x: dx * f / max, y: dy * f / max };
@@ -602,7 +660,7 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && sim && !storageError) {
         if (mode === 'play')
             pauseFor('일시정지');
-        else if (['pause', 'settings', 'bag', 'craft', 'journal', 'actions', 'notice', 'rest'].includes(mode))
+        else if (['pause', 'settings', 'bag', 'craft', 'journal', 'actions', 'notice', 'rest', 'dev'].includes(mode))
             play();
         return;
     }
@@ -618,19 +676,18 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 function resize() {
+    // A portrait viewport (rotation-locked phone held sideways) shows the game turned 90°: always landscape.
+    const next = innerHeight > innerWidth;
+    if (next !== turned)
+        resetInput();
+    turned = next;
+    document.documentElement.classList.toggle('turn', turned);
+    document.documentElement.classList.toggle('flip', turned && flip);
+    game.style.width = turned ? `${innerHeight}px` : '';
+    game.style.height = turned ? `${innerWidth}px` : '';
     renderer.resize();
     if (sim)
         renderer.draw(sim, false, performance.now());
-    const next = innerHeight > innerWidth;
-    rotate.hidden = !next;
-    if (next && !blocked) {
-        blocked = true;
-        pauseFor('화면이 회전되어 일시정지했어.');
-    }
-    else if (!next && blocked) {
-        blocked = false;
-        resetInput();
-    }
 }
 window.addEventListener('resize', resize);
 // iOS home-screen apps can fire resize before layout settles (or not at all on launch/rotation),

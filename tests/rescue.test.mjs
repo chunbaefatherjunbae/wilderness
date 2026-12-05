@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World, TILE } from '../dist/world/world.js';
 import { Simulation, newState, gameMsPerStep, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, SITE_MIN_MS, SITE_MAX_MS, WALK_SPEED, STEPS_PER_SECOND } from '../dist/simulation/simulation.js';
-import { RESCUE_CONFIRM_MS } from '../dist/content/content.js';
+import { RESCUE_CONFIRM_MS, CARRY } from '../dist/content/content.js';
 import { validState } from '../dist/storage/schema.js';
 
 const STEP_MS = gameMsPerStep(20), OPEN = RESCUE_WAIT_MS, CLOSE = RESCUE_WAIT_MS + RESCUE_WINDOW_MS;
@@ -112,4 +112,35 @@ test('abandon ends the run; ended snapshots must be consistent', () => {
   assert.equal(validState({ ...s, outcome: null }), false, 'ended needs an outcome');
   assert.equal(validState({ ...s, lifecycle: 'active' }), false, 'active cannot carry an outcome');
   assert.equal(validState({ ...s, rescue: { ...s.rescue, closeMs: CLOSE + 1 } }), false, 'G02 timing is fixed');
+});
+
+test('developer shortcuts run through the normal rules and mark the run', () => {
+  const s = newState(world, 'run-dev'), sim = new Simulation(world, s);
+  assert.equal(s.dev, undefined);
+  // Plain skip drains the body like real time: 168 h without water ends in death, through the normal ending.
+  const dead = new Simulation(world, newState(world, 'run-dev2'));
+  dead.devSkip(OPEN);
+  assert.equal(dead.state.outcome.kind, 'dead');
+  assert.equal(dead.state.dev, true);
+  // keepBody skip stops at the notice; the site is chosen exactly like an un-skipped run.
+  const msgs = sim.devSkip(OPEN - s.elapsedMs, true);
+  assert.equal(s.rescue.phase, 'window');
+  assert.equal(s.elapsedMs, OPEN);
+  assert.ok(msgs.some(m => m.startsWith('구조 통보')));
+  assert.equal(s.rescue.siteId, openWindow('run-dev').s.rescue.siteId);
+  assert.equal(s.dev, true);
+  assert.ok(validState(s));
+  // Teleport next to the site, then the ordinary signal action ends the run as rescued.
+  assert.equal(sim.devToSite(), '구조 지점으로 이동했어.');
+  assert.equal(sim.target().kind, 'rescue');
+  sim.begin(sim.target().id, 'signal');
+  tickUntil(sim, () => s.lifecycle !== 'active');
+  assert.equal(s.outcome.kind, 'rescued');
+  assert.equal(sim.devHeal(), ''); // nothing after the end
+});
+test('developer item grant respects carrying limits', () => {
+  const s = newState(world, 'run-give'), sim = new Simulation(world, s);
+  for (let i = 0; i < 20; i++) sim.devGive('stone', 4);
+  assert.ok(sim.load().massG <= CARRY.maxG && sim.load().volumeMl <= CARRY.volumeMl && s.bag.stone > 0);
+  assert.ok(validState(s));
 });

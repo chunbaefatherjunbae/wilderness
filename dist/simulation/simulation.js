@@ -218,6 +218,62 @@ export class Simulation {
         s.events = [];
         return cause;
     }
+    /**
+     * Developer skip: advance `ms` game time through the normal step (body, events, endings), in game-minute chunks.
+     * keepBody refills the body each chunk (a marked test shortcut, not a game rule). Stops early on an ending or the rescue notice.
+     */
+    devSkip(ms, keepBody = false) {
+        const s = this.state, messages = [], phase = s.rescue.phase;
+        if (s.lifecycle !== 'active')
+            return messages;
+        s.dev = true;
+        for (let left = ms; left > 0 && s.lifecycle === 'active' && s.rescue.phase === phase;) {
+            if (keepBody)
+                s.body = { ...MAX };
+            const chunk = Math.min(CHUNK_MS, left);
+            left -= chunk;
+            messages.push(...this.step(chunk, 'idle'));
+        }
+        return messages;
+    }
+    /** Developer: stand on a walkable tile next to the announced rescue site. */
+    devToSite() {
+        const s = this.state, site = this.site();
+        if (s.lifecycle !== 'active' || !site)
+            return '아직 구조 지점이 없어.';
+        for (let r = 1; r < 8; r++)
+            for (let a = 0; a < 8; a++) {
+                const x = site.x + Math.cos(a * Math.PI / 4) * r * TILE / 2, y = site.y + Math.sin(a * Math.PI / 4) * r * TILE / 2;
+                if (!this.world.blocked(x, y, s.removed)) {
+                    if (s.action)
+                        this.cancel();
+                    s.dev = true;
+                    s.x = x;
+                    s.y = y;
+                    return '구조 지점으로 이동했어.';
+                }
+            }
+        return '구조 지점 주변에 설 곳이 없어.';
+    }
+    /** Developer: refill the body. */
+    devHeal() {
+        if (this.state.lifecycle !== 'active')
+            return '';
+        this.state.dev = true;
+        this.state.body = { ...MAX };
+        return '몸 상태를 회복했어.';
+    }
+    /** Developer: add `n` of an item, never past the carrying limits. */
+    devGive(item, n) {
+        const s = this.state, k = Math.min(n, room(s.bag, item));
+        if (s.lifecycle !== 'active')
+            return '';
+        if (!k)
+            return noRoom(s.bag, item);
+        s.dev = true;
+        add(s.bag, item, k);
+        return `${ITEMS[item].label} ${k}개 추가`;
+    }
     /** Player gives up the run (GDD: 포기). */
     abandon() {
         return this.state.lifecycle === 'active' ? this.end('abandoned', '탐사를 포기했다.') : '';
