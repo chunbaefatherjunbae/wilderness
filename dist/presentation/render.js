@@ -165,7 +165,7 @@ export class Renderer {
     built;
     map;
     images = new Map();
-    /** Entity images per chunk; only chunks around the camera are visible (Phaser does not cull plain images). */
+    /** Entity images per chunk; only chunks around the camera are on the display list (Phaser does not cull plain images). */
     chunks = [];
     shown = new Set();
     faded = [];
@@ -247,7 +247,8 @@ export class Renderer {
                     if (!scene.textures.exists(key))
                         scene.textures.addCanvas(key, sprite(e));
                     const tree = e.kind === 'tree';
-                    const im = scene.add.image(Math.round(e.x - (tree ? 36 : 24)), Math.round(e.y - (tree ? 57 : 30)), key).setOrigin(0).setDepth(e.y).setVisible(false);
+                    const im = scene.add.image(Math.round(e.x - (tree ? 36 : 24)), Math.round(e.y - (tree ? 57 : 30)), key).setOrigin(0).setDepth(e.y);
+                    im.removeFromDisplayList(); // culled until its chunk is near the camera (keeps depth sorting small)
                     this.images.set(e.id, im);
                     list.push({ id: e.id, im });
                 }
@@ -256,11 +257,12 @@ export class Renderer {
         this.built = world;
     }
     /** Updates the scene for this frame and returns the camera used, so DOM overlays can be placed with camera.toScreen. */
-    draw(sim, walking, frame, lockedTarget) {
-        const { world, state: s } = sim, view = this.view;
-        const origin = cameraOrigin(view, s.x, s.y);
+    /** `at`: render position of the character, interpolated between simulation steps (visual only; defaults to the sim state). */
+    draw(sim, walking, frame, lockedTarget, at) {
+        const { world, state: s } = sim, view = this.view, p = at ?? s;
+        const origin = cameraOrigin(view, p.x, p.y);
         const target = lockedTarget ? sim.targetById(lockedTarget) : sim.target();
-        this.shadeFor(s, origin);
+        this.shadeFor(s, p, origin);
         let rebuilt = false;
         if (this.scene && this.player && this.ring) {
             if (this.built !== world) {
@@ -275,14 +277,14 @@ export class Renderer {
                 im.setAlpha(1);
             this.faded = [];
             // Canopy hiding the character is made see-through (ART_GUIDE A03 layer 4).
-            for (const e of world.nearby(s.x, s.y, 64)) {
-                if (e.kind !== 'tree' || !(Math.abs(e.x - s.x) < 30 && s.y > e.y - 47 && s.y < e.y + 3))
+            for (const e of world.nearby(p.x, p.y, 64)) {
+                if (e.kind !== 'tree' || !(Math.abs(e.x - p.x) < 30 && p.y > e.y - 47 && p.y < e.y + 3))
                     continue;
                 const im = this.images.get(e.id);
                 if (im)
                     this.faded.push(im.setAlpha(.35));
             }
-            this.player.setTexture(`person:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 0}`).setPosition(Math.round(s.x - 12), Math.round(s.y - 31)).setDepth(s.y);
+            this.player.setTexture(`person:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 0}`).setPosition(Math.round(p.x - 12), Math.round(p.y - 31)).setDepth(p.y);
             this.ring.setVisible(!!target);
             if (target)
                 this.ring.setPosition(target.x, target.y + 4);
@@ -300,17 +302,17 @@ export class Renderer {
         for (const i of this.shown)
             if (!want.has(i))
                 for (const { im } of this.chunks[i])
-                    im.setVisible(false);
+                    im.removeFromDisplayList();
         for (const i of want)
             if (!this.shown.has(i))
                 for (const { id, im } of this.chunks[i])
-                    im.setVisible(!collected[id]);
+                    im.addToDisplayList().setVisible(!collected[id]);
         this.shown = want;
     }
     /** Day/night vignette as a DOM layer (screen space), restyled only when it changes. */
-    shadeFor(s, origin) {
+    shadeFor(s, p, origin) {
         const hour = worldClock(s).hourOfDay, night = hour < 6 || hour >= 19;
-        const px = Math.round((s.x - origin.x) * this.view.zoom), py = Math.round((s.y - origin.y) * this.view.zoom);
+        const px = Math.round((p.x - origin.x) * this.view.zoom), py = Math.round((p.y - origin.y) * this.view.zoom);
         const key = `${night}|${px}|${py}|${this.w}|${this.h}`;
         if (key === this.shadeKey)
             return;

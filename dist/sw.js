@@ -1,4 +1,4 @@
-const CACHE='wilderness-03295952d446';
+const CACHE='wilderness-f44553130dcc';
 const FILES=["./","./app/main.js","./apple-touch-icon.png","./core/rng.js","./icon.svg","./index.html","./manifest.webmanifest","./presentation/camera.js","./presentation/render.js","./simulation/simulation.js","./simulation/time.js","./storage/indexedDb.js","./storage/saveQueue.js","./storage/schema.js","./style.css","./vendor/phaser.LICENSE.md","./vendor/phaser.js","./world/world.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('wilderness-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

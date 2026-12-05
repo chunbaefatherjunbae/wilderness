@@ -8,6 +8,8 @@ import { SaveQueue } from '../storage/saveQueue.js';
 const el = (id) => document.getElementById(id);
 const targetLabel = el('target');
 const overlay = el('overlay'), panel = el('panel'), controls = el('controls'), hud = el('hud'), joystick = el('joystick'), knob = el('knob'), action = el('action'), saveStatus = el('saveStatus'), rotate = el('rotate');
+/** Character position before the latest sim step; rendering interpolates from it (sim stays fixed-step). */
+let prev = { x: 0, y: 0 };
 let sim, db, loaded, saveQueue, mode = 'home', blocked = false, storageError = '', position = { x: 0, y: 0 }, pointer = null, keys = new Set(), last = performance.now(), acc = 0, lastSave = 0, lastHud = 0, actionPointer = null, longTimer = 0, actionTarget = '', toastTimer = 0, offlineReady = false;
 /** Shown on home until the next successful save archives the old record: unreadable reason or load notice. */
 let saveIssue = '', saveNotice = '';
@@ -202,6 +204,7 @@ function play() {
     if (!sim || storageError)
         return;
     mode = 'play';
+    prev = { x: sim.state.x, y: sim.state.y }; // new or resumed run: never interpolate from another position
     resetInput();
     overlay.hidden = true;
     controls.hidden = false;
@@ -453,10 +456,13 @@ function frame(now) {
             acc += Math.min(dt, .1);
             let x = position.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = position.y + (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
             while (acc >= STEP) {
+                prev = { x: sim.state.x, y: sim.state.y };
                 sim.tick(x, y);
                 acc -= STEP;
             }
-            const frameInfo = renderer.draw(sim, Math.hypot(x, y) > .05, now, actionPointer !== null ? actionTarget : undefined);
+            const t = acc / STEP, s = sim.state;
+            const at = { x: prev.x + (s.x - prev.x) * t, y: prev.y + (s.y - prev.y) * t };
+            const frameInfo = renderer.draw(sim, Math.hypot(x, y) > .05, now, actionPointer !== null ? actionTarget : undefined, at);
             // One-time world build (thousands of sprites) is not a stall: don't let it trip the long-gap pause next frame.
             if (frameInfo.rebuilt)
                 last = performance.now();
