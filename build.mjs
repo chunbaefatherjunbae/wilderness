@@ -1,6 +1,9 @@
 import { cpSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 cpSync('public', 'dist', { recursive: true });
+// Phaser's own ESM build, resolved by the import map in index.html (no bundler). MIT: ship its license alongside.
+cpSync('node_modules/phaser/dist/phaser.esm.min.js', 'dist/vendor/phaser.js');
+cpSync('node_modules/phaser/LICENSE.md', 'dist/vendor/phaser.LICENSE.md');
 // Recursive: compiled modules live in subfolders (app/, world/, ...). '/' separators for URLs on every OS.
 const files = readdirSync('dist', { recursive: true }).map(f => String(f).split('\\').join('/'))
   .filter(f => f !== 'sw.js' && statSync('dist/' + f).isFile()).sort();

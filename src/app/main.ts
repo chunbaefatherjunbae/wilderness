@@ -415,6 +415,8 @@ function frame(now: number) {
         acc -= STEP
       }
       const frameInfo = renderer.draw(sim, Math.hypot(x, y) > .05, now, actionPointer !== null ? actionTarget : undefined);
+      // One-time world build (thousands of sprites) is not a stall: don't let it trip the long-gap pause next frame.
+      if (frameInfo.rebuilt) last = performance.now();
       // Label follows the highlighted entity on screen (also when the camera is clamped at the world edge).
       if (frameInfo.target) {
         const p = toScreen(frameInfo.view, frameInfo.origin, frameInfo.target.x, frameInfo.target.y);
@@ -431,7 +433,6 @@ function frame(now: number) {
       }
     }
   }
-  requestAnimationFrame(frame);
 }
 async function init() {
   home();
@@ -460,4 +461,4 @@ async function init() {
   }
 }
 void init();
-requestAnimationFrame(frame);
+renderer.onFrame(frame);

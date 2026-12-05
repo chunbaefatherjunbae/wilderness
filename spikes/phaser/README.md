@@ -38,3 +38,6 @@ cd spikes/phaser && npm install && npm run bench   # 빌드 + Playwright로 3개
 1. 실기기(iPhone Safari, 중저가 Android Chrome)에서 이 3개 페이지를 비교한 뒤 결정한다.
 2. 실기기에서도 같은 경향이면 **Phaser 3.90 고정**으로 P1 전에 렌더러만 교체. 4.x는 크기·성숙도 이점이 확인될 때 재검토.
 3. 실기기에서 차이가 없으면 Canvas 유지 + 청크 사전 렌더 캐시가 가장 작은 변경.
+
+## 결정 (2026-12-05)
+사용자 승인으로 **Phaser 3.90.0 채택**, 본 앱에 적용(P0_WORKLOG S11). 실기기 비교는 하지 않은 채 결정됨.

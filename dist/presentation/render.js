@@ -1,4 +1,5 @@
-import { TILE, SIZE } from '../world/world.js';
+import * as Phaser from 'phaser';
+import { TILE, SIZE, CHUNK } from '../world/world.js';
 import { random } from '../core/rng.js';
 import { worldClock } from '../simulation/time.js';
 import { cameraOrigin, targetZoom, viewFor } from './camera.js';
@@ -139,17 +140,74 @@ function person(facing, walk) {
     people.set(key, a);
     return a;
 }
+const TERRAINS = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge'];
+const VARIANTS = 6;
+function ringBitmap() {
+    return bitmap(36, 20, c => {
+        c.strokeStyle = '#dce7bc';
+        c.lineWidth = 1;
+        c.setLineDash([3, 3]);
+        c.beginPath();
+        c.ellipse(18, 10, 17, 9, 0, 0, Math.PI * 2);
+        c.stroke();
+    });
+}
+/**
+ * Phaser 3 renderer (WebGL, Canvas fallback). Same contract as the former Canvas2D renderer: it only reads
+ * simulation state; DOM input, HUD and saves stay outside. Camera math lives in camera.ts.
+ * Phaser owns the frame loop (onFrame); the game's fixed-step simulation runs inside it, before rendering.
+ */
 export class Renderer {
     canvas;
-    c;
-    w = 0;
-    h = 0;
     view = viewFor(1, 1, 1, 1);
-    tileSeed = '';
-    variants = new Map();
+    game;
+    scene;
+    built;
+    map;
+    images = new Map();
+    /** Entity images per chunk; only chunks around the camera are visible (Phaser does not cull plain images). */
+    chunks = [];
+    shown = new Set();
+    faded = [];
+    player;
+    ring;
+    shade = document.createElement('div');
+    shadeKey = '';
+    w = 1;
+    h = 1;
     constructor(canvas) {
         this.canvas = canvas;
-        this.c = canvas.getContext('2d', { alpha: false });
+        const self = this;
+        this.shade.id = 'shade';
+        canvas.after(this.shade);
+        this.game = new Phaser.Game({
+            // Phaser needs an explicit type with a supplied canvas; probe on a scratch canvas so ours stays unclaimed.
+            type: document.createElement('canvas').getContext('webgl') ? Phaser.WEBGL : Phaser.CANVAS, canvas, parent: null, width: 1, height: 1, backgroundColor: '#263a29',
+            pixelArt: true, roundPixels: true, banner: false, audio: { noAudio: true },
+            // Input stays in the DOM (independent pointer IDs for joystick/action); Phaser must not capture touches.
+            input: { keyboard: false, mouse: false, touch: false, gamepad: false },
+            scale: { mode: Phaser.Scale.NONE },
+            scene: { key: 'world', create() { self.ready(this); } }
+        });
+    }
+    /** Called once per display frame, before Phaser renders it. */
+    onFrame(cb) {
+        this.game.events.on(Phaser.Core.Events.PRE_STEP, () => cb(performance.now()));
+    }
+    ready(scene) {
+        this.scene = scene;
+        const strip = bitmap(TILE * TERRAINS.length * VARIANTS, TILE, c => TERRAINS.forEach((t, ti) => {
+            for (let v = 0; v < VARIANTS; v++)
+                c.drawImage(tile(t, v), (ti * VARIANTS + v) * TILE, 0);
+        }));
+        scene.textures.addCanvas('tiles', strip);
+        scene.textures.addCanvas('ring', ringBitmap());
+        for (let f = 0; f < 8; f++)
+            for (let w = 0; w < 2; w++)
+                scene.textures.addCanvas(`person:${f}:${w}`, person(f, w));
+        this.ring = scene.add.image(0, 0, 'ring').setDepth(1).setVisible(false);
+        this.player = scene.add.image(0, 0, 'person:2:0').setOrigin(0);
+        scene.cameras.main.setOrigin(0, 0);
         this.resize();
     }
     resize() {
@@ -157,68 +215,109 @@ export class Renderer {
         this.w = Math.max(1, Math.round(r.width));
         this.h = Math.max(1, Math.round(r.height));
         this.view = viewFor(this.w, this.h, devicePixelRatio, targetZoom(this.h));
-        this.canvas.width = this.view.backingWidth;
-        this.canvas.height = this.view.backingHeight;
+        if (!this.scene)
+            return;
+        this.game.scale.resize(this.view.backingWidth, this.view.backingHeight);
+        this.scene.cameras.main.setSize(this.view.backingWidth, this.view.backingHeight).setZoom(this.view.ppu);
     }
-    /** Draws one frame and returns the camera used, so DOM overlays can be placed with camera.toScreen. */
-    draw(sim, walking, frame, lockedTarget) {
-        const { world, state: s } = sim, c = this.c;
-        const view = this.view, ppu = view.ppu, vw = view.worldWidth, vh = view.worldHeight;
-        const origin = cameraOrigin(view, s.x, s.y), ox = origin.x, oy = origin.y;
-        c.setTransform(ppu, 0, 0, ppu, -ox * ppu, -oy * ppu);
-        c.imageSmoothingEnabled = false;
-        if (this.tileSeed !== world.seed) {
-            this.variants.clear();
-            this.tileSeed = world.seed;
+    /** Map + all entities of one world. shortcut: every entity image is created up front (~7k here); stream per chunk if worlds grow. */
+    build(world) {
+        const scene = this.scene;
+        this.map?.destroy();
+        for (const im of this.images.values())
+            im.destroy();
+        this.images.clear();
+        this.chunks = [];
+        this.shown.clear();
+        this.faded = [];
+        const data = [];
+        for (let y = 0; y < SIZE; y++) {
+            const row = [];
+            for (let x = 0; x < SIZE; x++)
+                row.push(TERRAINS.indexOf(world.terrain(x, y)) * VARIANTS + Math.floor(random(world.seed, 'tile', x, y) * VARIANTS));
+            data.push(row);
         }
-        for (let y = Math.floor(oy / TILE); y <= Math.ceil((oy + vh) / TILE); y++)
-            for (let x = Math.floor(ox / TILE); x <= Math.ceil((ox + vw) / TILE); x++) {
-                const k = y * SIZE + x;
-                let v = this.variants.get(k);
-                if (v === undefined) {
-                    v = Math.floor(random(world.seed, 'tile', x, y) * 6);
-                    this.variants.set(k, v);
+        this.map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
+        this.map.createLayer(0, this.map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0), 0, 0);
+        for (let cy = 0; cy < SIZE / CHUNK; cy++)
+            for (let cx = 0; cx < SIZE / CHUNK; cx++) {
+                const list = [];
+                for (const e of world.chunk(cx, cy)) {
+                    const key = `entity:${e.kind}${e.variant}`;
+                    if (!scene.textures.exists(key))
+                        scene.textures.addCanvas(key, sprite(e));
+                    const tree = e.kind === 'tree';
+                    const im = scene.add.image(Math.round(e.x - (tree ? 36 : 24)), Math.round(e.y - (tree ? 57 : 30)), key).setOrigin(0).setDepth(e.y).setVisible(false);
+                    this.images.set(e.id, im);
+                    list.push({ id: e.id, im });
                 }
-                c.drawImage(tile(world.terrain(x, y), v), x * TILE, y * TILE);
+                this.chunks.push(list);
             }
-        const objects = world.nearby(ox + vw / 2, oy + vh / 2, Math.max(vw, vh) / 2 + 100).filter(e => !s.collected[e.id] && e.x > ox - 70 && e.x < ox + vw + 70 && e.y > oy - 70 && e.y < oy + vh + 70);
+        this.built = world;
+    }
+    /** Updates the scene for this frame and returns the camera used, so DOM overlays can be placed with camera.toScreen. */
+    draw(sim, walking, frame, lockedTarget) {
+        const { world, state: s } = sim, view = this.view;
+        const origin = cameraOrigin(view, s.x, s.y);
         const target = lockedTarget ? sim.targetById(lockedTarget) : sim.target();
-        if (target) {
-            c.strokeStyle = '#dce7bc';
-            c.lineWidth = 1;
-            c.setLineDash([3, 3]);
-            c.beginPath();
-            c.ellipse(target.x, target.y + 4, 17, 9, 0, 0, Math.PI * 2);
-            c.stroke();
-            c.setLineDash([]);
-        }
-        const all = [...objects.map(e => ({ y: e.y, e })), { y: s.y, e: null }].sort((a, b) => a.y - b.y);
-        for (const { e } of all) {
-            if (!e) {
-                c.drawImage(person(s.facing, walking ? Math.floor(frame / 130) % 2 : 0), Math.round(s.x - 12), Math.round(s.y - 31));
-                continue;
+        this.shadeFor(s, origin);
+        let rebuilt = false;
+        if (this.scene && this.player && this.ring) {
+            if (this.built !== world) {
+                this.build(world);
+                rebuilt = true;
             }
-            const im = sprite(e);
-            if (e.kind === 'tree') {
-                const obscures = Math.abs(e.x - s.x) < 30 && s.y > e.y - 47 && s.y < e.y + 3;
-                c.globalAlpha = obscures ? .35 : 1;
-                c.drawImage(im, Math.round(e.x - 36), Math.round(e.y - 57));
-                c.globalAlpha = 1;
+            this.scene.cameras.main.setScroll(origin.x, origin.y);
+            this.cull(origin, s.collected);
+            for (const id in s.collected)
+                this.images.get(id)?.setVisible(false);
+            for (const im of this.faded)
+                im.setAlpha(1);
+            this.faded = [];
+            // Canopy hiding the character is made see-through (ART_GUIDE A03 layer 4).
+            for (const e of world.nearby(s.x, s.y, 64)) {
+                if (e.kind !== 'tree' || !(Math.abs(e.x - s.x) < 30 && s.y > e.y - 47 && s.y < e.y + 3))
+                    continue;
+                const im = this.images.get(e.id);
+                if (im)
+                    this.faded.push(im.setAlpha(.35));
             }
-            else
-                c.drawImage(im, Math.round(e.x - 24), Math.round(e.y - 30));
+            this.player.setTexture(`person:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 0}`).setPosition(Math.round(s.x - 12), Math.round(s.y - 31)).setDepth(s.y);
+            this.ring.setVisible(!!target);
+            if (target)
+                this.ring.setPosition(target.x, target.y + 4);
         }
-        // Vignette in CSS-px terms (same look as before), drawn in backing px.
-        const css = view.backingWidth / this.w;
-        c.setTransform(css, 0, 0, css, 0, 0);
-        const hour = worldClock(s).hourOfDay;
-        const night = hour < 6 || hour >= 19;
-        const px = (s.x - ox) * view.zoom, py = (s.y - oy) * view.zoom, w = this.w, h = this.h;
-        const gradient = c.createRadialGradient(px, py, night ? 35 : 90, px, py, Math.max(w, h) * .67);
-        gradient.addColorStop(0, night ? 'rgba(7,15,25,.22)' : 'rgba(14,23,16,0)');
-        gradient.addColorStop(1, night ? 'rgba(4,10,19,.79)' : 'rgba(14,23,16,.27)');
-        c.fillStyle = gradient;
-        c.fillRect(0, 0, w, h);
-        return { view, origin, target };
+        return { view, origin, target, rebuilt };
+    }
+    cull(origin, collected) {
+        const span = TILE * CHUNK, pad = 72; // sprites reach up to 57 px above / 36 px beside their anchor
+        const x0 = Math.max(0, Math.floor((origin.x - pad) / span)), x1 = Math.min(SIZE / CHUNK - 1, Math.floor((origin.x + this.view.worldWidth + pad) / span));
+        const y0 = Math.max(0, Math.floor((origin.y - pad) / span)), y1 = Math.min(SIZE / CHUNK - 1, Math.floor((origin.y + this.view.worldHeight + pad) / span));
+        const want = new Set();
+        for (let cy = y0; cy <= y1; cy++)
+            for (let cx = x0; cx <= x1; cx++)
+                want.add(cy * (SIZE / CHUNK) + cx);
+        for (const i of this.shown)
+            if (!want.has(i))
+                for (const { im } of this.chunks[i])
+                    im.setVisible(false);
+        for (const i of want)
+            if (!this.shown.has(i))
+                for (const { id, im } of this.chunks[i])
+                    im.setVisible(!collected[id]);
+        this.shown = want;
+    }
+    /** Day/night vignette as a DOM layer (screen space), restyled only when it changes. */
+    shadeFor(s, origin) {
+        const hour = worldClock(s).hourOfDay, night = hour < 6 || hour >= 19;
+        const px = Math.round((s.x - origin.x) * this.view.zoom), py = Math.round((s.y - origin.y) * this.view.zoom);
+        const key = `${night}|${px}|${py}|${this.w}|${this.h}`;
+        if (key === this.shadeKey)
+            return;
+        this.shadeKey = key;
+        const outer = Math.round(Math.max(this.w, this.h) * .67);
+        this.shade.style.background = night
+            ? `radial-gradient(circle at ${px}px ${py}px, rgba(7,15,25,.22) 35px, rgba(4,10,19,.79) ${outer}px)`
+            : `radial-gradient(circle at ${px}px ${py}px, rgba(14,23,16,0) 90px, rgba(14,23,16,.27) ${outer}px)`;
     }
 }

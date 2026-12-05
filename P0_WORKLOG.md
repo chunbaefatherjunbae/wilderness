@@ -97,3 +97,11 @@
 - 수정 후 사용자 보고: **화면 비율, 두 번 탭 확대 없음, 두 손가락 확대 없음 모두 정상.**
 - 추가 사용자 보고: 동시 터치(조이스틱+행동)와 한 손가락 떼기, 길게 누르기 중복 실행 없음, 세로 회전 정지·복귀, 비행기 모드 종료 후 재실행·이어서 탐사 복원, 10분 플레이 발열·끊김 **모두 정상**(사용자 체감 보고, 수치 측정 없음).
 - 미확인: Android 실기기, 성능 수치(fps·메모리).
+
+## S11. 렌더러 Phaser 3.90.0 도입 — 2026-12-05
+- 결정: 사용자 승인 "Phaser 도입". 버전은 스파이크 권고(4.2.1보다 39 KB 작고 성숙, ROADMAP "최신보다 안정성")에 따라 **3.90.0 고정**. 라이선스 MIT 확인, `dist/vendor/phaser.LICENSE.md` 동봉.
+- 방식: 번들러 없이 Phaser 공식 ESM 빌드(`phaser.esm.min.js`, gzip ≈317 KB)를 `dist/vendor/phaser.js`로 복사하고 `index.html` import map으로 연결. 단위 테스트·모듈 구조 변경 없음. import map은 iOS Safari 16.4+ 필요.
+- 교체: `presentation/render.ts`만 Phaser로 재작성(같은 `draw()` 계약). 기존 절차 생성 픽셀 비트맵을 텍스처로 재사용 → 화면은 Canvas 버전과 동일. 카메라 계산은 `camera.ts` 그대로(정수 ppu, Scale NONE + backing 크기 직접 지정). 입력은 DOM 유지(Phaser 입력 비활성). 야간 비네트는 DOM 레이어. 프레임 루프는 Phaser가 소유하고 시뮬레이션은 PRE_STEP에서 실행(렌더 전).
+- 발견·수정: (1) 공급한 canvas에는 `AUTO` 불가 → WebGL 지원 시 WEBGL, 아니면 CANVAS. (2) Phaser는 일반 이미지를 화면 밖 컬링하지 않음 → 청크 단위 표시/숨김. (3) 최초 월드 구성(≈7천 스프라이트)이 한 프레임 250 ms를 넘어 "긴 실행 중단"으로 자동 일시정지 → 재구성 프레임은 정지 감지에서 제외.
+- 검증: `npm test` 25/25. `npm run test:e2e` 마지막 7회 중 6회 39 PASS / 1 SKIP, 1회 병렬 부하에서 복구 테스트 `#pause` 대기 시간 초과(단독 반복 6/6 통과) → 간헐로 관찰.
+- 미검증: 실기기(iPhone/Android)에서 Phaser 버전 성능·발열·메모리, iOS 16.4 미만 동작(import map 미지원 → 시작 불가).
