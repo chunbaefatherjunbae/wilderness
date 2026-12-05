@@ -1,0 +1,147 @@
+// Headless physiology, eat/drink, rest/sleep and compressed time (TEST_PLAN P1-05, P1-06, P1-08).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { World, TILE } from '../dist/world/world.js';
+import { Simulation, newState, gameMsPerStep, RESCUE_WAIT_MS } from '../dist/simulation/simulation.js';
+import { MAX, START, drain, levels, symptoms, speedFactor, validBody } from '../dist/simulation/body.js';
+import { validState } from '../dist/storage/schema.js';
+
+const H = 3_600_000, STEP_MS = gameMsPerStep(20);
+const world = new World('body');
+const fresh = (runId = 'b') => { const s = newState(world, runId); return { s, sim: new Simulation(world, s) } };
+
+test('drain: integer, clamped, activity-scaled; health only falls while something is critical', () => {
+  const idle = drain(START, H, 'idle'), walk = drain(START, H, 'walk'), sleep = drain(START, H, 'sleep');
+  assert.equal(START.water - idle.water, H);
+  assert.equal(START.water - walk.water, 1.5 * H);
+  assert.ok(sleep.fatigue < START.fatigue && walk.fatigue > idle.fatigue);
+  for (const b of [idle, walk, sleep]) assert.ok(validBody(b));
+  let b = { ...START };
+  for (let i = 0; i < 2000; i++) b = drain(b, H, 'walk');
+  assert.deepEqual([b.water, b.energy, b.fatigue, b.health], [0, 0, MAX.fatigue, 0], 'clamped, no negatives/NaN');
+  assert.equal(drain({ ...START, water: 0 }, H, 'idle').health, START.health - 4 * H, 'no water: ~18 h to collapse from full');
+  assert.ok(speedFactor(b) >= .4);
+  assert.deepEqual(symptoms({ ...MAX, fatigue: 0 }), []);
+  assert.ok(symptoms({ ...MAX, fatigue: 0, water: 0 }).includes('탈수로 어지럽다'));
+});
+
+test('one real second idle drains exactly 72 game s of water; walking drains more and slows when exhausted', () => {
+  const { s, sim } = fresh();
+  for (let i = 0; i < 30; i++) sim.tick(0, 0);
+  assert.equal(START.water - s.body.water, 72_000);
+  const a = fresh('walk');
+  a.s.body.fatigue = MAX.fatigue; // exhausted
+  const x0 = a.s.x;
+  for (let i = 0; i < 30; i++) a.sim.tick(1, 0);
+  const tired = Math.abs(a.s.x - x0);
+  const b = fresh('walk2'), x1 = b.s.x;
+  for (let i = 0; i < 30; i++) b.sim.tick(1, 0);
+  assert.ok(tired < Math.abs(b.s.x - x1) * .7, `${tired} vs ${b.s.x - x1}`);
+});
+
+test('no water: warnings come first, then death with a cause; the end is terminal and valid', () => {
+  const { s, sim } = fresh('thirst');
+  s.body = { ...s.body, water: 0 };
+  const warnings = [];
+  while (s.lifecycle === 'active') warnings.push(...sim.tick(0, 0));
+  assert.equal(s.outcome.kind, 'dead');
+  assert.match(s.outcome.cause, /탈수/);
+  assert.ok(warnings.includes('몸 상태가 나쁘다') && warnings.includes('의식이 흐려진다'), warnings.join());
+  assert.ok(s.elapsedMs > 10 * H, 'not sudden: hours of warning');
+  assert.ok(validState(JSON.parse(JSON.stringify(s))));
+});
+
+test('death beats a rescue confirm completing on the same step (TDD T06)', () => {
+  const { s, sim } = fresh('race'), site = () => sim.site();
+  s.elapsedMs = RESCUE_WAIT_MS - STEP_MS;
+  sim.tick(0, 0);
+  Object.assign(s, { x: site().x + TILE / 2, y: site().y });
+  sim.begin(sim.target().id, 'signal');
+  s.elapsedMs = s.action.endMs - STEP_MS;
+  s.body = { ...s.body, water: 0, health: 4 * STEP_MS }; // dies on exactly the next step
+  sim.tick(0, 0);
+  assert.equal(s.outcome.kind, 'dead');
+});
+
+test('eat: consumes the item only on completion; cancel keeps it; restores energy', () => {
+  const { s, sim } = fresh('eat');
+  s.bag = { fruit_unknown: 2 };
+  assert.match(sim.beginSelf('eat', 'fruit_unknown'), /먹는 중/);
+  sim.tick(1, 0); // moving cancels
+  assert.equal(s.bag.fruit_unknown, 2);
+  const e0 = s.body.energy;
+  sim.beginSelf('eat', 'fruit_unknown');
+  while (s.action) sim.tick(0, 0);
+  assert.equal(s.bag.fruit_unknown, 1);
+  assert.ok(s.body.energy > e0 + 11 * H, 'fruit = 12 h of energy');
+  assert.equal(sim.beginSelf('eat', 'branch'), '먹을 것이 없다.');
+  s.bag = {};
+  assert.equal(sim.beginSelf('eat', 'fruit_unknown'), '먹을 것이 없다.');
+});
+
+test('drink at a water edge restores water', () => {
+  const { s, sim } = fresh('drink');
+  const water = { id: '3:4:water', kind: 'water', x: s.x + 20, y: s.y, radius: 0, variant: 0 };
+  world.nearby = (() => { const orig = World.prototype.nearby; return function (...a) { return [...orig.apply(this, a), water] } })();
+  try {
+    const t = sim.targetById(water.id);
+    assert.equal(sim.primary(t), 'drink');
+    s.body.water = 10 * H;
+    const w0 = s.body.water;
+    assert.match(sim.begin(water.id, 'drink'), /마시는 중/);
+    while (s.action) sim.tick(0, 0);
+    assert.ok(s.body.water > w0 + 20 * H);
+    assert.ok(validState(JSON.parse(JSON.stringify(s))));
+  } finally { delete world.nearby }
+});
+
+test('sleep: compressed time lands exactly, independent of frame budgets; recovers fatigue', () => {
+  const runs = [[28.8e6], Array(500).fill(57_601), Array(3000).fill(9_999)].map((budgets, i) => {
+    const { s, sim } = fresh('sleep');
+    s.body.fatigue = 15 * H;
+    sim.beginSelf('sleep', 8);
+    let left = 0;
+    for (const b of budgets) { if (!s.action) break; left = sim.compress(left + b).left }
+    while (s.action) left = sim.compress(left + 60_000).left;
+    return s;
+  });
+  for (const s of runs) {
+    assert.equal(s.elapsedMs, 8 * H, 'ends exactly at the chosen time');
+    assert.equal(s.activeTicks, 0, 'compressed time is not real play time');
+  }
+  assert.deepEqual(runs[1], runs[0]);
+  assert.deepEqual(runs[2], runs[0]);
+  assert.equal(runs[0].body.fatigue, 0);
+});
+
+test('sleep is interrupted by danger and by the rescue notice, at the exact event time', () => {
+  const a = fresh('wake-thirst');
+  a.s.body.water = MAX.water * .3 + H; // reaches "심한 갈증" within the night
+  a.sim.beginSelf('sleep', 8);
+  const msgs = [];
+  while (a.s.action) msgs.push(...a.sim.compress(1e9).messages);
+  assert.ok(msgs.some(m => m.startsWith('잠에서 깼다')), msgs.join());
+  assert.ok(a.s.elapsedMs < 8 * H);
+
+  const b = fresh('wake-notice');
+  b.s.elapsedMs = RESCUE_WAIT_MS - 2 * H;
+  b.s.body = { ...MAX, fatigue: 0 };
+  b.sim.beginSelf('sleep', 8);
+  while (b.s.action) b.sim.compress(1e9);
+  assert.equal(b.s.elapsedMs, RESCUE_WAIT_MS, 'woken exactly when the window opens');
+  assert.equal(b.s.rescue.phase, 'window');
+});
+
+test('saved mid-sleep: valid snapshot, resumes and finishes', () => {
+  const { s, sim } = fresh('mid');
+  sim.beginSelf('sleep', 4);
+  sim.compress(H);
+  const restored = JSON.parse(JSON.stringify(s));
+  assert.ok(validState(restored));
+  assert.equal(validState({ ...restored, action: { ...restored.action, endMs: restored.action.endMs + 1 } }), false, 'sleep length must be whole hours');
+  const sim2 = new Simulation(new World('body'), restored);
+  while (restored.action) sim2.compress(1e9);
+  assert.equal(restored.elapsedMs, 4 * H);
+  assert.equal(validState({ ...restored, body: { ...restored.body, water: -1 } }), false);
+  assert.equal(validState({ ...restored, body: { ...restored.body, health: 0 } }), false, 'active run cannot be at 0 health');
+});

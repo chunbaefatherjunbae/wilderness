@@ -2,7 +2,8 @@
 export const ITEMS = {
     branch: { id: 'branch', label: '나뭇가지', massG: 300, volumeMl: 600, tags: ['wood', 'fuel'] },
     stone: { id: 'stone', label: '돌', massG: 800, volumeMl: 300, tags: ['stone'] },
-    fruit_unknown: { id: 'fruit_unknown', label: '미확인 열매', massG: 150, volumeMl: 200, tags: ['food', 'unidentified'] }
+    // [임시] Unknown fruit is not toxic by itself (GDD G05); its risks arrive with M5. 12 h energy, 2 h water.
+    fruit_unknown: { id: 'fruit_unknown', label: '미확인 열매', massG: 150, volumeMl: 200, tags: ['food', 'unidentified'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 } }
 };
 /** [임시] Durations in game ms (1 game min = 0.83 real s at the 20-minute day). */
 export const ENTITIES = {
@@ -11,7 +12,8 @@ export const ENTITIES = {
     stone: { label: '돌', inspect: '손에 들 수 있는 돌이다.', collect: { item: 'stone', durationMs: 60_000 } },
     branch: { label: '나뭇가지', inspect: '지면에 떨어진 마른 가지다.', collect: { item: 'branch', durationMs: 60_000 } },
     fruit: { label: '미확인 열매', inspect: '종류를 알 수 없는 열매다.', collect: { item: 'fruit_unknown', durationMs: 90_000 } },
-    water: { label: '물가', inspect: '물이 고이거나 흐르는 곳이다. 수질은 확인되지 않았다.' },
+    // [임시] One drink restores 24 h of water reserve. Untreated-water risk arrives with M5.
+    water: { label: '물가', inspect: '물이 고이거나 흐르는 곳이다. 수질은 확인되지 않았다.', drink: { waterMs: 86_400_000, durationMs: 120_000 } },
     camp: { label: '버려진 야영지', inspect: '오래전에 사람이 머문 흔적이 있다.' },
     ruin: { label: '오래된 구조물', inspect: '무너진 돌 구조물이다. 누가 만들었는지는 알 수 없다.' },
     viewpoint: { label: '높은 바위', inspect: '주변보다 높이 솟은 바위 지대다.' },
@@ -31,6 +33,8 @@ export function validateContent() {
             errors.push(`item ${key}: 질량은 양수`);
         if (!(d.volumeMl > 0 && Number.isFinite(d.volumeMl)))
             errors.push(`item ${key}: 부피는 양수`);
+        if (d.food && ![d.food.energyMs, d.food.waterMs, d.food.durationMs].every(n => Number.isInteger(n) && n >= 0) || d.food?.durationMs === 0)
+            errors.push(`item ${key}: 음식 값은 0 이상의 정수`);
     }
     for (const [key, d] of Object.entries(ENTITIES)) {
         if (!d.label || !d.inspect)
@@ -39,6 +43,8 @@ export function validateContent() {
             errors.push(`entity ${key}: 없는 아이템 ${d.collect.item}`);
         if (d.collect && !(Number.isInteger(d.collect.durationMs) && d.collect.durationMs > 0))
             errors.push(`entity ${key}: 작업 시간은 양의 정수`);
+        if (d.drink && !(Number.isInteger(d.drink.durationMs) && d.drink.durationMs > 0 && Number.isInteger(d.drink.waterMs) && d.drink.waterMs > 0))
+            errors.push(`entity ${key}: 마시기 값은 양의 정수`);
     }
     return errors;
 }

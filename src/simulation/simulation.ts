@@ -1,6 +1,7 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved, type Entity, type Removed, type World } from '../world/world.js';
 import { ENTITIES, ITEMS, RESCUE_CONFIRM_MS, type ItemId } from '../content/content.js';
 import { random } from '../core/rng.js';
+import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, worsened, type Body, type Mode } from './body.js';
 import { schedule, takeDue, type GameEvent } from '../core/events.js';
 /** Fixed simulation step: 30 steps per real second while the game runs. */
 export const STEPS_PER_SECOND = 30, STEP = 1 / STEPS_PER_SECOND;
@@ -10,10 +11,10 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. */
-export const RULES_VERSION = 3;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. */
-export const CONTENT_VERSION = 2;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. */
+export const RULES_VERSION = 4;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. */
+export const CONTENT_VERSION = 3;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -35,7 +36,13 @@ export type RunConfig = {
   startMinuteOfDay: number
 };
 /** One running timed action (GDD G09). Time spent stays spent when cancelled; the result only lands on completion. */
-export type ActionState = { seq: number; kind: 'collect' | 'signal'; target: string; startMs: number; endMs: number };
+export type ActionKind = 'collect' | 'signal' | 'drink' | 'eat' | 'rest' | 'sleep';
+/** target: entity id (collect/signal/drink), item id (eat), '' (rest/sleep). */
+export type ActionState = { seq: number; kind: ActionKind; target: string; startMs: number; endMs: number };
+/** Rest and sleep run with compressed time (GDD G03, TDD T03). */
+export const COMPRESSED: readonly ActionKind[] = ['rest', 'sleep'];
+/** Largest single physiology step while compressed: one game minute (keeps linear-threshold error small). */
+const CHUNK_MS = 60_000;
 /** TDD T06. EXP: request at 0, WAITING until openMs, WINDOW until closeMs, then over. The site is fixed when announced. */
 export type RescueState = { phase: 'waiting' | 'window' | 'over'; requestMs: number; openMs: number; closeMs: number; siteId: string | null };
 export type OutcomeKind = 'rescued' | 'failed' | 'dead' | 'abandoned';
@@ -46,6 +53,7 @@ export type State = {
   lifecycle: 'active' | 'ended';
   rescue: RescueState;
   outcome: Outcome | null;
+  body: Body;
   x: number;
   y: number;
   /** Game time since run start, integer ms. Survival time and the world clock derive from it. */
@@ -75,7 +83,7 @@ export function newState(world: World, runId?: string): State {
   // Window open/close are queued once at start (seq 1, 2): the close beats any action completing at the same ms.
   const events: GameEvent[] = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
   return {
-    config: newConfig(world.seed, runId), lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null,
+    config: newConfig(world.seed, runId), lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START },
     ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, bag: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4
   };
 }
@@ -95,11 +103,11 @@ export class Simulation {
       dx /= len;
       dy /= len
     }
-    const s = this.state;
-    if (len > .05) {
+    const s = this.state, moving = len > .05;
+    if (moving) {
       // Moving cancels the running action (GDD G09: input release/cancel stops work immediately).
       if (s.action) messages.push(this.cancel());
-      const speed = WALK_SPEED * (this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'mud' ? .62 : 1);
+      const speed = WALK_SPEED * speedFactor(s.body) * (this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'mud' ? .62 : 1);
       const ox = s.x, oy = s.y;
       const x = s.x + dx * speed * dt, y = s.y + dy * speed * dt;
       if (!this.world.blocked(x, s.y, s.removed)) s.x = x;
@@ -107,13 +115,43 @@ export class Simulation {
       s.distance += Math.hypot(s.x - ox, s.y - oy);
       s.facing = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
     }
-    s.elapsedMs += this.msPerStep;
     s.activeTicks++;
+    messages.push(...this.step(this.msPerStep, moving ? 'walk' : 'idle'));
+    return messages;
+  }
+  /**
+   * Compressed time for rest/sleep (TDD T03): spends up to `budgetMs` game ms in steps of at most one game minute,
+   * cut at the next queued event, so events land on their exact time and the result does not depend on how the
+   * budget was split across frames. Returns messages and the unspent budget. Stops when the action ends.
+   */
+  compress(budgetMs: number): { messages: string[]; left: number } {
+    const s = this.state, messages: string[] = [];
+    while (s.lifecycle === 'active' && s.action && COMPRESSED.includes(s.action.kind)) {
+      const chunk = Math.min(CHUNK_MS, s.events[0].at - s.elapsedMs);
+      if (chunk > budgetMs) break;
+      budgetMs -= chunk;
+      messages.push(...this.step(chunk, s.action.kind === 'sleep' ? 'sleep' : 'rest'));
+    }
+    return { messages, left: budgetMs };
+  }
+  /** Advance game time by `ms` in `mode`: body first (death beats anything due at the same time), then due events. */
+  private step(ms: number, mode: Mode): string[] {
+    const s = this.state, messages: string[] = [], before = levels(s.body);
+    s.elapsedMs += ms;
+    s.body = drain(s.body, ms, mode);
+    if (s.body.health === 0) return [this.end('dead', DEATH_CAUSE[critical(s.body) ?? 'water'])];
+    const worse = worsened(before, levels(s.body));
+    messages.push(...worse);
+    // Danger wakes the sleeper (GDD G05/G09): a symptom reaching a severe level interrupts rest/sleep.
+    if (s.action && COMPRESSED.includes(s.action.kind) && Object.values(levels(s.body)).some((l, i) => l >= 2 && l > Object.values(before)[i])) {
+      this.cancel();
+      messages.push(`잠에서 깼다: ${worse[worse.length - 1]}`);
+    }
     for (const event of takeDue(s.events, s.elapsedMs)) {
       if (s.lifecycle !== 'active') break;
       messages.push(...this.handle(event));
     }
-    return messages;
+    return messages.filter(Boolean);
   }
   private handle(event: GameEvent): string[] {
     const s = this.state, a = s.action, r = s.rescue;
@@ -122,6 +160,7 @@ export class Simulation {
       r.phase = 'window';
       r.siteId = this.pickSite();
       const site = this.site();
+      if (s.action && COMPRESSED.includes(s.action.kind)) this.cancel(); // the notice wakes the player
       return [site ? `구조 통보: ${site.clue}` : '구조 통보: 접근 가능한 구조 지점을 찾지 못했다.'];
     }
     if (event.type === 'rescueClose') {
@@ -134,6 +173,22 @@ export class Simulation {
       // Reaching here means completion < closeMs: at exactly closeMs the close event (lower seq) already ended the run.
       if (r.phase === 'window' && a.target === r.siteId) return [this.end('rescued', '구조 지점에서 구조대와 만났다.')];
       return ['구조 확인에 실패했다.'];
+    }
+    if (a.kind === 'rest' || a.kind === 'sleep') return [a.kind === 'sleep' ? '잠에서 깼다.' : '휴식을 마쳤다.'];
+    if (a.kind === 'eat') {
+      const food = ITEMS[a.target as ItemId]?.food;
+      // Consumed only on completion (G09: cancelling keeps the item).
+      if (!food || !s.bag[a.target as ItemId]) return ['먹을 것이 없다.'];
+      s.bag[a.target as ItemId]! -= 1;
+      if (!s.bag[a.target as ItemId]) delete s.bag[a.target as ItemId];
+      s.body = { ...s.body, energy: Math.min(MAX.energy, s.body.energy + food.energyMs), water: Math.min(MAX.water, s.body.water + food.waterMs) };
+      return [`${ITEMS[a.target as ItemId].label}을(를) 먹었다.`];
+    }
+    if (a.kind === 'drink') {
+      const e = this.entity(a.target), drink = e && ENTITIES[e.kind].drink;
+      if (!drink) return ['물가가 멀어졌다.'];
+      s.body = { ...s.body, water: Math.min(MAX.water, s.body.water + drink.waterMs) };
+      return ['물을 마셨다.'];
     }
     const e = this.entity(a.target);
     const def = e && ENTITIES[e.kind].collect;
@@ -180,12 +235,41 @@ export class Simulation {
     return this.world.nearby(s.x, s.y, TILE * CHUNK).find(e => e.id === id);
   }
   /** Start an action on a nearby target. Inspect is instant; collect becomes a timed action resolved by the event queue. */
-  begin(id: string, kind: 'collect' | 'inspect' | 'signal'): string {
+  /** Start a timed action that needs no world target: eat an item from the bag, rest, or sleep for `hours`. */
+  beginSelf(kind: 'eat' | 'rest' | 'sleep', arg: string | number): string {
+    const s = this.state;
+    if (s.lifecycle !== 'active') return '';
+    if (s.action) return '이미 다른 작업 중이다.';
+    let target = '', duration: number;
+    if (kind === 'eat') {
+      const item = ITEMS[arg as ItemId];
+      if (!item?.food || !s.bag[arg as ItemId]) return '먹을 것이 없다.';
+      target = item.id;
+      duration = item.food.durationMs;
+    } else {
+      const hours = Number(arg);
+      if (!(Number.isInteger(hours) && hours >= 1 && hours <= 12)) return '';
+      duration = hours * 3_600_000;
+    }
+    const seq = s.nextSeq++;
+    s.action = { seq, kind, target, startMs: s.elapsedMs, endMs: s.elapsedMs + duration };
+    schedule(s.events, { at: s.action.endMs, seq, type: 'actionDone' });
+    return kind === 'eat' ? `${ITEMS[target as ItemId].label} 먹는 중…` : kind === 'sleep' ? '잠드는 중…' : '쉬는 중…';
+  }
+  begin(id: string, kind: 'collect' | 'inspect' | 'signal' | 'drink'): string {
     const s = this.state, e = this.targetById(id);
     if (s.lifecycle !== 'active') return '';
     if (!e) return '대상이 범위를 벗어났다.';
     const def = ENTITIES[e.kind];
     if (kind === 'inspect') return def.inspect;
+    if (kind === 'drink') {
+      if (!def.drink) return '여기서는 마실 수 없다.';
+      if (s.action) return '이미 다른 작업 중이다.';
+      const seq = s.nextSeq++;
+      s.action = { seq, kind: 'drink', target: e.id, startMs: s.elapsedMs, endMs: s.elapsedMs + def.drink.durationMs };
+      schedule(s.events, { at: s.action.endMs, seq, type: 'actionDone' });
+      return '물을 마시는 중…';
+    }
     if (kind === 'signal') {
       if (e.kind !== 'rescue') return '여기서는 구조를 확인할 수 없다.';
       if (s.action) return '이미 다른 작업 중이다.';
@@ -215,8 +299,8 @@ export class Simulation {
     return a ? Math.min(1, (this.state.elapsedMs - a.startMs) / (a.endMs - a.startMs)) : 0;
   }
   /** Default action for a target: confirm rescue at the site, pick up collectables, otherwise inspect. */
-  primary(e: Entity): 'signal' | 'collect' | 'inspect' {
-    return e.kind === 'rescue' ? 'signal' : ENTITIES[e.kind].collect ? 'collect' : 'inspect';
+  primary(e: Entity): 'signal' | 'collect' | 'drink' | 'inspect' {
+    return e.kind === 'rescue' ? 'signal' : ENTITIES[e.kind].collect ? 'collect' : ENTITIES[e.kind].drink ? 'drink' : 'inspect';
   }
   private targets() {
     const s = this.state, site = s.rescue.phase === 'window' ? this.site() : undefined;

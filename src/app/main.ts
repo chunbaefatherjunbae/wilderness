@@ -1,5 +1,6 @@
 import { World, TILE } from '../world/world.js';
-import { Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type OutcomeKind, type State } from '../simulation/simulation.js';
+import { COMPRESSED, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type OutcomeKind, type State } from '../simulation/simulation.js';
+import { symptoms } from '../simulation/body.js';
 import { ENTITIES, ITEMS, type ItemId } from '../content/content.js';
 import { clockAt, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
@@ -22,7 +23,10 @@ const formatClock = (s: State, ms: number) => {
   return `DAY ${pad(c.day)} ${pad(c.hour)}:${pad(c.minute)}`;
 };
 const OUTCOME_TITLE: Record<OutcomeKind, string> = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
-const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', inspect: '조사' } as const;
+const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', inspect: '조사' } as const;
+/** Compressed time while resting/sleeping: game ms per real ms (8 game hours in about 6 real seconds). */
+const COMPRESS_RATE = 4800;
+let compressBudget = 0;
 // Only validated modes are offered (ROADMAP P1); the rest wait for the P0 movement/distance decision.
 const TIME_MODE_NOTE = '회차 시작 시 고정되며 진행 중에는 바꿀 수 없어. 다른 배율은 이동·거리 모델 검증 후 제공.';
 function resetInput() {
@@ -257,12 +261,19 @@ function showPanel(name: string, reason = '') {
       const mass = entries.reduce((a, [k, n]) => a + ITEMS[k as ItemId].massG * (n ?? 0), 0), volume = entries.reduce((a, [k, n]) => a + ITEMS[k as ItemId].volumeMl * (n ?? 0), 0);
       line('합계 (임시 수치)', `${(mass / 1000).toFixed(1)} kg · ${(volume / 1000).toFixed(1)} L`);
     }
-    paragraph('수납 한계·사용·제작은 이후 단계에서 추가돼.', true);
+    const edible = entries.filter(([k]) => ITEMS[k as ItemId].food);
+    if (edible.length) buttons(...edible.map(([k]) => button(`${ITEMS[k as ItemId].label} 먹기`, () => {
+      play();
+      if (sim) toast(sim.beginSelf('eat', k));
+      updateHud();
+    })));
+    paragraph('수납 한계·제작은 이후 단계에서 추가돼.', true);
     buttons(button('닫기', play, true));
   } else if (name === 'journal') {
     title('생존 현황');
     line('시드', s.config.seed);
     line('생존 시간', formatDuration(survivalTime(s)));
+    line('몸 상태', symptoms(s.body).join(', ') || '특이 증상 없음');
     line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`);
     const site = sim.site();
     if (s.rescue.phase === 'waiting') line('구조 통보 예정', formatClock(s, s.rescue.openMs));
@@ -272,6 +283,16 @@ function showPanel(name: string, reason = '') {
     }
     paragraph('생리 규칙(허기·갈증·피로)은 아직 적용하지 않았어.', true);
     buttons(button('닫기', play, true));
+  } else if (name === 'rest') {
+    title('쉬기');
+    paragraph('쉬거나 자는 동안 시간이 빠르게 흘러. 갈증·허기가 심해지거나 구조 통보가 오면 깨어나고, 행동 버튼으로 언제든 멈출 수 있어.', true);
+    const start = (kind: 'rest' | 'sleep', hours: number) => () => {
+      play();
+      if (sim) toast(sim.beginSelf(kind, hours));
+      updateHud();
+    };
+    buttons(button('휴식 1시간', start('rest', 1)), button('잠 4시간', start('sleep', 4)), button('잠 8시간', start('sleep', 8), true));
+    buttons(button('취소', play));
   } else if (name === 'actions') {
     const e = sim.targetById(reason);
     title(e ? ENTITIES[e.kind].label : '대상 없음');
@@ -351,7 +372,7 @@ async function returnHome() {
     home();
   }
 }
-function doAction(id: string, kind?: 'collect' | 'inspect' | 'signal') {
+function doAction(id: string, kind?: 'collect' | 'inspect' | 'signal' | 'drink') {
   if (!running() || !sim) return;
   if (sim.state.action && !kind) {
     // The action button doubles as cancel while work is running (GDD G09).
@@ -375,6 +396,10 @@ function updateHud() {
   const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
   el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t];
   el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
+  const sym = symptoms(s.body).slice(0, 2).join(' · '), symEl = el('symptoms');
+  symEl.textContent = sym;
+  symEl.hidden = !sym;
+  el('sleeping').hidden = !(s.action && COMPRESSED.includes(s.action.kind));
   const e = actionPointer !== null ? sim.targetById(actionTarget) : sim.target();
   const target = el('target');
   target.hidden = !e;
@@ -461,6 +486,11 @@ el('bag').onclick = () => {
   showPanel('bag');
   void save()
 };
+el('rest').onclick = () => {
+  if (!running()) return;
+  showPanel('rest');
+  void save()
+};
 el('journal').onclick = () => {
   showPanel('journal');
   void save()
@@ -468,7 +498,7 @@ el('journal').onclick = () => {
 const moveKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sim && !storageError) {
-    if (mode === 'play') pauseFor('일시정지'); else if (['pause', 'settings', 'bag', 'journal', 'actions', 'notice'].includes(mode)) play();
+    if (mode === 'play') pauseFor('일시정지'); else if (['pause', 'settings', 'bag', 'journal', 'actions', 'notice', 'rest'].includes(mode)) play();
     return
   }
   if (!running() || e.target instanceof HTMLInputElement) return;
@@ -514,16 +544,29 @@ function frame(now: number) {
     } else {
       acc += Math.min(dt, .1);
       let x = position.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = position.y + (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
-      let gained = false;
-      const phase = sim.state.rescue.phase;
-      while (acc >= STEP && sim.state.lifecycle === 'active') {
-        prev = { x: sim.state.x, y: sim.state.y };
-        for (const m of sim.tick(x, y)) {
-          toast(m);
-          gained ||= m.endsWith('획득');
+      const phase = sim.state.rescue.phase, actionBefore = sim.state.action?.seq;
+      if (sim.state.action && COMPRESSED.includes(sim.state.action.kind)) {
+        // Compressed time (rest/sleep). Any movement input wakes the player (G09 cancel).
+        acc = 0;
+        if (Math.hypot(x, y) > .05) {
+          toast(sim.cancel());
+          compressBudget = 0;
+        } else {
+          const r = sim.compress(compressBudget + Math.min(dt, .1) * 1000 * COMPRESS_RATE);
+          compressBudget = sim.state.action ? r.left : 0;
+          for (const m of r.messages) toast(m);
         }
-        acc -= STEP
+        prev = { x: sim.state.x, y: sim.state.y };
+      } else {
+        compressBudget = 0;
+        while (acc >= STEP && sim.state.lifecycle === 'active') {
+          prev = { x: sim.state.x, y: sim.state.y };
+          for (const m of sim.tick(x, y)) toast(m);
+          acc -= STEP
+        }
       }
+      // Save when an action finished (pickup, meal, drink, wake-up).
+      const gained = actionBefore !== undefined && sim.state.action?.seq !== actionBefore;
       if (sim.state.lifecycle !== 'active') {
         void commitEnd();
         return

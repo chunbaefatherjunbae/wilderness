@@ -1,6 +1,7 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
-import { ITEMS } from '../content/content.js';
+import { ITEMS, type ItemId } from '../content/content.js';
+import { validBody } from '../simulation/body.js';
 import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPORTED_DAY_MINUTES, type ActionState, type RunConfig, type State } from '../simulation/simulation.js';
 
 /**
@@ -9,8 +10,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v4: P1 M1 - 1024-tile world (generator v2), chunked world deltas, typed items, timed action + event queue.
  *     Short-lived test build without rescue rules; archived like P0 (no migration).
  * v5: P1 M2 - rescue state machine, terminal lifecycle + outcome.
+ * v6: P1 M3 - body (water/energy/fatigue/health), eat/drink/rest/sleep actions.
+ * v4-v5 were short-lived P1 development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 export type SaveRecord = { schemaVersion: typeof SCHEMA_VERSION; current: State; previous?: State };
 export type Loaded =
   | { status: 'empty' }
@@ -53,8 +56,16 @@ function validAction(a: unknown) {
   if (a === null) return true;
   if (!record(a)) return false;
   const x = a as unknown as ActionState;
-  return positiveInt(x.seq) && typeof x.target === 'string' && nonNegativeInt(x.startMs) && nonNegativeInt(x.endMs) && x.endMs > x.startMs
-    && (x.kind === 'collect' ? ENTITY_ID.test(x.target) : x.kind === 'signal' && RESCUE_ID.test(x.target));
+  if (!(positiveInt(x.seq) && typeof x.target === 'string' && nonNegativeInt(x.startMs) && nonNegativeInt(x.endMs) && x.endMs > x.startMs)) return false;
+  const hours = (x.endMs - x.startMs) / 3_600_000;
+  switch (x.kind) {
+    case 'collect': return ENTITY_ID.test(x.target);
+    case 'signal': return RESCUE_ID.test(x.target);
+    case 'drink': return /^\d+:\d+:water$/.test(x.target);
+    case 'eat': return x.target in ITEMS && !!ITEMS[x.target as ItemId].food;
+    case 'rest': case 'sleep': return x.target === '' && Number.isInteger(hours) && hours >= 1 && hours <= 12;
+    default: return false;
+  }
 }
 function validRescue(s: State) {
   const r = s.rescue as unknown;
@@ -78,6 +89,7 @@ export function validState(v: unknown): v is State {
   return [s.x, s.y, s.distance].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.distance >= 0
     && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
     && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
+    && validBody(s.body) && (s.lifecycle === 'ended' || s.body.health > 0)
     && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action) && validRescue(s) && validOutcome(s) && validEvents(s) && s.events.every(e => e.seq < s.nextSeq);
 }
 /** A valid state this build can actually resume: same generator/rules/content as the running code. */
@@ -91,7 +103,7 @@ export function parseRecord(raw: unknown): Loaded {
   const version = raw.schemaVersion;
   if (typeof version === 'number' && version > SCHEMA_VERSION) return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
   if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3)) return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-  if (version === 4) return { status: 'unreadable', reason: '구조 규칙이 없던 P1 테스트 회차라 이어할 수 없어.' };
+  if (version === 4 || version === 5) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
   if (version !== SCHEMA_VERSION) return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };
   const candidates = [raw.current, raw.previous].map(s => validState(s) ? s : undefined);
   const [current, previous] = candidates.map(s => s && compatible(s) ? s : undefined);
