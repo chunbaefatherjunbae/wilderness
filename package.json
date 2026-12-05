@@ -9,6 +9,8 @@
     "serve": "python3 -m http.server 8080 --directory dist"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "prettier": "3.10.2",
     "typescript": "5.8.3"
   }
 }
