@@ -1,7 +1,8 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
-import { ITEMS } from '../content/content.js';
+import { ITEMS, RECIPES } from '../content/content.js';
 import { validBody } from '../simulation/body.js';
+import { chunkKeyAt } from '../world/world.js';
 import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
 /**
  * v1-v3: P0 technical-test runs (128-tile world, instant pickups). Not migrated to P1: they are archived and the
@@ -10,9 +11,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  *     Short-lived test build without rescue rules; archived like P0 (no migration).
  * v5: P1 M2 - rescue state machine, terminal lifecycle + outcome.
  * v6: P1 M3 - body (water/energy/fatigue/health), eat/drink/rest/sleep actions.
- * v4-v5 were short-lived P1 development builds: archived with an explanation, not migrated.
+ * v7: P1 M4 - placed piles/facilities per chunk, craft/pickup/stoke actions, sharp stone.
+ * v4-v6 were short-lived P1 development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 function record(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 }
@@ -64,6 +66,9 @@ function validAction(a) {
         case 'eat': return x.target in ITEMS && !!ITEMS[x.target].food;
         case 'rest':
         case 'sleep': return x.target === '' && Number.isInteger(hours) && hours >= 1 && hours <= 12;
+        case 'pickup': return /^pile:\d+$/.test(x.target);
+        case 'stoke': return /^campfire:\d+$/.test(x.target);
+        case 'craft': return x.target in RECIPES;
         default: return false;
     }
 }
@@ -84,6 +89,29 @@ function validOutcome(s) {
     const o = s.outcome;
     return record(o) && ['rescued', 'failed', 'dead', 'abandoned'].includes(o.kind) && o.atMs === s.elapsedMs && typeof o.cause === 'string' && s.action === null;
 }
+/** Placed things: right chunk, known kind, ids unique and below nextSeq, positive pile counts (no item from nothing). */
+function validPlaced(s) {
+    if (!record(s.placed))
+        return false;
+    const ids = new Set();
+    for (const [key, list] of Object.entries(s.placed)) {
+        if (!/^\d+,\d+$/.test(key) || !Array.isArray(list) || !list.length)
+            return false;
+        for (const p of list) {
+            if (!record(p) || typeof p.id !== 'string' || ids.has(p.id))
+                return false;
+            ids.add(p.id);
+            const x = p.x, y = p.y, m = /^(pile|campfire|shelter):(\d+)$/.exec(p.id);
+            if (!m || m[1] !== p.kind || Number(m[2]) >= s.nextSeq || ![x, y].every(Number.isFinite) || x < 0 || y < 0 || x >= WORLD || y >= WORLD || chunkKeyAt(x, y) !== key)
+                return false;
+            if (p.kind === 'pile' && !(typeof p.item === 'string' && p.item in ITEMS && positiveInt(p.n)))
+                return false;
+            if (p.kind === 'campfire' && !nonNegativeInt(p.fuelUntilMs))
+                return false;
+        }
+    }
+    return true;
+}
 /** Structural validity of a current-format state (any versions). */
 export function validState(v) {
     if (!record(v) || !validConfig(v.config) || (v.lifecycle !== 'active' && v.lifecycle !== 'ended'))
@@ -92,7 +120,7 @@ export function validState(v) {
     return [s.x, s.y, s.distance].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.distance >= 0
         && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
         && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
-        && validBody(s.body) && (s.lifecycle === 'ended' || s.body.health > 0)
+        && validPlaced(s) && validBody(s.body) && (s.lifecycle === 'ended' || s.body.health > 0)
         && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action) && validRescue(s) && validOutcome(s) && validEvents(s) && s.events.every(e => e.seq < s.nextSeq);
 }
 /** A valid state this build can actually resume: same generator/rules/content as the running code. */
@@ -109,7 +137,7 @@ export function parseRecord(raw) {
         return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
     if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3))
         return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-    if (version === 4 || version === 5)
+    if (typeof version === 'number' && version >= 4 && version <= 6)
         return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
     if (version !== SCHEMA_VERSION)
         return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };

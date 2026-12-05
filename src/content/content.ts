@@ -1,7 +1,7 @@
 // Versioned content as typed data (TDD T04). Behaviour comes from shared rules, not per-item code.
 import type { Kind } from '../world/world.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_unknown';
+export type ItemId = 'branch' | 'stone' | 'fruit_unknown' | 'sharp_stone';
 /** Eating: game ms of energy / water reserve restored, and how long eating takes. */
 export type FoodDef = { energyMs: number; waterMs: number; durationMs: number };
 export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef };
@@ -10,8 +10,32 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   branch: { id: 'branch', label: '나뭇가지', massG: 300, volumeMl: 600, tags: ['wood', 'fuel'] },
   stone: { id: 'stone', label: '돌', massG: 800, volumeMl: 300, tags: ['stone'] },
   // [임시] Unknown fruit is not toxic by itself (GDD G05); its risks arrive with M5. 12 h energy, 2 h water.
-  fruit_unknown: { id: 'fruit_unknown', label: '미확인 열매', massG: 150, volumeMl: 200, tags: ['food', 'unidentified'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 } }
+  fruit_unknown: { id: 'fruit_unknown', label: '미확인 열매', massG: 150, volumeMl: 200, tags: ['food', 'unidentified'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 } },
+  sharp_stone: { id: 'sharp_stone', label: '뗀석기', massG: 250, volumeMl: 150, tags: ['tool', 'cutting'] }
 };
+/** [임시] Carrying (GDD G06): volume is a hard limit (no room = refused), mass over `comfortG` is overload, over `maxG` refused. */
+export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };
+export type FacilityKind = 'campfire' | 'shelter';
+/**
+ * [임시] Facilities improve rest/sleep nearby (sleep quality multiplies fatigue and health recovery).
+ * A campfire burns `burnMs` when built and `stokeMs` per added wood, up to `maxFuelMs` ahead.
+ */
+export const FACILITIES = {
+  campfire: { label: '모닥불', radiusTiles: 3, sleepQuality: 1.2, burnMs: 6 * 3_600_000, stokeMs: 2 * 3_600_000, maxFuelMs: 12 * 3_600_000 },
+  shelter: { label: '간이 쉼터', radiusTiles: 1, sleepQuality: 1.4 }
+} as const;
+export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter';
+/**
+ * Role-based recipes (GDD G06): inputs name a tag, so any item with that tag can serve; tools are needed, not consumed.
+ * [임시] P1 minimal set. Ignition for the campfire is not modelled yet (starting gear is decided in M5).
+ */
+export type RecipeDef = { id: RecipeId; label: string; inputs: readonly { tag: string; n: number }[]; tools: readonly string[]; durationMs: number; make: { item: ItemId } | { facility: FacilityKind } };
+export const RECIPES: Record<RecipeId, RecipeDef> = {
+  sharp_stone: { id: 'sharp_stone', label: '뗀석기', inputs: [{ tag: 'stone', n: 2 }], tools: [], durationMs: 600_000, make: { item: 'sharp_stone' } },
+  campfire: { id: 'campfire', label: '모닥불', inputs: [{ tag: 'fuel', n: 5 }, { tag: 'stone', n: 3 }], tools: [], durationMs: 1_200_000, make: { facility: 'campfire' } },
+  shelter: { id: 'shelter', label: '간이 쉼터', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } }
+};
+export const TAG_LABEL: Record<string, string> = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구' };
 export type EntityDef = { label: string; inspect: string; collect?: { item: ItemId; durationMs: number }; drink?: { waterMs: number; durationMs: number } };
 /** [임시] Durations in game ms (1 game min = 0.83 real s at the 20-minute day). */
 export const ENTITIES: Record<Kind, EntityDef> = {
@@ -25,10 +49,20 @@ export const ENTITIES: Record<Kind, EntityDef> = {
   camp: { label: '버려진 야영지', inspect: '오래전에 사람이 머문 흔적이 있다.' },
   ruin: { label: '오래된 구조물', inspect: '무너진 돌 구조물이다. 누가 만들었는지는 알 수 없다.' },
   viewpoint: { label: '높은 바위', inspect: '주변보다 높이 솟은 바위 지대다.' },
-  rescue: { label: '구조 지점', inspect: '통보받은 구조 지점이다. 신호 표식이 세워져 있다.' }
+  rescue: { label: '구조 지점', inspect: '통보받은 구조 지점이다. 신호 표식이 세워져 있다.' },
+  pile: { label: '내려놓은 물건', inspect: '직접 내려놓은 물건이다.' },
+  campfire: { label: '모닥불', inspect: '돌로 둘러싼 모닥불 자리다.' },
+  shelter: { label: '간이 쉼터', inspect: '나뭇가지로 엮은 비스듬한 쉼터다. 안에서 자면 더 잘 쉴 수 있다.' }
 };
+/** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */
+export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
+/** Object particle by final consonant (을/를) for Hangul labels. */
+export function obj(word: string) {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return word + (c >= 0 && c < 11172 && c % 28 ? '을' : '를');
+}
 /** Build-time style checks (run by unit tests and at startup): ids, references, positive quantities. */
 export function validateContent(): string[] {
   const errors: string[] = [];
@@ -44,6 +78,13 @@ export function validateContent(): string[] {
     if (d.collect && !(d.collect.item in ITEMS)) errors.push(`entity ${key}: 없는 아이템 ${d.collect.item}`);
     if (d.collect && !(Number.isInteger(d.collect.durationMs) && d.collect.durationMs > 0)) errors.push(`entity ${key}: 작업 시간은 양의 정수`);
     if (d.drink && !(Number.isInteger(d.drink.durationMs) && d.drink.durationMs > 0 && Number.isInteger(d.drink.waterMs) && d.drink.waterMs > 0)) errors.push(`entity ${key}: 마시기 값은 양의 정수`);
+  }
+  for (const [key, r] of Object.entries(RECIPES)) {
+    if (r.id !== key) errors.push(`recipe ${key}: id 불일치`);
+    if (!(Number.isInteger(r.durationMs) && r.durationMs > 0)) errors.push(`recipe ${key}: 작업 시간은 양의 정수`);
+    for (const t of [...r.inputs.map(i => i.tag), ...r.tools]) if (!Object.values(ITEMS).some(i => i.tags.includes(t)) || !TAG_LABEL[t]) errors.push(`recipe ${key}: 쓸 수 있는 아이템이 없는 역할 ${t}`);
+    if (r.inputs.some(i => !(Number.isInteger(i.n) && i.n > 0))) errors.push(`recipe ${key}: 수량은 양의 정수`);
+    if ('item' in r.make && !(r.make.item in ITEMS)) errors.push(`recipe ${key}: 없는 결과 ${r.make.item}`);
   }
   return errors;
 }

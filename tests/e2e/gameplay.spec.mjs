@@ -27,7 +27,7 @@ test('tap starts a timed pickup that completes once; bag lists it with totals', 
   await expect(page.getByRole('heading', { name: '가방' })).toBeVisible();
   const text = await panelText(page);
   expect(text).toContain('1개');
-  expect(text).toMatch(/합계 \(임시 수치\)\s+[\d.]+ kg · [\d.]+ L/);
+  expect(text).toMatch(/무게 · 부피 \(임시 수치\)\s+[\d.]+ kg · [\d.]+ \/ 8\.0 L/);
 });
 
 test('tapping again or moving cancels the pickup: nothing gained', async ({ page }) => {

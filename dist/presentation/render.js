@@ -116,6 +116,32 @@ function sprite(e) {
                     p('#3f4a36', 21, 23, 10, 8);
                     p('#89634d', 2, 30, 9, 5);
                     break;
+                case 'pile':
+                    // Chipped stone tool (other dropped items reuse their world sprite).
+                    p('#2d392e', 16, 27, 16, 5);
+                    p('#7d8475', 17, 20, 14, 8);
+                    p('#b4b8a3', 19, 19, 9, 2);
+                    p('#5d6157', 26, 22, 5, 5);
+                    break;
+                case 'campfire':
+                    p('#2b362a', 8, 30, 32, 6);
+                    for (let i = 0; i < 8; i++)
+                        p(i % 2 ? '#7d8475' : '#9aa08f', 10 + (i % 4) * 7, 22 + Math.floor(i / 4) * 9, 6, 4);
+                    p('#5d4a33', 15, 26, 18, 3);
+                    p('#6e563a', 18, 23, 12, 3);
+                    if (e.variant) {
+                        p('#e07b39', 19, 13, 10, 11);
+                        p('#f4a35c', 21, 10, 6, 10);
+                        p('#ffe08a', 23, 15, 3, 6);
+                    }
+                    break;
+                case 'shelter':
+                    p('#22301f', 2, 33, 44, 5);
+                    for (let i = 0; i < 9; i++)
+                        p(i % 2 ? '#6e563a' : '#8b7755', 4 + i * 4.5, 6 + i * 2.4, 4, 30 - i * 2.4);
+                    p('#3e5d38', 4, 6, 40, 4);
+                    p('#557245', 8, 10, 30, 3);
+                    break;
                 case 'rescue':
                     // Signal marker: pole with an orange panel and a stone ring (readable from a distance, ART_GUIDE contrast).
                     p('#2b362a', 8, 31, 32, 5);
@@ -195,6 +221,8 @@ export class Renderer {
     player;
     ring;
     marker;
+    /** Player-placed piles/facilities currently shown (id -> image), synced each frame for loaded chunks only. */
+    placed = new Map();
     shade = document.createElement('div');
     shadeKey = '';
     w = 1;
@@ -315,7 +343,7 @@ export class Renderer {
         const { world, state: s } = sim, view = this.view, p = at ?? s;
         const origin = cameraOrigin(view, p.x, p.y);
         const target = lockedTarget ? sim.targetById(lockedTarget) : sim.target();
-        this.shadeFor(s, p, origin);
+        this.shadeFor(s, p, origin, sim.placedNear(p.x, p.y, TILE * 4).some(q => sim.lit(q)));
         let rebuilt = false;
         if (this.scene && this.player && this.ring) {
             rebuilt = this.stream(world, origin, s.removed);
@@ -336,6 +364,7 @@ export class Renderer {
                     this.faded.push(im.setAlpha(.35));
             }
             this.player.setTexture(`person:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 0}`).setPosition(Math.round(p.x - 12), Math.round(p.y - 31)).setDepth(p.y);
+            this.syncPlaced(sim);
             const site = s.rescue.phase === 'window' ? sim.site() : undefined;
             this.marker?.setVisible(!!site);
             if (site)
@@ -346,9 +375,27 @@ export class Renderer {
         }
         return { view, origin, target, rebuilt };
     }
+    syncPlaced(sim) {
+        const scene = this.scene, s = sim.state, seen = new Set();
+        const look = { branch: 'branch', stone: 'stone', fruit_unknown: 'fruit', sharp_stone: 'pile' };
+        for (const c of this.loaded.values())
+            for (const p of s.placed[c.key] ?? []) {
+                seen.add(p.id);
+                const kind = p.kind === 'pile' ? look[p.item] : p.kind, variant = p.kind === 'campfire' && sim.lit(p) ? 1 : 0, key = `placed:${kind}${variant}`;
+                if (!scene.textures.exists(key))
+                    scene.textures.addCanvas(key, sprite({ id: key, kind, x: 0, y: 0, radius: 0, variant }));
+                const im = this.placed.get(p.id) ?? scene.add.image(0, 0, key).setOrigin(0);
+                this.placed.set(p.id, im.setTexture(key).setPosition(Math.round(p.x - 24), Math.round(p.y - 30)).setDepth(p.y));
+            }
+        for (const [id, im] of this.placed)
+            if (!seen.has(id)) {
+                im.destroy();
+                this.placed.delete(id);
+            }
+    }
     /** Day/night vignette as a DOM layer (screen space), restyled only when it changes. */
-    shadeFor(s, p, origin) {
-        const hour = worldClock(s).hourOfDay, night = hour < 6 || hour >= 19;
+    shadeFor(s, p, origin, firelight) {
+        const hour = worldClock(s).hourOfDay, night = (hour < 6 || hour >= 19) && !firelight;
         const px = Math.round((p.x - origin.x) * this.view.zoom), py = Math.round((p.y - origin.y) * this.view.zoom);
         const key = `${night}|${px}|${py}|${this.w}|${this.h}`;
         if (key === this.shadeKey)

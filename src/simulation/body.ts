@@ -12,7 +12,7 @@ export type Body = {
   /** Condition: falls only while a reserve is empty / fatigue is maxed; 0 = death. */
   health: number;
 };
-export type Mode = 'idle' | 'walk' | 'rest' | 'sleep';
+export type Mode = 'idle' | 'walk' | 'haul' | 'rest' | 'sleep';
 export const MAX: Body = { water: 72 * H, energy: 240 * H, fatigue: 20 * H, health: 72 * H };
 /** [임시] Start of an EXP run: woke up after fleeing the camp — already thirsty and hungry (first goal: find water). */
 export const START: Body = { water: 40 * H, energy: 160 * H, fatigue: 6 * H, health: 64 * H };
@@ -20,6 +20,8 @@ export const START: Body = { water: 40 * H, energy: 160 * H, fatigue: 6 * H, hea
 const RATE: Record<Mode, { water: number; energy: number; fatigue: number }> = {
   idle: { water: 1, energy: 1, fatigue: 1 },
   walk: { water: 1.5, energy: 1.5, fatigue: 1.3 },
+  /** Walking overloaded (GDD G06: overload costs movement and fatigue). */
+  haul: { water: 1.8, energy: 2, fatigue: 2 },
   rest: { water: .9, energy: .9, fatigue: -1 },
   sleep: { water: .7, energy: .8, fatigue: -2.5 }
 };
@@ -35,13 +37,13 @@ export function critical(b: Body): Cause | null {
  * Advance the body by `ms` game ms in `mode`. Linear inside one call: callers use small steps
  * (one 30 Hz step, or at most one game minute while time is compressed), so threshold error stays below a minute.
  */
-export function drain(b: Body, ms: number, mode: Mode): Body {
-  const r = RATE[mode];
-  const next = { water: clamp(b.water - ms * r.water, MAX.water), energy: clamp(b.energy - ms * r.energy, MAX.energy), fatigue: clamp(b.fatigue + ms * r.fatigue, MAX.fatigue), health: b.health };
+export function drain(b: Body, ms: number, mode: Mode, quality = 1): Body {
+  const r = RATE[mode], q = mode === 'rest' || mode === 'sleep' ? quality : 1; // shelter/fire improve rest only
+  const next = { water: clamp(b.water - ms * r.water, MAX.water), energy: clamp(b.energy - ms * r.energy, MAX.energy), fatigue: clamp(b.fatigue + ms * r.fatigue * (r.fatigue < 0 ? q : 1), MAX.fatigue), health: b.health };
   const damage = (next.water === 0 ? DAMAGE.water : 0) + (next.energy === 0 ? DAMAGE.energy : 0) + (next.fatigue >= MAX.fatigue ? DAMAGE.fatigue : 0);
   // Slow recovery only when reasonably fed and watered (twice as fast asleep).
   const recover = !damage && next.water > MAX.water * .3 && next.energy > MAX.energy * .3 ? (mode === 'sleep' ? 2 : mode === 'rest' ? 1.5 : 1) : 0;
-  next.health = clamp(b.health - ms * damage + ms * recover, MAX.health);
+  next.health = clamp(b.health - ms * damage + ms * recover * q, MAX.health);
   return next;
 }
 /** Movement speed factor from symptoms (never zero: no control takeover, GDD G05). */

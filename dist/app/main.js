@@ -1,7 +1,7 @@
 import { World, TILE } from '../world/world.js';
 import { COMPRESSED, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
 import { symptoms } from '../simulation/body.js';
-import { ENTITIES, ITEMS } from '../content/content.js';
+import { CARRY, ENTITIES, ITEMS, RECIPES, TAG_LABEL } from '../content/content.js';
 import { clockAt, playTimeMs, survivalTime, worldClock } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
@@ -25,7 +25,7 @@ const formatClock = (s, ms) => {
     return `DAY ${pad(c.day)} ${pad(c.hour)}:${pad(c.minute)}`;
 };
 const OUTCOME_TITLE = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
-const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', inspect: '조사' };
+const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', inspect: '조사' };
 /** Compressed time while resting/sleeping: game ms per real ms (8 game hours in about 6 real seconds). */
 const COMPRESS_RATE = 4800;
 let compressBudget = 0;
@@ -91,6 +91,19 @@ function line(a, b, parent = panel) {
         d.append(n);
     }
     parent.append(d);
+}
+/** Panel row: label (+ small note) on the left, compact buttons on the right. */
+function row(label, note, ...bs) {
+    const d = document.createElement('div'), t = document.createElement('div');
+    d.className = 'row';
+    t.textContent = label;
+    if (note) {
+        const n = document.createElement('small');
+        n.textContent = note;
+        t.append(n);
+    }
+    d.append(t, ...bs);
+    panel.append(d);
 }
 function beginPanel(name) {
     mode = name;
@@ -303,25 +316,40 @@ function showPanel(name, reason = '') {
     }
     else if (name === 'bag') {
         title('가방');
-        const entries = Object.entries(s.bag);
+        const entries = Object.entries(s.bag).sort((a, b) => a[0].localeCompare(b[0])), l = sim.load();
         if (!entries.length)
             paragraph('아직 확보한 물자가 없어.');
         for (const [k, n] of entries)
-            line(ITEMS[k].label, `${n}개`);
-        if (entries.length) {
-            const mass = entries.reduce((a, [k, n]) => a + ITEMS[k].massG * (n ?? 0), 0), volume = entries.reduce((a, [k, n]) => a + ITEMS[k].volumeMl * (n ?? 0), 0);
-            line('합계 (임시 수치)', `${(mass / 1000).toFixed(1)} kg · ${(volume / 1000).toFixed(1)} L`);
-        }
-        const edible = entries.filter(([k]) => ITEMS[k].food);
-        if (edible.length)
-            buttons(...edible.map(([k]) => button(`${ITEMS[k].label} 먹기`, () => {
+            row(`${ITEMS[k].label} ${n}개`, '', ...(ITEMS[k].food ? [button('먹기', () => {
+                    play();
+                    if (sim)
+                        toast(sim.beginSelf('eat', k));
+                    updateHud();
+                })] : []), button('1개 내려놓기', () => {
+                if (sim)
+                    toast(sim.drop(k, 1));
+                showPanel('bag');
+            }));
+        line('무게 · 부피 (임시 수치)', `${(l.massG / 1000).toFixed(1)} kg · ${(l.volumeMl / 1000).toFixed(1)} / ${(CARRY.volumeMl / 1000).toFixed(1)} L`);
+        if (l.massG > CARRY.comfortG)
+            paragraph('짐이 무거워 느려지고 쉽게 지쳐.', true);
+        buttons(button('제작', () => showPanel('craft')), button('닫기', play, true));
+    }
+    else if (name === 'craft') {
+        title('제작');
+        for (const r of Object.values(RECIPES)) {
+            const why = sim.craftProblem(r.id), needs = [...r.inputs.map(i => `${TAG_LABEL[i.tag]} ${i.n}`), ...r.tools.map(t => TAG_LABEL[t]), `${r.durationMs / 60_000}분`].join(' · ');
+            const make = button('만들기', () => {
                 play();
                 if (sim)
-                    toast(sim.beginSelf('eat', k));
+                    toast(sim.beginSelf('craft', r.id));
                 updateHud();
-            })));
-        paragraph('수납 한계·제작은 이후 단계에서 추가돼.', true);
-        buttons(button('닫기', play, true));
+            });
+            make.disabled = !!why;
+            row(r.label, why || needs, make);
+        }
+        paragraph('재료는 완성될 때 쓰여. 중간에 멈추면 그대로 남아. 시설은 바라보는 방향 바로 앞에 세워져.', true);
+        buttons(button('가방', () => showPanel('bag')), button('닫기', play, true));
     }
     else if (name === 'journal') {
         title('생존 현황');
@@ -466,7 +494,8 @@ function updateHud() {
     const e = actionPointer !== null ? sim.targetById(actionTarget) : sim.target();
     const target = el('target');
     target.hidden = !e;
-    target.textContent = e ? ENTITIES[e.kind].label : '';
+    const pile = e?.kind === 'pile' ? sim.placedById(e.id) : undefined;
+    target.textContent = pile?.kind === 'pile' ? `${ITEMS[pile.item].label} ${pile.n}개` : e ? ENTITIES[e.kind].label : '';
     const busy = !!s.action;
     action.disabled = !e && actionPointer === null && !busy;
     action.textContent = busy ? '중단' : e ? ACTION_LABEL[sim.primary(e)] : '행동';
@@ -573,7 +602,7 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && sim && !storageError) {
         if (mode === 'play')
             pauseFor('일시정지');
-        else if (['pause', 'settings', 'bag', 'journal', 'actions', 'notice', 'rest'].includes(mode))
+        else if (['pause', 'settings', 'bag', 'craft', 'journal', 'actions', 'notice', 'rest'].includes(mode))
             play();
         return;
     }

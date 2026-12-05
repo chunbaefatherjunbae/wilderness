@@ -1,5 +1,6 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { ENTITIES, ITEMS, RESCUE_CONFIRM_MS } from '../content/content.js';
+import { ENTITIES, FACILITIES, ITEMS, PICKUP_MS, RECIPES, RESCUE_CONFIRM_MS, STOKE_MS, TAG_LABEL, obj } from '../content/content.js';
+import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, worsened } from './body.js';
 import { schedule, takeDue } from '../core/events.js';
@@ -12,10 +13,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. */
-export const RULES_VERSION = 4;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. */
-export const CONTENT_VERSION = 3;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. */
+export const RULES_VERSION = 5;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. */
+export const CONTENT_VERSION = 4;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -42,7 +43,7 @@ export function newState(world, runId) {
     const events = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
     return {
         config: newConfig(world.seed, runId), lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START },
-        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, bag: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4
+        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4
     };
 }
 export class Simulation {
@@ -72,7 +73,7 @@ export class Simulation {
             // Moving cancels the running action (GDD G09: input release/cancel stops work immediately).
             if (s.action)
                 messages.push(this.cancel());
-            const speed = WALK_SPEED * speedFactor(s.body) * (this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'mud' ? .62 : 1);
+            const speed = WALK_SPEED * speedFactor(s.body) * (overloaded(s.bag) ? .75 : 1) * (this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'mud' ? .62 : 1);
             const ox = s.x, oy = s.y;
             const x = s.x + dx * speed * dt, y = s.y + dy * speed * dt;
             if (!this.world.blocked(x, s.y, s.removed))
@@ -83,7 +84,7 @@ export class Simulation {
             s.facing = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
         }
         s.activeTicks++;
-        messages.push(...this.step(this.msPerStep, moving ? 'walk' : 'idle'));
+        messages.push(...this.step(this.msPerStep, !moving ? 'idle' : overloaded(s.bag) ? 'haul' : 'walk'));
         return messages;
     }
     /**
@@ -106,7 +107,7 @@ export class Simulation {
     step(ms, mode) {
         const s = this.state, messages = [], before = levels(s.body);
         s.elapsedMs += ms;
-        s.body = drain(s.body, ms, mode);
+        s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1);
         if (s.body.health === 0)
             return [this.end('dead', DEATH_CAUSE[critical(s.body) ?? 'water'])];
         const worse = worsened(before, levels(s.body));
@@ -160,7 +161,7 @@ export class Simulation {
             if (!s.bag[a.target])
                 delete s.bag[a.target];
             s.body = { ...s.body, energy: Math.min(MAX.energy, s.body.energy + food.energyMs), water: Math.min(MAX.water, s.body.water + food.waterMs) };
-            return [`${ITEMS[a.target].label}을(를) 먹었다.`];
+            return [`${obj(ITEMS[a.target].label)} 먹었다.`];
         }
         if (a.kind === 'drink') {
             const e = this.entity(a.target), drink = e && ENTITIES[e.kind].drink;
@@ -169,12 +170,42 @@ export class Simulation {
             s.body = { ...s.body, water: Math.min(MAX.water, s.body.water + drink.waterMs) };
             return ['물을 마셨다.'];
         }
+        if (a.kind === 'pickup') {
+            const p = this.placedById(a.target);
+            if (!p || p.kind !== 'pile')
+                return ['대상이 사라졌다.'];
+            const n = Math.min(p.n, room(s.bag, p.item));
+            if (!n)
+                return [noRoom(s.bag, p.item)];
+            add(s.bag, p.item, n);
+            p.n -= n;
+            if (!p.n)
+                this.removePlaced(p);
+            return [`${ITEMS[p.item].label} ${n}개 획득` + (p.n ? ' (일부는 들 수 없어 남겼다)' : '')];
+        }
+        if (a.kind === 'stoke') {
+            const p = this.placedById(a.target), fuel = pickInputs(s.bag, [{ tag: 'fuel', n: 1 }]);
+            if (!p || p.kind !== 'campfire')
+                return ['대상이 사라졌다.'];
+            if (!fuel)
+                return ['땔감이 없다.'];
+            for (const [id, n] of fuel)
+                take(s.bag, id, n);
+            const f = FACILITIES.campfire;
+            p.fuelUntilMs = Math.min(Math.max(p.fuelUntilMs, s.elapsedMs) + f.stokeMs, s.elapsedMs + f.maxFuelMs);
+            return ['불에 땔감을 넣었다.'];
+        }
+        if (a.kind === 'craft')
+            return [this.finishCraft(a.target)];
         const e = this.entity(a.target);
         const def = e && ENTITIES[e.kind].collect;
         if (!e || !def || isRemoved(s.removed, e))
             return ['대상이 사라졌다.'];
+        const full = noRoom(s.bag, def.item);
+        if (full)
+            return [full]; // the thing stays in the world
         (s.removed[chunkKeyAt(e.x, e.y)] ??= {})[e.id] = true;
-        s.bag[def.item] = (s.bag[def.item] ?? 0) + 1;
+        add(s.bag, def.item, 1);
         return [`${ITEMS[def.item].label} 획득`];
     }
     /** Terminal transition (TDD T06): one outcome, no further commands, time or events. */
@@ -216,33 +247,39 @@ export class Simulation {
         const s = this.state;
         return this.world.nearby(s.x, s.y, TILE * CHUNK).find(e => e.id === id);
     }
-    /** Start an action on a nearby target. Inspect is instant; collect becomes a timed action resolved by the event queue. */
-    /** Start a timed action that needs no world target: eat an item from the bag, rest, or sleep for `hours`. */
+    /** Queue a timed action (one at a time, result on completion via the event queue). */
+    start(kind, target, durationMs, message) {
+        const s = this.state;
+        if (s.action)
+            return '이미 다른 작업 중이다.';
+        const seq = s.nextSeq++;
+        s.action = { seq, kind, target, startMs: s.elapsedMs, endMs: s.elapsedMs + durationMs };
+        schedule(s.events, { at: s.action.endMs, seq, type: 'actionDone' });
+        return message;
+    }
+    /** Start a timed action that needs no world target: eat an item from the bag, rest/sleep for `hours`, or craft. */
     beginSelf(kind, arg) {
         const s = this.state;
         if (s.lifecycle !== 'active')
             return '';
-        if (s.action)
-            return '이미 다른 작업 중이다.';
-        let target = '', duration;
         if (kind === 'eat') {
             const item = ITEMS[arg];
             if (!item?.food || !s.bag[arg])
                 return '먹을 것이 없다.';
-            target = item.id;
-            duration = item.food.durationMs;
+            return this.start('eat', item.id, item.food.durationMs, `${item.label} 먹는 중…`);
         }
-        else {
-            const hours = Number(arg);
-            if (!(Number.isInteger(hours) && hours >= 1 && hours <= 12))
+        if (kind === 'craft') {
+            const r = RECIPES[arg], why = r ? this.craftProblem(r.id) : '';
+            if (!r)
                 return '';
-            duration = hours * 3_600_000;
+            return why || this.start('craft', r.id, r.durationMs, `${r.label} 만드는 중…`);
         }
-        const seq = s.nextSeq++;
-        s.action = { seq, kind, target, startMs: s.elapsedMs, endMs: s.elapsedMs + duration };
-        schedule(s.events, { at: s.action.endMs, seq, type: 'actionDone' });
-        return kind === 'eat' ? `${ITEMS[target].label} 먹는 중…` : kind === 'sleep' ? '잠드는 중…' : '쉬는 중…';
+        const hours = Number(arg);
+        if (!(Number.isInteger(hours) && hours >= 1 && hours <= 12))
+            return '';
+        return this.start(kind, '', hours * 3_600_000, kind === 'sleep' ? '잠드는 중…' : '쉬는 중…');
     }
+    /** Start an action on a nearby target. Inspect is instant; the rest are timed actions resolved by the event queue. */
     begin(id, kind) {
         const s = this.state, e = this.targetById(id);
         if (s.lifecycle !== 'active')
@@ -251,35 +288,148 @@ export class Simulation {
             return '대상이 범위를 벗어났다.';
         const def = ENTITIES[e.kind];
         if (kind === 'inspect')
-            return def.inspect;
-        if (kind === 'drink') {
-            if (!def.drink)
-                return '여기서는 마실 수 없다.';
-            if (s.action)
-                return '이미 다른 작업 중이다.';
-            const seq = s.nextSeq++;
-            s.action = { seq, kind: 'drink', target: e.id, startMs: s.elapsedMs, endMs: s.elapsedMs + def.drink.durationMs };
-            schedule(s.events, { at: s.action.endMs, seq, type: 'actionDone' });
-            return '물을 마시는 중…';
+            return this.describe(e.id) || def.inspect;
+        if (kind === 'drink')
+            return def.drink ? this.start('drink', e.id, def.drink.durationMs, '물을 마시는 중…') : '여기서는 마실 수 없다.';
+        if (kind === 'signal')
+            return e.kind === 'rescue' ? this.start('signal', e.id, RESCUE_CONFIRM_MS, '구조 신호를 보내는 중…') : '여기서는 구조를 확인할 수 없다.';
+        if (kind === 'pickup') {
+            const p = this.placedById(e.id);
+            if (!p || p.kind !== 'pile')
+                return '주울 수 없다.';
+            return room(s.bag, p.item) ? this.start('pickup', p.id, PICKUP_MS, `${ITEMS[p.item].label} 줍는 중…`) : noRoom(s.bag, p.item);
         }
-        if (kind === 'signal') {
-            if (e.kind !== 'rescue')
-                return '여기서는 구조를 확인할 수 없다.';
-            if (s.action)
-                return '이미 다른 작업 중이다.';
-            const seq = s.nextSeq++;
-            s.action = { seq, kind: 'signal', target: e.id, startMs: s.elapsedMs, endMs: s.elapsedMs + RESCUE_CONFIRM_MS };
-            schedule(s.events, { at: s.action.endMs, seq, type: 'actionDone' });
-            return '구조 신호를 보내는 중…';
+        if (kind === 'stoke') {
+            if (e.kind !== 'campfire')
+                return '불이 없다.';
+            return pickInputs(s.bag, [{ tag: 'fuel', n: 1 }]) ? this.start('stoke', e.id, STOKE_MS, '땔감을 넣는 중…') : '땔감이 없다.';
         }
         if (!def.collect)
             return '이 대상은 조사만 가능하다.';
+        const full = noRoom(s.bag, def.collect.item);
+        return full || this.start('collect', e.id, def.collect.durationMs, `${def.label} 줍는 중…`);
+    }
+    /** Why a recipe cannot start here and now, or '' (GDD G09: show whether and why an action is possible). */
+    craftProblem(id) {
+        const s = this.state, r = RECIPES[id];
+        const short = r.inputs.map(({ tag, n }) => {
+            const have = Object.keys(s.bag).filter(k => ITEMS[k].tags.includes(tag)).reduce((a, k) => a + (s.bag[k] ?? 0), 0);
+            return have < n ? `${TAG_LABEL[tag]} ${n - have}개` : '';
+        }).filter(Boolean);
+        // Tag inputs may overlap (a branch is both wood and fuel): the combined pick decides.
+        if (short.length || !pickInputs(s.bag, r.inputs))
+            return `재료가 모자란다: ${short.join(', ') || '재료 조합'}`;
+        const tool = r.tools.find(t => !hasTool(s.bag, t));
+        if (tool)
+            return `${TAG_LABEL[tool]}가 필요하다.`;
+        if ('facility' in r.make)
+            return this.placeProblem();
+        return '';
+    }
+    /** Facilities go one step ahead of the player (facing direction), so the character never stands inside one. */
+    placeSpot() {
+        const s = this.state, a = s.facing * Math.PI / 4;
+        return { x: Math.round(s.x + Math.cos(a) * 26), y: Math.round(s.y + Math.sin(a) * 26) };
+    }
+    /** Open dry ground in front, clear of obstacles, water and other facilities. */
+    placeProblem() {
+        const at = this.placeSpot(), t = this.world.terrain(Math.floor(at.x / TILE), Math.floor(at.y / TILE));
+        if (!['forest', 'clearing', 'ridge', 'sand'].includes(t) || this.world.blocked(at.x, at.y, this.state.removed))
+            return '앞이 막혀 있다. 마른 평지를 바라보고 만들어야 한다.';
+        if (this.placedNear(at.x, at.y, TILE * 2).some(p => p.kind !== 'pile'))
+            return '다른 시설과 너무 가깝다.';
+        return '';
+    }
+    finishCraft(id) {
+        const s = this.state, r = RECIPES[id], why = r && this.craftProblem(id);
+        if (!r || why)
+            return why || '만들 수 없다.';
+        // Inputs are consumed only now (cancelling keeps them).
+        for (const [item, n] of pickInputs(s.bag, r.inputs))
+            take(s.bag, item, n);
+        if ('item' in r.make) {
+            if (noRoom(s.bag, r.make.item)) {
+                this.put(r.make.item, 1);
+                return `${obj(r.label)} 만들었다. 들 자리가 없어 발밑에 두었다.`;
+            }
+            add(s.bag, r.make.item, 1);
+            return `${obj(r.label)} 만들었다.`;
+        }
+        const kind = r.make.facility, seq = s.nextSeq++, at = this.placeSpot();
+        this.addPlaced(kind === 'campfire' ? { id: `campfire:${seq}`, kind, ...at, fuelUntilMs: s.elapsedMs + FACILITIES.campfire.burnMs } : { id: `shelter:${seq}`, kind, ...at });
+        return `${obj(r.label)} 만들었다.`;
+    }
+    /** Drop `n` of `item` from the bag where the player stands (instant, GDD G06: stays in the world). */
+    drop(item, n) {
+        const s = this.state;
+        if (s.lifecycle !== 'active' || !(Number.isInteger(n) && n > 0) || !(item in ITEMS))
+            return '';
         if (s.action)
-            return '이미 다른 작업 중이다.';
-        const seq = s.nextSeq++;
-        s.action = { seq, kind: 'collect', target: e.id, startMs: s.elapsedMs, endMs: s.elapsedMs + def.collect.durationMs };
-        schedule(s.events, { at: s.action.endMs, seq, type: 'actionDone' });
-        return `${def.label} 줍는 중…`;
+            return '작업 중에는 내려놓을 수 없다.';
+        if ((s.bag[item] ?? 0) < n)
+            return '그만큼 가지고 있지 않다.';
+        take(s.bag, item, n);
+        this.put(item, n);
+        return `${ITEMS[item].label} ${n}개를 내려놓았다.`;
+    }
+    /** Place items at the player's feet, merging into an own pile of the same item nearby (never duplicates or loses items). */
+    put(item, n) {
+        const s = this.state, near = this.placedNear(s.x, s.y, 24).find((p) => p.kind === 'pile' && p.item === item);
+        if (near)
+            near.n += n;
+        else
+            this.addPlaced({ id: `pile:${s.nextSeq++}`, kind: 'pile', x: s.x, y: s.y, item, n });
+    }
+    addPlaced(p) {
+        (this.state.placed[chunkKeyAt(p.x, p.y)] ??= []).push(p);
+    }
+    removePlaced(p) {
+        const key = chunkKeyAt(p.x, p.y), list = this.state.placed[key].filter(q => q !== p);
+        if (list.length)
+            this.state.placed[key] = list;
+        else
+            delete this.state.placed[key];
+    }
+    /** Placed things within `r` px (only the chunks that can hold them). */
+    placedNear(x, y, r) {
+        const span = TILE * CHUNK, out = [];
+        for (let cy = Math.floor((y - r) / span); cy <= Math.floor((y + r) / span); cy++)
+            for (let cx = Math.floor((x - r) / span); cx <= Math.floor((x + r) / span); cx++)
+                for (const p of this.state.placed[`${cx},${cy}`] ?? [])
+                    if (Math.hypot(p.x - x, p.y - y) <= r)
+                        out.push(p);
+        return out;
+    }
+    placedById(id) {
+        return this.placedNear(this.state.x, this.state.y, TILE * CHUNK).find(p => p.id === id);
+    }
+    lit(p) {
+        return p.kind === 'campfire' && p.fuelUntilMs > this.state.elapsedMs;
+    }
+    /** Sleep/rest quality from facilities nearby (shelter around you, a lit fire within reach). */
+    restQuality() {
+        const s = this.state;
+        let q = 1;
+        if (this.placedNear(s.x, s.y, FACILITIES.shelter.radiusTiles * TILE).some(p => p.kind === 'shelter'))
+            q *= FACILITIES.shelter.sleepQuality;
+        if (this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => this.lit(p)))
+            q *= FACILITIES.campfire.sleepQuality;
+        return q;
+    }
+    /** Run-state description for placed things (inspect), words not numbers. */
+    describe(id) {
+        const p = this.placedById(id);
+        if (!p)
+            return '';
+        if (p.kind === 'pile')
+            return `내려놓은 ${ITEMS[p.item].label} ${p.n}개.`;
+        if (p.kind === 'shelter')
+            return ENTITIES.shelter.inspect;
+        const left = p.fuelUntilMs - this.state.elapsedMs;
+        return left <= 0 ? '불이 꺼져 있다. 땔감을 넣으면 다시 피울 수 있다.' : left < 2 * HOUR ? '불이 약해지고 있다.' : '불이 잘 타고 있다.';
+    }
+    load() {
+        return load(this.state.bag);
     }
     /** Cancel the running action: game time already spent stays spent, nothing is gained. */
     cancel() {
@@ -295,15 +445,23 @@ export class Simulation {
         const a = this.state.action;
         return a ? Math.min(1, (this.state.elapsedMs - a.startMs) / (a.endMs - a.startMs)) : 0;
     }
-    /** Default action for a target: confirm rescue at the site, pick up collectables, otherwise inspect. */
+    /** Default action for a target: confirm rescue at the site, pick up, drink, feed a fire, otherwise inspect. */
     primary(e) {
-        return e.kind === 'rescue' ? 'signal' : ENTITIES[e.kind].collect ? 'collect' : ENTITIES[e.kind].drink ? 'drink' : 'inspect';
+        if (e.kind === 'rescue')
+            return 'signal';
+        if (e.kind === 'pile')
+            return 'pickup';
+        if (e.kind === 'campfire')
+            return pickInputs(this.state.bag, [{ tag: 'fuel', n: 1 }]) ? 'stoke' : 'inspect';
+        return ENTITIES[e.kind].collect ? 'collect' : ENTITIES[e.kind].drink ? 'drink' : 'inspect';
     }
     targets() {
         const s = this.state, site = s.rescue.phase === 'window' ? this.site() : undefined;
         const list = this.world.nearby(s.x, s.y, 76).filter(e => !isRemoved(s.removed, e) && dist(s, e) < 52 && e.kind !== 'tree' && e.kind !== 'bush');
         if (site && dist(s, site) < 52)
             list.push({ id: site.id, kind: 'rescue', x: site.x, y: site.y, radius: 0, variant: 0 });
+        for (const p of this.placedNear(s.x, s.y, 52))
+            list.push({ id: p.id, kind: p.kind, x: p.x, y: p.y, radius: 0, variant: 0 });
         return list;
     }
     target() {
