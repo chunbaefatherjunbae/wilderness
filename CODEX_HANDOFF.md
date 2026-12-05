@@ -1,0 +1,43 @@
+# CODEX 인계 — 2026-12-05
+
+이 문서는 Claude Code 세션에서 Codex로 작업을 넘기기 위한 현재 상태 요약이다. 먼저 `AGENTS.md`(작업 원칙), 그다음 이 문서, 필요할 때 `GDD.md`·`TDD.md`·`ROADMAP.md`·`TEST_PLAN.md`·`P0_WORKLOG.md`(전체 작업 기록)를 읽는다.
+
+## 사용자와 작업 방식
+- **모든 응답은 한국어.** 사용자가 여러 번 지적함.
+- 사용자는 iPhone 14(홈 화면 앱, 화면 회전 잠금)로 테스트한다. 실기기 결과는 사용자 보고로만 기록한다.
+- 승인된 범위만 구현. 수치·설계 결정은 [임시]로 표시하고 결정이 필요하면 먼저 묻는다. 구현/검증/미검증을 구분해 보고한다.
+- 단계가 끝날 때마다: 테스트 → `P0_WORKLOG.md`에 기록 → 커밋 → push → Pages 배포 확인(라이브 파일 해시 = 로컬 `dist`).
+
+## 저장소와 명령
+- 경로 `/Users/junseobkim/Projects/wilderness`, GitHub `chunbaefatherjunbae/wilderness`(main), Pages `https://chunbaefatherjunbae.github.io/wilderness/`.
+- `npm test` = 빌드 + Node 단위 테스트(현재 65개). `npm run test:e2e` = Playwright(Pixel 7·iPhone 14 가로 기능 테스트 + 5개 기기 레이아웃; 현재 75 PASS / 1 SKIP). `npx tsc --noEmit` 타입 검사.
+- 배포: push하면 `.github/workflows/pages.yml` 실행. **가끔 "Deployment failed, try again later"로 실패** → 실패한 job 재실행이 아니라 `gh workflow run pages.yml`로 전체 재실행하면 성공.
+- 확인: `curl -s https://chunbaefatherjunbae.github.io/wilderness/app/main.js | shasum` 과 `shasum < dist/app/main.js` 비교.
+- 커밋 메시지 끝에 `Co-Authored-By` 줄은 Claude 전용이었음 — Codex는 자체 규칙 따름.
+
+## 구조 (TypeScript, Phaser 3.90.0, 오프라인 PWA)
+- `src/simulation/` 순수 규칙: `simulation.ts`(State, 고정 30Hz tick, 사건 큐, 행동, 구조 상태기계, 직업 효과, 개발자 기능), `body.ts`(정수 생리: water/energy/fatigue/health/sick/sprain), `inventory.ts`, `map.ts`(탐색 지도 비트열), `time.ts`.
+- `src/content/` typed 데이터: `content.ts`(아이템·엔티티·제작법·[임시] 수치), `professions.ts`(직업 11종, 로드 시 검증).
+- `src/storage/` IndexedDB: `schema.ts`(**SCHEMA_VERSION 9**, 엄격 검증; 이전 개발 버전 v4~v8은 설명 후 보관, 마이그레이션 안 함), `saveQueue.ts`, `indexedDb.ts`(saves + ledger 영구 기록).
+- `src/presentation/` 렌더(Phaser, 코드로 그린 임시 그림), `mapView.ts`(지도 패널), `camera.ts`.
+- `src/app/main.ts` DOM UI(패널, HUD, 입력, 저장 호출). 규칙은 화면 코드에서 바꾸지 않는다.
+- `build.mjs` → `dist/`, 서비스 워커 생성(캐시 이름 = 파일+워커 코드 해시, `cache:'reload'`).
+- 버전 상수: GENERATOR 3, RULES 7, CONTENT 5, SCHEMA 9. 규칙/콘텐츠/저장 형식을 바꾸면 올리고 schema.ts 주석과 보관 범위를 갱신한다.
+
+## 완료된 것 (P0, P1 전부)
+- P1: 1024×1024 월드, 구조(168h 대기 → 72h 창, 통보 시 지점 확정), 엔딩 4종 + 영구 기록, 생리·수면 압축·사망, 가방 한도·제작·모닥불·쉼터, 직업 3종 선택(가이드·식물학자·의료진; 나머지 8종은 데이터만 있고 숨김), 시작 장비 확률, 숙련 효과, 독열매 지연 증상, 응급처치, 진단, 구조 지점 방향, 탐색 지도·높은 바위, 넘어짐/발목 염좌.
+- 편의: 개발자 모드(설정에서 켬, 사용 회차는 `state.dev`로 표시), 세로 화면에서 게임을 90° 돌려 항상 가로, 구조 창 동안 화면에 구조 지점 표시/가장자리 화살표.
+- PWA: 홈 "새 버전 적용" 버튼. 마지막 수정(9155f51): 홈을 열 때와 앱이 다시 앞으로 올 때 업데이트 확인, 홈 하단에 버전 6자리 표시.
+- 실기기(P1-12): 사용자가 iPhone 14에서 개발자 모드로 구조 성공. 개발자 모드 없는 완주, 사망/실패/중단 복원은 미보고.
+
+## 열려 있는 것
+1. **"새 버전 적용" 버튼이 실기기에서 안 보인다는 보고** → 9155f51로 수정했지만 실기기 미확인. 사용자에게 홈 하단 버전이 `622c97` (현재 라이브 캐시 `wilderness-622c97c8aa77`)인지 확인 요청. 처음 한 번은 앱을 완전히 종료 후 재실행해야 이 수정이 적용될 수 있음.
+2. **다음 단계 P2-M1(캐릭터 생성) — 사용자 승인 대기.** 제안 내용:
+   - 능력치 7종(STR/END/AGI/DEX/PER/CON/WIL) 기본 5, 범위 1~10, 자유 배분 6점(낮추면 그만큼 다른 곳에), 효과는 한 칸당 ±5% 안팎 [임시].
+   - 효과 연결: STR 과적 기준 무게, END 걷기 피로·갈증 소모, AGI 넘어짐 확률, DEX 제작·처치 시간, PER 열매 식별 보조·발견 거리, CON 병 지속·굶주림/탈수 체력 손실, WIL 수면 회복(임시).
+   - 자유 숙련 포인트(`freeSkillPoints`, 단계 상한 `FREE_SKILL_CAP`=2), 직업 화면에 배분 UI. 운동선수 보정(END+1, STR+1)은 AIR가 없어 P4까지 선택 불가.
+   - 저장: RunConfig에 attributes 추가 → SCHEMA 10, RULES 8.
+   - 이후 P2 순서 제안: M2 특성, M3 부위별 부상, M4 식품·물·장비 속성(끓이기, 신선도, 착용 칸/배낭), M5 속성 제작·원래 야영지, M6 장비/능력 기반 인지.
+3. 그래픽 교체: P1 마무리 직후~P2 전 권장했으나 사용자가 "개발 먼저"로 보류. 외부 자산은 라이선스 기록 필수.
+4. 하드코어 모드(구조 지점 화면 표시 없음): 나중에 옵션으로(GDD G02 기록).
+5. 모든 수치 [임시], 균형 미검증.
