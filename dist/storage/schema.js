@@ -1,13 +1,15 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
 import { ITEMS } from '../content/content.js';
-import { CONTENT_VERSION, RULES_VERSION, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
+import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
 /**
  * v1-v3: P0 technical-test runs (128-tile world, instant pickups). Not migrated to P1: they are archived and the
  * player is told to start a new run (decision 2026-12-05).
  * v4: P1 M1 - 1024-tile world (generator v2), chunked world deltas, typed items, timed action + event queue.
+ *     Short-lived test build without rescue rules; archived like P0 (no migration).
+ * v5: P1 M2 - rescue state machine, terminal lifecycle + outcome.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 function record(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 }
@@ -25,24 +27,59 @@ const ENTITY_ID = /^(starter:[0-2]|\d+:\d+:(branch|fruit|stone))$/;
 function validRemoved(r) {
     return record(r) && Object.entries(r).every(([chunk, ids]) => /^\d+,\d+$/.test(chunk) && record(ids) && Object.entries(ids).every(([id, v]) => v === true && ENTITY_ID.test(id)));
 }
-function validAction(a, events) {
+const RESCUE_ID = /^rescue:\d+:\d+$/;
+/** Events are sorted (at, seq); exactly one actionDone per running action; rescue events match the rescue phase. */
+function validEvents(s) {
+    const ev = s.events;
+    if (!ev.every(e => record(e) && nonNegativeInt(e.at) && positiveInt(e.seq) && ['actionDone', 'rescueOpen', 'rescueClose'].includes(e.type)))
+        return false;
+    const list = s.events;
+    if (list.some((e, i) => i > 0 && (list[i - 1].at > e.at || (list[i - 1].at === e.at && list[i - 1].seq >= e.seq))))
+        return false;
+    const done = list.filter(e => e.type === 'actionDone'), a = s.action, r = s.rescue;
+    if (a ? done.length !== 1 || done[0].seq !== a.seq || done[0].at !== a.endMs : done.length)
+        return false;
+    const has = (t, at) => list.filter(e => e.type === t).length === 1 && list.some(e => e.type === t && e.at === at);
+    const none = (t) => !list.some(e => e.type === t);
+    if (s.lifecycle === 'ended')
+        return list.length === 0;
+    return r.phase === 'waiting' ? has('rescueOpen', r.openMs) && has('rescueClose', r.closeMs) : r.phase === 'window' ? none('rescueOpen') && has('rescueClose', r.closeMs) : false;
+}
+function validAction(a) {
     if (a === null)
-        return events.length === 0;
+        return true;
     if (!record(a))
         return false;
     const x = a;
-    return positiveInt(x.seq) && x.kind === 'collect' && typeof x.target === 'string' && ENTITY_ID.test(x.target) && nonNegativeInt(x.startMs) && nonNegativeInt(x.endMs) && x.endMs > x.startMs
-        && events.length === 1 && record(events[0]) && events[0].type === 'actionDone' && events[0].seq === x.seq && events[0].at === x.endMs;
+    return positiveInt(x.seq) && typeof x.target === 'string' && nonNegativeInt(x.startMs) && nonNegativeInt(x.endMs) && x.endMs > x.startMs
+        && (x.kind === 'collect' ? ENTITY_ID.test(x.target) : x.kind === 'signal' && RESCUE_ID.test(x.target));
+}
+function validRescue(s) {
+    const r = s.rescue;
+    if (!record(r))
+        return false;
+    const x = r;
+    // EXP timing is fixed by GDD G02; a save carrying other numbers was not made by these rules.
+    return x.requestMs === 0 && x.openMs === RESCUE_WAIT_MS && x.closeMs === RESCUE_WAIT_MS + RESCUE_WINDOW_MS
+        && (x.phase === 'waiting' ? x.siteId === null && s.elapsedMs < x.openMs
+            : x.phase === 'window' ? (x.siteId === null || (typeof x.siteId === 'string' && RESCUE_ID.test(x.siteId))) && s.elapsedMs >= x.openMs && s.elapsedMs < x.closeMs
+                : x.phase === 'over' && s.lifecycle === 'ended' && (x.siteId === null || (typeof x.siteId === 'string' && RESCUE_ID.test(x.siteId))));
+}
+function validOutcome(s) {
+    if (s.lifecycle === 'active')
+        return s.outcome === null && s.rescue.phase !== 'over';
+    const o = s.outcome;
+    return record(o) && ['rescued', 'failed', 'dead', 'abandoned'].includes(o.kind) && o.atMs === s.elapsedMs && typeof o.cause === 'string' && s.action === null;
 }
 /** Structural validity of a current-format state (any versions). */
 export function validState(v) {
-    if (!record(v) || !validConfig(v.config) || v.lifecycle !== 'active')
+    if (!record(v) || !validConfig(v.config) || (v.lifecycle !== 'active' && v.lifecycle !== 'ended'))
         return false;
     const s = v;
     return [s.x, s.y, s.distance].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.distance >= 0
         && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
         && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
-        && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action, s.events) && s.events.every(e => e.seq < s.nextSeq);
+        && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action) && validRescue(s) && validOutcome(s) && validEvents(s) && s.events.every(e => e.seq < s.nextSeq);
 }
 /** A valid state this build can actually resume: same generator/rules/content as the running code. */
 export function compatible(s) {
@@ -58,6 +95,8 @@ export function parseRecord(raw) {
         return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
     if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3))
         return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
+    if (version === 4)
+        return { status: 'unreadable', reason: '구조 규칙이 없던 P1 테스트 회차라 이어할 수 없어.' };
     if (version !== SCHEMA_VERSION)
         return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };
     const candidates = [raw.current, raw.previous].map(s => validState(s) ? s : undefined);

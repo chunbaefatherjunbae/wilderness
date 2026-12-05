@@ -1,8 +1,13 @@
 import { parseRecord, planWrite, validState } from './schema.js';
+/** v2 adds 'ledger': final state of every ended run, keyed by runId (TDD T08 terminalLedger, permanent record). */
 export async function openStore() {
     return new Promise((resolve, reject) => {
-        const r = indexedDB.open('wilderness-p0', 1);
-        r.onupgradeneeded = () => r.result.createObjectStore('saves');
+        const r = indexedDB.open('wilderness-p0', 2);
+        r.onupgradeneeded = () => {
+            for (const name of ['saves', 'ledger'])
+                if (!r.result.objectStoreNames.contains(name))
+                    r.result.createObjectStore(name);
+        };
         r.onsuccess = () => {
             r.result.onversionchange = () => r.result.close();
             resolve(r.result);
@@ -11,19 +16,34 @@ export async function openStore() {
         r.onblocked = () => reject(Error('다른 탭에서 저장소 사용 중'));
     });
 }
-/** Rejects only on IndexedDB failure; bad data comes back as status 'unreadable' so a new run can still start. */
+/**
+ * Rejects only on IndexedDB failure; bad data comes back as status 'unreadable' so a new run can still start.
+ * A run that has a ledger entry is over: its final state wins over any older active checkpoint (no resume).
+ */
 export async function readSave(db) {
     return new Promise((resolve, reject) => {
-        const t = db.transaction('saves', 'readonly'), r = t.objectStore('saves').get('active');
-        r.onsuccess = () => resolve(parseRecord(r.result));
-        r.onerror = () => reject(r.error);
+        const t = db.transaction(['saves', 'ledger'], 'readonly'), r = t.objectStore('saves').get('active');
+        let result = { status: 'empty' };
+        r.onsuccess = () => {
+            result = parseRecord(r.result);
+            if (result.status !== 'ok' || result.current.lifecycle === 'ended')
+                return;
+            const ok = result, l = t.objectStore('ledger').get(ok.current.config.runId);
+            l.onsuccess = () => {
+                if (validState(l.result) && l.result.lifecycle === 'ended')
+                    result = { status: 'ok', current: l.result };
+            };
+        };
+        t.oncomplete = () => resolve(result);
+        t.onerror = () => reject(t.error);
     });
 }
+/** One transaction: the active snapshot and, for an ended run, its ledger entry commit together or not at all. */
 export async function writeSave(db, state, expected) {
     if (!validState(state))
         throw Error('유효하지 않은 저장 상태');
     return new Promise((resolve, reject) => {
-        const t = db.transaction('saves', 'readwrite'), store = t.objectStore('saves'), r = store.get('active');
+        const t = db.transaction(['saves', 'ledger'], 'readwrite'), store = t.objectStore('saves'), r = store.get('active');
         let problem;
         let revision = 0;
         r.onsuccess = () => {
@@ -36,6 +56,8 @@ export async function writeSave(db, state, expected) {
             revision = plan.revision;
             for (const [key, value] of plan.puts)
                 store.put(value, key);
+            if (state.lifecycle === 'ended')
+                t.objectStore('ledger').put({ ...structuredClone(state), revision }, state.config.runId);
         };
         t.oncomplete = () => resolve(revision);
         t.onabort = () => reject(problem || t.error || Error('저장 중단'));

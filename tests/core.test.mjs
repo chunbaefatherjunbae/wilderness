@@ -17,6 +17,8 @@ test('20 seeds: playable start, POIs on the reachable landmass, natural boundary
     assert.ok(new Simulation(w, s).target(), 'initial resource ' + i);
     assert.ok(w.pois.length >= 60, `seed ${i}: ${w.pois.length} POIs`);
     assert.ok(w.pois.every(p => w.reachable(...tile(p)) && w.walkable(...tile(p))));
+    assert.ok(w.rescueSites.length >= 8, `seed ${i}: ${w.rescueSites.length} rescue sites`);
+    assert.ok(w.rescueSites.every(p => w.reachable(...tile(p)) && ['clearing', 'sand'].includes(w.terrain(...tile(p)))));
     for (let k = 0; k < SIZE; k += 7) for (const [x, y] of [[k, 0], [k, SIZE - 1], [0, k], [SIZE - 1, k]]) assert.equal(w.walkable(x, y), false, `edge ${x},${y}`);
     assert.ok(['sea', 'rock'].includes(w.terrain(0, 0)));
     assert.equal(w.walkable(-1, 0), false);
@@ -50,7 +52,7 @@ test('collect is a timed action: completes via the event queue once, survives ch
   while (s.elapsedMs < due) messages.push(...sim.tick(0, 0));
   assert.deepEqual(messages.filter(m => m.includes('획득')).length, 1);
   assert.equal(s.action, null);
-  assert.equal(s.events.length, 0);
+  assert.equal(s.events.filter(e => e.type === 'actionDone').length, 0);
   const item = { stone: 'stone', branch: 'branch', fruit: 'fruit_unknown' }[e.kind];
   assert.equal(s.bag[item], 1);
   for (let i = 0; i < 300; i++) sim.tick(0, 0);
@@ -70,7 +72,7 @@ test('moving cancels the action: time spent stays spent, nothing gained; action 
   const msgs = sim.tick(1, 0);
   assert.ok(msgs.includes('작업을 중단했다.'));
   assert.equal(s.action, null);
-  assert.equal(s.events.length, 0);
+  assert.equal(s.events.filter(e => e.type === 'actionDone').length, 0);
   assert.ok(s.elapsedMs > spent, 'time not refunded');
   assert.deepEqual(s.bag, {});
   // Save mid-action, restore, finish.
@@ -126,8 +128,9 @@ test('invalid snapshot rejection', () => {
   assert.equal(validState({ ...s, config: { ...s.config, generatorVersion: 1.5 } }), false);
   assert.equal(validState({ ...s, config: { ...s.config, dayMinutes: 10 } }), false, 'unvalidated time mode');
   assert.equal(validState({ ...s, lifecycle: 'dead' }), false);
-  assert.equal(validState({ ...s, action: { seq: 1, kind: 'collect', target: 'starter:0', startMs: 0, endMs: 10 }, events: [] }), false, 'action without its event');
-  assert.equal(validState({ ...s, events: [{ at: 5, seq: 1, type: 'actionDone' }] }), false, 'orphan event');
+  assert.equal(validState({ ...s, action: { seq: 3, kind: 'collect', target: 'starter:0', startMs: 0, endMs: 10 }, nextSeq: 4 }), false, 'action without its event');
+  assert.equal(validState({ ...s, events: [{ at: 5, seq: 3, type: 'actionDone' }, ...s.events], nextSeq: 4 }), false, 'orphan event');
+  assert.equal(validState({ ...s, events: s.events.slice(1) }), false, 'waiting without its open event');
   assert.equal(validState({ ...s, config: undefined }), false);
 });
 test('explicit action target survives nearest-target changes and rejects out-of-range targets', () => {

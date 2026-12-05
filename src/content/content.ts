@@ -20,8 +20,11 @@ export const ENTITIES: Record<Kind, EntityDef> = {
   water: { label: '물가', inspect: '물이 고이거나 흐르는 곳이다. 수질은 확인되지 않았다.' },
   camp: { label: '버려진 야영지', inspect: '오래전에 사람이 머문 흔적이 있다.' },
   ruin: { label: '오래된 구조물', inspect: '무너진 돌 구조물이다. 누가 만들었는지는 알 수 없다.' },
-  viewpoint: { label: '높은 바위', inspect: '주변보다 높이 솟은 바위 지대다.' }
+  viewpoint: { label: '높은 바위', inspect: '주변보다 높이 솟은 바위 지대다.' },
+  rescue: { label: '구조 지점', inspect: '통보받은 구조 지점이다. 신호 표식이 세워져 있다.' }
 };
+/** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
+export const RESCUE_CONFIRM_MS = 600_000;
 /** Build-time style checks (run by unit tests and at startup): ids, references, positive quantities. */
 export function validateContent(): string[] {
   const errors: string[] = [];

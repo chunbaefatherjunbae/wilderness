@@ -25,23 +25,24 @@ export async function pauseAndSave(page) {
 }
 export const panelText = page => page.locator('#panel').innerText();
 
-/** Direct access to the game's IndexedDB store for seeding and assertions (separate connection). */
-export function idb(page, op, key, value) {
-  return page.evaluate(([op, key, value]) => new Promise((resolve, reject) => {
-    const open = indexedDB.open('wilderness-p0', 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('saves');
+/** Direct access to the game's IndexedDB stores for seeding and assertions (separate connection, current DB version). */
+export function idb(page, op, key, value, storeName = 'saves') {
+  return page.evaluate(([op, key, value, storeName]) => new Promise((resolve, reject) => {
+    const open = indexedDB.open('wilderness-p0');
     open.onsuccess = () => {
-      const t = open.result.transaction('saves', op === 'get' || op === 'keys' ? 'readonly' : 'readwrite'), store = t.objectStore('saves');
+      const t = open.result.transaction(storeName, op === 'get' || op === 'keys' ? 'readonly' : 'readwrite'), store = t.objectStore(storeName);
       const r = op === 'get' ? store.get(key) : op === 'keys' ? store.getAllKeys() : op === 'clear' ? store.clear() : store.put(value, key);
       t.oncomplete = () => { open.result.close(); resolve(r.result ?? null); };
       t.onerror = () => reject(String(t.error));
     };
-  }), [op, key, value]);
+    open.onerror = () => reject(String(open.error));
+  }), [op, key, value, storeName]);
 }
 /** Replace the whole store with one active record, then reload to home so the app reads it. */
 export async function seedActive(page, record) {
   await openHome(page);
   await idb(page, 'clear');
+  await idb(page, 'clear', null, null, 'ledger');
   await idb(page, 'put', 'active', record);
   await openHome(page);
 }

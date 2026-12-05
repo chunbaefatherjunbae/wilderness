@@ -40,4 +40,10 @@ test('panels: every button is fully visible without scrolling', async ({ page, v
   await check('pause');
   await page.getByRole('button', { name: '설정' }).click();
   await check('settings');
+  await page.getByRole('button', { name: '돌아가기' }).click();
+  await page.getByRole('button', { name: '탐사 포기', exact: true }).click();
+  await check('give-up');
+  await page.getByRole('button', { name: '포기', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '탐사 포기' })).toBeVisible();
+  await check('report');
 });

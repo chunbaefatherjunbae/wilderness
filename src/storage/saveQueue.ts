@@ -13,6 +13,15 @@ export class SaveQueue {
   get busy() {
     return this.queued > 0;
   }
+  /**
+   * Explicit retry after a failure (terminal commit, TDD T08). Safe because a failed IndexedDB transaction
+   * leaves the revision unchanged; if it did land after all, the revision check reports a conflict instead.
+   */
+  retry(state: State): Promise<State> {
+    this.failed = false;
+    this.error = undefined;
+    return this.enqueue(state);
+  }
   enqueue(state: State): Promise<State> {
     const snapshot = structuredClone(state);
     this.queued++;

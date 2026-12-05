@@ -6,7 +6,11 @@ export function duration(ms) {
 }
 /** World calendar: day 1 is the day the run starts on, so it rolls over at midnight, not after 24 h of survival. */
 export function worldClock(s) {
-    const total = s.config.startMinuteOfDay * MINUTE + s.elapsedMs;
+    return clockAt(s, s.elapsedMs);
+}
+/** World clock at any game time of this run (e.g. an announced deadline). */
+export function clockAt(s, elapsedMs) {
+    const total = s.config.startMinuteOfDay * MINUTE + elapsedMs;
     return { day: Math.floor(total / DAY) + 1, hour: Math.floor(total % DAY / HOUR), minute: Math.floor(total % HOUR / MINUTE), hourOfDay: total % DAY / HOUR };
 }
 export const survivalTime = (s) => duration(s.elapsedMs);

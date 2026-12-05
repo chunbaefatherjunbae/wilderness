@@ -1,5 +1,6 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { ENTITIES, ITEMS } from '../content/content.js';
+import { ENTITIES, ITEMS, RESCUE_CONFIRM_MS } from '../content/content.js';
+import { random } from '../core/rng.js';
 import { schedule, takeDue } from '../core/events.js';
 /** Fixed simulation step: 30 steps per real second while the game runs. */
 export const STEPS_PER_SECOND = 30, STEP = 1 / STEPS_PER_SECOND;
@@ -10,12 +11,19 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. */
-export const RULES_VERSION = 2;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. */
+export const RULES_VERSION = 3;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. */
 export const CONTENT_VERSION = 2;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
+/** Base walking speed, world px per real second (P0 movement model). */
+export const WALK_SPEED = 82;
+const HOUR = 3_600_000;
+/** EXP rescue (GDD G02 [합의]): request accepted at start, 168 game h wait, then a 72 game h window. */
+export const RESCUE_WAIT_MS = 168 * HOUR, RESCUE_WINDOW_MS = 72 * HOUR;
+/** [임시] Site choice: base-character walk from where the player stands when the window opens (decide/tune in P1 testing). */
+export const SITE_MIN_MS = 2 * HOUR, SITE_MAX_MS = 12 * HOUR;
 /** Run identity, not game randomness. getRandomValues also works on insecure LAN http, unlike randomUUID. */
 export function newRunId() {
     return Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
@@ -24,7 +32,13 @@ export function newConfig(seed, runId = newRunId()) {
     return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60 };
 }
 export function newState(world, runId) {
-    return { config: newConfig(world.seed, runId), lifecycle: 'active', ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, bag: {}, action: null, events: [], nextSeq: 1, revision: 0, facing: 4 };
+    const openMs = RESCUE_WAIT_MS, closeMs = openMs + RESCUE_WINDOW_MS;
+    // Window open/close are queued once at start (seq 1, 2): the close beats any action completing at the same ms.
+    const events = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
+    return {
+        config: newConfig(world.seed, runId), lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null,
+        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, bag: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4
+    };
 }
 export class Simulation {
     world;
@@ -39,7 +53,7 @@ export class Simulation {
     }
     /** Advance exactly one fixed step; returns messages for the player. Callers accumulate real time; never call while paused. */
     tick(dx, dy) {
-        if (!Number.isFinite(dx) || !Number.isFinite(dy))
+        if (!Number.isFinite(dx) || !Number.isFinite(dy) || this.state.lifecycle !== 'active')
             return [];
         const messages = [];
         const dt = STEP;
@@ -53,7 +67,7 @@ export class Simulation {
             // Moving cancels the running action (GDD G09: input release/cancel stops work immediately).
             if (s.action)
                 messages.push(this.cancel());
-            const speed = 82 * (this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'mud' ? .62 : 1);
+            const speed = WALK_SPEED * (this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'mud' ? .62 : 1);
             const ox = s.x, oy = s.y;
             const x = s.x + dx * speed * dt, y = s.y + dy * speed * dt;
             if (!this.world.blocked(x, s.y, s.removed))
@@ -65,15 +79,37 @@ export class Simulation {
         }
         s.elapsedMs += this.msPerStep;
         s.activeTicks++;
-        for (const event of takeDue(s.events, s.elapsedMs))
+        for (const event of takeDue(s.events, s.elapsedMs)) {
+            if (s.lifecycle !== 'active')
+                break;
             messages.push(...this.handle(event));
+        }
         return messages;
     }
     handle(event) {
-        const s = this.state, a = s.action;
-        if (event.type !== 'actionDone' || !a || a.seq !== event.seq)
+        const s = this.state, a = s.action, r = s.rescue;
+        if (event.type === 'rescueOpen') {
+            if (r.phase !== 'waiting')
+                return []; // never twice
+            r.phase = 'window';
+            r.siteId = this.pickSite();
+            const site = this.site();
+            return [site ? `구조 통보: ${site.clue}` : '구조 통보: 접근 가능한 구조 지점을 찾지 못했다.'];
+        }
+        if (event.type === 'rescueClose') {
+            if (r.phase !== 'window')
+                return [];
+            return [this.end('failed', '구조 가능 시간이 끝나 구조대가 철수했다.')];
+        }
+        if (!a || a.seq !== event.seq)
             return [];
         s.action = null;
+        if (a.kind === 'signal') {
+            // Reaching here means completion < closeMs: at exactly closeMs the close event (lower seq) already ended the run.
+            if (r.phase === 'window' && a.target === r.siteId)
+                return [this.end('rescued', '구조 지점에서 구조대와 만났다.')];
+            return ['구조 확인에 실패했다.'];
+        }
         const e = this.entity(a.target);
         const def = e && ENTITIES[e.kind].collect;
         if (!e || !def || isRemoved(s.removed, e))
@@ -82,6 +118,41 @@ export class Simulation {
         s.bag[def.item] = (s.bag[def.item] ?? 0) + 1;
         return [`${ITEMS[def.item].label} 획득`];
     }
+    /** Terminal transition (TDD T06): one outcome, no further commands, time or events. */
+    end(kind, cause) {
+        const s = this.state;
+        s.lifecycle = 'ended';
+        s.outcome = { kind, atMs: s.elapsedMs, cause };
+        s.rescue.phase = 'over';
+        s.action = null;
+        s.events = [];
+        return cause;
+    }
+    /** Player gives up the run (GDD: 포기). */
+    abandon() {
+        return this.state.lifecycle === 'active' ? this.end('abandoned', '탐사를 포기했다.') : '';
+    }
+    /** Announced rescue site, if any. */
+    site() {
+        const id = this.state.rescue.siteId;
+        return id ? this.world.rescueSites.find(r => r.id === id) : undefined;
+    }
+    /**
+     * Choose the site when the window opens: candidates the base character can walk to in SITE_MIN..SITE_MAX from here,
+     * picked with the run's fixed game RNG (seed + runId; independent of chunk/save order). If none fall in the band,
+     * the candidate closest to it. Current injury/load is deliberately not considered (GDD G02).
+     */
+    pickSite() {
+        const s = this.state, msPerTile = Math.round(TILE / WALK_SPEED * STEPS_PER_SECOND * this.msPerStep);
+        const times = [...this.world.walkTimes(s.x, s.y, msPerTile)].sort((a, b) => a[0].localeCompare(b[0]));
+        if (!times.length)
+            return null; // unreachable by construction: candidates are on the start landmass the player cannot leave
+        const band = times.filter(([, t]) => t >= SITE_MIN_MS && t <= SITE_MAX_MS);
+        if (band.length)
+            return band[Math.floor(random(s.config.seed, s.config.runId, 'rescueSite') * band.length)][0];
+        const off = (t) => t < SITE_MIN_MS ? SITE_MIN_MS - t : t - SITE_MAX_MS;
+        return times.reduce((best, x) => off(x[1]) < off(best[1]) ? x : best)[0];
+    }
     entity(id) {
         const s = this.state;
         return this.world.nearby(s.x, s.y, TILE * CHUNK).find(e => e.id === id);
@@ -89,11 +160,23 @@ export class Simulation {
     /** Start an action on a nearby target. Inspect is instant; collect becomes a timed action resolved by the event queue. */
     begin(id, kind) {
         const s = this.state, e = this.targetById(id);
+        if (s.lifecycle !== 'active')
+            return '';
         if (!e)
             return '대상이 범위를 벗어났다.';
         const def = ENTITIES[e.kind];
         if (kind === 'inspect')
             return def.inspect;
+        if (kind === 'signal') {
+            if (e.kind !== 'rescue')
+                return '여기서는 구조를 확인할 수 없다.';
+            if (s.action)
+                return '이미 다른 작업 중이다.';
+            const seq = s.nextSeq++;
+            s.action = { seq, kind: 'signal', target: e.id, startMs: s.elapsedMs, endMs: s.elapsedMs + RESCUE_CONFIRM_MS };
+            schedule(s.events, { at: s.action.endMs, seq, type: 'actionDone' });
+            return '구조 신호를 보내는 중…';
+        }
         if (!def.collect)
             return '이 대상은 조사만 가능하다.';
         if (s.action)
@@ -117,15 +200,23 @@ export class Simulation {
         const a = this.state.action;
         return a ? Math.min(1, (this.state.elapsedMs - a.startMs) / (a.endMs - a.startMs)) : 0;
     }
+    /** Default action for a target: confirm rescue at the site, pick up collectables, otherwise inspect. */
+    primary(e) {
+        return e.kind === 'rescue' ? 'signal' : ENTITIES[e.kind].collect ? 'collect' : 'inspect';
+    }
     targets() {
-        const s = this.state;
-        return this.world.nearby(s.x, s.y, 76).filter(e => !isRemoved(s.removed, e) && dist(s, e) < 52 && e.kind !== 'tree' && e.kind !== 'bush');
+        const s = this.state, site = s.rescue.phase === 'window' ? this.site() : undefined;
+        const list = this.world.nearby(s.x, s.y, 76).filter(e => !isRemoved(s.removed, e) && dist(s, e) < 52 && e.kind !== 'tree' && e.kind !== 'bush');
+        if (site && dist(s, site) < 52)
+            list.push({ id: site.id, kind: 'rescue', x: site.x, y: site.y, radius: 0, variant: 0 });
+        return list;
     }
     target() {
         const a = this.state.action;
         if (a)
             return this.targetById(a.target);
-        return this.targets().sort((a, b) => dist(this.state, a) - dist(this.state, b) || a.id.localeCompare(b.id))[0];
+        // The announced rescue site outranks nearby pickups, so the action button cannot hide it.
+        return this.targets().sort((a, b) => +(b.kind === 'rescue') - +(a.kind === 'rescue') || dist(this.state, a) - dist(this.state, b) || a.id.localeCompare(b.id))[0];
     }
     targetById(id) {
         return this.targets().find(e => e.id === id);

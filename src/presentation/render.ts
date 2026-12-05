@@ -102,6 +102,13 @@ case 'bush':
         for (let i = 0; i < 16; i++)p('#a2a485', 8 + i, 12 + Math.floor(i / 2), 20 - i, 2);
         p('#3f4a36', 21, 23, 10, 8);
         p('#89634d', 2, 30, 9, 5);
+        break; case 'rescue':
+        // Signal marker: pole with an orange panel and a stone ring (readable from a distance, ART_GUIDE contrast).
+        p('#2b362a', 8, 31, 32, 5);
+        for (let i = 0; i < 6; i++) p('#8d917f', 9 + i * 5, 29 - (i % 2), 4, 3);
+        p('#5d4a33', 22, 2, 3, 30);
+        p('#e07b39', 25, 3, 16, 10);
+        p('#f4a35c', 25, 3, 16, 3);
         break; case 'water':
         p('#a7bab0', 13, 26, 21, 2);
         p('#7b9c92', 17, 22, 14, 1);
@@ -166,6 +173,7 @@ export class Renderer {
   private faded: Phaser.GameObjects.Image[] = [];
   private player?: Phaser.GameObjects.Image;
   private ring?: Phaser.GameObjects.Image;
+  private marker?: Phaser.GameObjects.Image;
   private readonly shade = document.createElement('div');
   private shadeKey = '';
   private w = 1;
@@ -198,6 +206,8 @@ export class Renderer {
     for (let f = 0; f < 8; f++) for (let w = 0; w < 2; w++) scene.textures.addCanvas(`person:${f}:${w}`, person(f, w));
     this.ring = scene.add.image(0, 0, 'ring').setDepth(1).setVisible(false);
     this.player = scene.add.image(0, 0, 'person:2:0').setOrigin(0);
+    scene.textures.addCanvas('rescue', sprite({ id: 'rescue', kind: 'rescue', x: 0, y: 0, radius: 0, variant: 0 }));
+    this.marker = scene.add.image(0, 0, 'rescue').setOrigin(0).setVisible(false);
     scene.cameras.main.setOrigin(0, 0);
     this.resize();
   }
@@ -286,6 +296,9 @@ export class Renderer {
         if (im) this.faded.push(im.setAlpha(.35));
       }
       this.player.setTexture(`person:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 0}`).setPosition(Math.round(p.x - 12), Math.round(p.y - 31)).setDepth(p.y);
+      const site = s.rescue.phase === 'window' ? sim.site() : undefined;
+      this.marker?.setVisible(!!site);
+      if (site) this.marker?.setPosition(Math.round(site.x - 24), Math.round(site.y - 30)).setDepth(site.y);
       this.ring.setVisible(!!target);
       if (target) this.ring.setPosition(target.x, target.y + 4);
     }

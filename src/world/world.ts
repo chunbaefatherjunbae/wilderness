@@ -9,7 +9,7 @@ const TERRAINS: Terrain[] = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock
 const T = Object.fromEntries(TERRAINS.map((t, i) => [t, i])) as Record<Terrain, number>;
 const BLOCKING = new Set<number>([T.rock, T.water, T.sea]);
 export type PoiKind = 'camp' | 'ruin' | 'viewpoint';
-export type Kind = 'tree' | 'bush' | 'stone' | 'branch' | 'fruit' | 'water' | PoiKind;
+export type Kind = 'tree' | 'bush' | 'stone' | 'branch' | 'fruit' | 'water' | PoiKind | 'rescue';
 export type Entity = {
   id: string;
   kind: Kind;
@@ -19,6 +19,8 @@ export type Entity = {
   variant: number
 };
 export type Poi = Point & { id: string; kind: PoiKind };
+/** Potential rescue site, computed with the macro world (TDD T05/T06); chosen and announced only when the window opens. */
+export type RescueSite = Point & { id: string; clue: string };
 /** World changes kept per chunk (TDD T05 deltas): chunk key -> removed entity ids. */
 export type Removed = Record<string, Record<string, true>>;
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -54,6 +56,7 @@ export class World {
   private readonly reach = new Uint8Array(SIZE * SIZE);
   readonly start: Point;
   readonly pois: Poi[] = [];
+  readonly rescueSites: RescueSite[] = [];
   /** Which edge (top, right, bottom, left) is sea or mountains. */
   readonly sides: ('sea' | 'mountain')[];
   private readonly starters: Point[];
@@ -104,6 +107,7 @@ export class World {
     this.start = this.pickStart();
     this.starters = this.starterSpots();
     this.placePois();
+    this.placeRescueSites();
   }
   /**
    * Rivers on the chunk grid. Priority-flood from the ocean gives every land cell a downstream neighbour that
@@ -250,6 +254,59 @@ export class World {
         break;
       }
     }
+  }
+  /**
+   * Rescue candidates: open ground (clearing or beach) on the main landmass with a clear 5x5 around it,
+   * about one per 128x128 region. Too few candidates is an explicit generation failure (TDD T05).
+   */
+  private placeRescueSites() {
+    const R = 128, n = SIZE / R, seed = this.seed, third = SIZE / 3;
+    for (let ry = 0; ry < n; ry++) for (let rx = 0; rx < n; rx++) for (let i = 0; i < 40; i++) {
+      const x = rx * R + Math.floor(random(seed, 'lzx', rx, ry, i) * R), y = ry * R + Math.floor(random(seed, 'lzy', rx, ry, i) * R);
+      if (x < 3 || y < 3 || x >= SIZE - 3 || y >= SIZE - 3) continue;
+      const k = y * SIZE + x, t = this.grid[k];
+      if (!this.reach[k] || (t !== T.clearing && t !== T.sand)) continue;
+      let open = true;
+      for (let dy = -2; dy <= 2 && open; dy++) for (let dx = -2; dx <= 2; dx++) if (BLOCKING.has(this.grid[k + dy * SIZE + dx]) || this.grid[k + dy * SIZE + dx] === T.ford) { open = false; break }
+      if (!open) continue;
+      const area = ['북서부', '북부', '북동부', '서부', '중앙부', '동부', '남서부', '남부', '남동부'][Math.floor(y / third) * 3 + Math.floor(x / third)];
+      this.rescueSites.push({ id: `rescue:${rx}:${ry}`, clue: `${area}의 ${t === T.sand ? '해안 모래사장' : '숲속 개활지'}`, ...center(k) });
+      break;
+    }
+    if (this.rescueSites.length < 8) throw Error('월드 생성 실패: 구조 지점 후보가 부족함');
+  }
+  /**
+   * Base-character walking time in game ms from (x, y) to every rescue candidate (TDD T05 fairness: normal character,
+   * no injury/load correction). Tile grid, 4-neighbour, mud slower; scattered trees/stones are ignored (they never
+   * close a tile). 4-neighbour paths overestimate diagonals, so the real walk is never longer than this.
+   */
+  walkTimes(x: number, y: number, msPerTile: number): Map<string, number> {
+    const S = SIZE, from = Math.floor(y / TILE) * S + Math.floor(x / TILE), cost = new Int32Array(S * S).fill(-1);
+    const want = new Map(this.rescueSites.map(r => [Math.floor(r.y / TILE) * S + Math.floor(r.x / TILE), r.id])), out = new Map<string, number>();
+    // Dial's algorithm: integer edge costs 5 (normal) / 8 (mud = 1/0.62 speed), ring of buckets.
+    const buckets: number[][] = Array.from({ length: 9 }, () => []);
+    cost[from] = 0;
+    buckets[0].push(from);
+    for (let d = 0, pending = 1; pending > 0 && out.size < want.size; d++) {
+      const b = buckets[d % 9];
+      while (b.length) {
+        const k = b.pop()!;
+        pending--;
+        if (cost[k] !== d) continue;
+        const id = want.get(k);
+        if (id) out.set(id, Math.round(d / 5 * msPerTile));
+        const kx = k % S;
+        for (const nb of [k + 1, k - 1, k + S, k - S]) {
+          if (nb < 0 || nb >= S * S || (nb === k + 1 && kx === S - 1) || (nb === k - 1 && kx === 0) || BLOCKING.has(this.grid[nb])) continue;
+          const nd = d + (this.grid[nb] === T.mud ? 8 : 5);
+          if (cost[nb] !== -1 && cost[nb] <= nd) continue;
+          cost[nb] = nd;
+          buckets[nd % 9].push(nb);
+          pending++;
+        }
+      }
+    }
+    return out;
   }
   terrain(x: number, y: number): Terrain {
     if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return 'rock';

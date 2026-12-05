@@ -1,7 +1,7 @@
 import { World, TILE } from '../world/world.js';
-import { Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type State } from '../simulation/simulation.js';
+import { Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type OutcomeKind, type State } from '../simulation/simulation.js';
 import { ENTITIES, ITEMS, type ItemId } from '../content/content.js';
-import { survivalTime, worldClock, type Duration } from '../simulation/time.js';
+import { clockAt, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
 import { openStore, readSave, writeSave } from '../storage/indexedDb.js';
@@ -17,6 +17,12 @@ let saveIssue = '', saveNotice = '';
 const renderer = new Renderer(el<HTMLCanvasElement>('world'));
 const pad = (n: number) => String(n).padStart(2, '0');
 const formatDuration = (d: Duration) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
+const formatClock = (s: State, ms: number) => {
+  const c = clockAt(s, ms);
+  return `DAY ${pad(c.day)} ${pad(c.hour)}:${pad(c.minute)}`;
+};
+const OUTCOME_TITLE: Record<OutcomeKind, string> = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
+const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', inspect: '조사' } as const;
 // Only validated modes are offered (ROADMAP P1); the rest wait for the P0 movement/distance decision.
 const TIME_MODE_NOTE = '회차 시작 시 고정되며 진행 중에는 바꿀 수 없어. 다른 배율은 이동·거리 모델 검증 후 제공.';
 function resetInput() {
@@ -69,7 +75,7 @@ function buttons(...b: HTMLButtonElement[]) {
   d.append(...b);
   panel.append(d);
 }
-function line(a: string, b: string) {
+function line(a: string, b: string, parent: HTMLElement = panel) {
   const d = document.createElement('div');
   d.className = 'line';
   for (const s of [a, b]) {
@@ -77,7 +83,7 @@ function line(a: string, b: string) {
     n.textContent = s;
     d.append(n)
   }
-  panel.append(d);
+  parent.append(d);
 }
 function beginPanel(name: string) {
   mode = name;
@@ -110,12 +116,16 @@ function home() {
   line('시간 배율', SUPPORTED_DAY_MINUTES.map(m => `하루 ${m}분`).join(' / '));
   const newBtn = button('새 탐사', () => {
     const seed = input.value.trim() || crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
-    const question = loaded ? '현재 기술 테스트 회차를 새 월드로 교체할까?' : saveIssue ? '읽을 수 없는 저장을 별도 보관하고 새 탐사를 시작할까?' : '';
+    const question = loaded?.lifecycle === 'active' ? '진행 중인 회차를 새 월드로 교체할까? 지금 회차는 이어할 수 없게 돼.' : saveIssue ? '읽을 수 없는 저장을 별도 보관하고 새 탐사를 시작할까?' : '';
     if (question) confirmPanel(question, () => void startNew(seed)); else void startNew(seed)
   }, true);
   newBtn.disabled = !!storageError || !saveQueue;
   const bs = [newBtn];
-  if (loaded) {
+  if (loaded?.lifecycle === 'ended') {
+    const last = loaded;
+    paragraph(`지난 회차: ${OUTCOME_TITLE[last.outcome!.kind]} · 생존 ${formatDuration(survivalTime(last))}`, true);
+    bs.unshift(button('지난 결과', () => report(last)));
+  } else if (loaded) {
     const resumeBtn = button('이어서 탐사', () => void resume(loaded!));
     resumeBtn.disabled = !!storageError || !saveQueue;
     bs.unshift(resumeBtn);
@@ -138,7 +148,8 @@ function setSaveStatus(text: string) {
   if (mirror) mirror.textContent = text;
 }
 async function save() {
-  if (!sim || !saveQueue || storageError) return false;
+  // An ended run is committed only by commitEnd (with its own retry screen), never by autosave.
+  if (!sim || !saveQueue || storageError || sim.state.lifecycle !== 'active') return false;
   setSaveStatus('저장 중');
   const current = sim;
   try {
@@ -173,6 +184,7 @@ async function startNew(seed: string) {
   }
 }
 async function resume(s: State) {
+  if (s.lifecycle !== 'active') return report(s); // ended runs never resume (TDD T08)
   beginPanel('loading');
   title('월드 복원 중');
   await new Promise(r => setTimeout(r, 30));
@@ -221,6 +233,16 @@ function showPanel(name: string, reason = '') {
     buttons(button('계속하기', play, true), button('설정', () => showPanel('settings')), button('메인으로', () => {
       void returnHome()
     }));
+    buttons(button('탐사 포기', () => {
+      beginPanel('confirm');
+      title('탐사 포기');
+      paragraph('이 회차를 포기로 끝낼까? 기록은 영구히 남고 다시 이어할 수 없어.');
+      buttons(button('취소', () => showPanel('pause')), button('포기', () => {
+        if (!sim) return;
+        sim.abandon();
+        void commitEnd()
+      }, true));
+    }));
   } else if (name === 'settings') {
     title('설정');
     line('시간 배율 (이 회차)', `하루 ${s.config.dayMinutes}분`);
@@ -241,9 +263,14 @@ function showPanel(name: string, reason = '') {
     title('생존 현황');
     line('시드', s.config.seed);
     line('생존 시간', formatDuration(survivalTime(s)));
-    line('확보한 물자', `${Object.values(s.bag).reduce((a, b) => a + b, 0)}개`);
-    line('이동 거리(테스트 단위)', `${Math.floor(s.distance)} u`);
-    paragraph('실제 거리 환산과 생리·구조 규칙은 아직 적용하지 않았어.', true);
+    line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`);
+    const site = sim.site();
+    if (s.rescue.phase === 'waiting') line('구조 통보 예정', formatClock(s, s.rescue.openMs));
+    else {
+      line('구조 지점', site ? site.clue : '없음');
+      line('구조 철수', formatClock(s, s.rescue.closeMs));
+    }
+    paragraph('생리 규칙(허기·갈증·피로)은 아직 적용하지 않았어.', true);
     buttons(button('닫기', play, true));
   } else if (name === 'actions') {
     const e = sim.targetById(reason);
@@ -253,13 +280,68 @@ function showPanel(name: string, reason = '') {
       buttons(button('조사하기', () => {
         play();
         doAction(id, 'inspect')
-      }), ...(ENTITIES[e.kind].collect ? [button('줍기', () => {
+      }), ...(sim.primary(e) !== 'inspect' ? [button(ACTION_LABEL[sim.primary(e)], () => {
         play();
-        doAction(id, 'collect')
+        doAction(id, sim!.primary(e))
       }, true)] : []));
     }
     buttons(button('취소', play));
   }
+}
+/** Window opened (GDD G02): the game pauses on a notice so it cannot be missed. */
+function rescueNotice() {
+  if (!sim) return;
+  const s = sim.state, site = sim.site();
+  void save();
+  beginPanel('notice');
+  title('구조 통보');
+  paragraph(site ? `구조 작전이 시작됐어. 구조 지점은 ${site.clue}.` : '구조 작전이 시작됐지만 접근 가능한 구조 지점을 찾지 못했어.');
+  line('구조 철수', formatClock(s, s.rescue.closeMs));
+  paragraph('지점에 가까이 가면 신호 표식이 보여. 표식 앞에서 \'구조 확인\'을 마치면 생환이야.', true);
+  buttons(button('계속하기', play, true));
+}
+/**
+ * Terminal commit (TDD T08): the final state and its ledger entry are written together before the report shows.
+ * On failure the run stays ended (no resume) and the player gets an explicit retry, never a fake success.
+ */
+async function commitEnd(retry = false) {
+  if (!sim || !saveQueue) return;
+  const s = sim.state;
+  beginPanel('ending');
+  hud.hidden = true;
+  title('결과 기록 중');
+  try {
+    const committed = await (retry ? saveQueue.retry(s) : saveQueue.enqueue(s));
+    s.revision = committed.revision;
+    loaded = committed;
+    saveIssue = saveNotice = '';
+    report(committed);
+  } catch (e) {
+    beginPanel('ending');
+    title('결과 저장 실패');
+    paragraph(String(e instanceof Error ? e.message : e));
+    paragraph('회차는 끝났고 다시 이어할 수 없어. 결과가 아직 저장되지 않았으니 다시 시도해줘.', true);
+    buttons(button('다시 시도', () => void commitEnd(true), true));
+  }
+}
+function report(s: State) {
+  sim = undefined;
+  beginPanel('report');
+  hud.hidden = true;
+  const o = s.outcome!;
+  title(OUTCOME_TITLE[o.kind]);
+  paragraph(o.cause);
+  const grid = document.createElement('div'), sec = Math.floor(playTimeMs(s) / 1000);
+  grid.className = 'grid';
+  panel.append(grid);
+  line('생존 시간', formatDuration(survivalTime(s)), grid);
+  line('종료 시각', formatClock(s, o.atMs), grid);
+  line('실제 플레이', `${Math.floor(sec / 60)}분 ${sec % 60}초`, grid);
+  line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`, grid);
+  line('확보한 물자', `${Object.values(s.bag).reduce((a, b) => a + b, 0)}개`, grid);
+  line('시드', s.config.seed, grid);
+  paragraph('이 기록은 영구히 남고, 이 회차는 다시 이어할 수 없어.', true);
+  buttons(button('메인으로', home, true));
 }
 async function returnHome() {
   beginPanel('saving');
@@ -269,7 +351,7 @@ async function returnHome() {
     home();
   }
 }
-function doAction(id: string, kind?: 'collect' | 'inspect') {
+function doAction(id: string, kind?: 'collect' | 'inspect' | 'signal') {
   if (!running() || !sim) return;
   if (sim.state.action && !kind) {
     // The action button doubles as cancel while work is running (GDD G09).
@@ -282,7 +364,7 @@ function doAction(id: string, kind?: 'collect' | 'inspect') {
     toast('대상이 바뀌었어.');
     return
   }
-  toast(sim.begin(id, kind || (ENTITIES[e.kind].collect ? 'collect' : 'inspect')));
+  toast(sim.begin(id, kind || sim.primary(e)));
   updateHud();
 }
 function updateHud() {
@@ -299,7 +381,7 @@ function updateHud() {
   target.textContent = e ? ENTITIES[e.kind].label : '';
   const busy = !!s.action;
   action.disabled = !e && actionPointer === null && !busy;
-  action.textContent = busy ? '중단' : e ? (ENTITIES[e.kind].collect ? '줍기' : '조사') : '행동';
+  action.textContent = busy ? '중단' : e ? ACTION_LABEL[sim.primary(e)] : '행동';
   action.classList.toggle('busy', busy);
   action.style.setProperty('--p', String(sim.progress()));
 }
@@ -386,7 +468,7 @@ el('journal').onclick = () => {
 const moveKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sim && !storageError) {
-    if (mode === 'play') pauseFor('일시정지'); else if (['pause', 'settings', 'bag', 'journal', 'actions'].includes(mode)) play();
+    if (mode === 'play') pauseFor('일시정지'); else if (['pause', 'settings', 'bag', 'journal', 'actions', 'notice'].includes(mode)) play();
     return
   }
   if (!running() || e.target instanceof HTMLInputElement) return;
@@ -433,13 +515,23 @@ function frame(now: number) {
       acc += Math.min(dt, .1);
       let x = position.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = position.y + (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
       let gained = false;
-      while (acc >= STEP) {
+      const phase = sim.state.rescue.phase;
+      while (acc >= STEP && sim.state.lifecycle === 'active') {
         prev = { x: sim.state.x, y: sim.state.y };
         for (const m of sim.tick(x, y)) {
           toast(m);
           gained ||= m.endsWith('획득');
         }
         acc -= STEP
+      }
+      if (sim.state.lifecycle !== 'active') {
+        void commitEnd();
+        return
+      }
+      if (phase === 'waiting' && sim.state.rescue.phase === 'window') {
+        rescueNotice();
+        last = performance.now(); // site search ran inside this frame; not a stall
+        return
       }
       if (gained) void save();
       if (sim.state.action) action.style.setProperty('--p', String(sim.progress()));
