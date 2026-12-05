@@ -1,0 +1,67 @@
+// Profession choice and what each playable profession actually changes on screen (TEST_PLAN P1-10).
+import { test, expect } from '@playwright/test';
+import { openHome, resumeRun, seedActive, trackErrors, chooseProfession, idb } from './helpers.mjs';
+import { World } from '../../dist/world/world.js';
+import { newState, Simulation } from '../../dist/simulation/simulation.js';
+import { SCHEMA_VERSION } from '../../dist/storage/schema.js';
+
+const H = 3_600_000, world = new World('profession-e2e');
+const record = current => ({ schemaVersion: SCHEMA_VERSION, current: { ...current, revision: 1 } });
+
+let noErrors;
+test.beforeEach(({ page }) => {
+  noErrors = trackErrors(page);
+});
+test.afterEach(() => noErrors());
+
+test('new run: choose a profession; only the three playable ones are listed; the choice is saved', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: '새 탐사', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '직업 선택' })).toBeVisible();
+  const list = page.locator('.choices button');
+  await expect(list).toHaveText(['탐사 가이드', '식물학자', '탐사대 의료진']);
+  await expect(page.locator('#panel')).toContainText('항법 전문');
+  await page.getByRole('button', { name: '식물학자', exact: true }).click();
+  await expect(page.locator('#panel')).toContainText('전문 지식: 식물 식별');
+  await expect(page.locator('#panel')).toContainText('가지고 있을 수 있는 물건: 식물 도감');
+  await expect(page.locator('#panel')).not.toContainText('채집 도구'); // not in this build: never shown
+  await chooseProfession(page);
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect.poll(async () => (await idb(page, 'get', 'active'))?.current.config.professionId).toBe('botanist');
+  await page.locator('#journal').click();
+  await expect(page.locator('#panel')).toContainText(/직업\s*식물학자/);
+});
+
+test('medic sees a diagnosis and can treat from the bag; a guide only feels the symptoms', async ({ page }) => {
+  const s = newState(world, 'e2e-medic', 'medic');
+  s.body = { ...s.body, sick: 10 * H };
+  s.bag = { first_aid_kit: 1 };
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await expect(page.locator('#symptoms')).toContainText('배가 아프고 메스껍다');
+  await page.locator('#journal').click();
+  await expect(page.locator('#panel')).toContainText(/진단\s*먹은 것 때문에 탈이 났다/);
+  await page.getByRole('button', { name: '닫기' }).click();
+  await page.locator('#bag').click();
+  await page.locator('#panel .row').filter({ hasText: '응급처치 키트' }).getByRole('button', { name: '치료', exact: true }).click();
+  await expect(page.locator('#toast')).toHaveText('응급처치를 마쳤다. 증상이 조금 나아질 것 같다.', { timeout: 30_000 });
+  await expect.poll(async () => (await idb(page, 'get', 'active')).current.bag.first_aid_kit ?? 0).toBe(0);
+
+  const g = newState(world, 'e2e-guide', 'guide');
+  g.body = { ...g.body, sick: 10 * H };
+  await seedActive(page, record(g));
+  await resumeRun(page);
+  await page.locator('#journal').click();
+  await expect(page.locator('#panel')).toContainText('배가 아프고 메스껍다');
+  await expect(page.locator('#panel')).not.toContainText('진단');
+});
+
+test('botanist bag shows what the fruit is (or that they are unsure)', async ({ page }) => {
+  const s = newState(world, 'e2e-bot', 'botanist');
+  s.bag = { fruit_red: 1, fruit_yellow: 1 };
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await page.locator('#bag').click();
+  const sim = new Simulation(world, s);
+  for (const k of ['fruit_red', 'fruit_yellow']) await expect(page.locator('#panel')).toContainText(sim.foodNote(k));
+});

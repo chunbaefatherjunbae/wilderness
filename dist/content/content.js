@@ -2,9 +2,16 @@
 export const ITEMS = {
     branch: { id: 'branch', label: '나뭇가지', massG: 300, volumeMl: 600, tags: ['wood', 'fuel'] },
     stone: { id: 'stone', label: '돌', massG: 800, volumeMl: 300, tags: ['stone'] },
-    // [임시] Unknown fruit is not toxic by itself (GDD G05); its risks arrive with M5. 12 h energy, 2 h water.
-    fruit_unknown: { id: 'fruit_unknown', label: '미확인 열매', massG: 150, volumeMl: 200, tags: ['food', 'unidentified'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 } },
-    sharp_stone: { id: 'sharp_stone', label: '뗀석기', massG: 250, volumeMl: 150, tags: ['tool', 'cutting'] }
+    // [임시] 12 h energy, 2 h water. Which of the two species makes you ill is fixed per world (simulation toxicFruit);
+    // an unknown fruit is not toxic by itself (GDD G05) and knowledge decides whether the character can tell.
+    fruit_red: { id: 'fruit_red', label: '붉은 열매', massG: 150, volumeMl: 200, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 } },
+    fruit_yellow: { id: 'fruit_yellow', label: '노란 열매', massG: 150, volumeMl: 200, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 } },
+    sharp_stone: { id: 'sharp_stone', label: '뗀석기', massG: 250, volumeMl: 150, tags: ['tool', 'cutting'] },
+    // Starting gear (M5). Each has a rule behind it: bearing (compass), cutting tool (knife), plant ID (guide), treatment (kit).
+    compass: { id: 'compass', label: '나침반', massG: 60, volumeMl: 50, tags: ['compass'] },
+    knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
+    field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
+    first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] }
 };
 /** [임시] Carrying (GDD G06): volume is a hard limit (no room = refused), mass over `comfortG` is overload, over `maxG` refused. */
 export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };
@@ -17,9 +24,9 @@ export const FACILITIES = {
     shelter: { label: '간이 쉼터', radiusTiles: 1, sleepQuality: 1.4 }
 };
 export const RECIPES = {
-    sharp_stone: { id: 'sharp_stone', label: '뗀석기', inputs: [{ tag: 'stone', n: 2 }], tools: [], durationMs: 600_000, make: { item: 'sharp_stone' } },
-    campfire: { id: 'campfire', label: '모닥불', inputs: [{ tag: 'fuel', n: 5 }, { tag: 'stone', n: 3 }], tools: [], durationMs: 1_200_000, make: { facility: 'campfire' } },
-    shelter: { id: 'shelter', label: '간이 쉼터', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } }
+    sharp_stone: { id: 'sharp_stone', label: '뗀석기', skill: 'crafting', inputs: [{ tag: 'stone', n: 2 }], tools: [], durationMs: 600_000, make: { item: 'sharp_stone' } },
+    campfire: { id: 'campfire', label: '모닥불', skill: 'survival', inputs: [{ tag: 'fuel', n: 5 }, { tag: 'stone', n: 3 }], tools: [], durationMs: 1_200_000, make: { facility: 'campfire' } },
+    shelter: { id: 'shelter', label: '간이 쉼터', skill: 'building', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } }
 };
 export const TAG_LABEL = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구' };
 /** [임시] Durations in game ms (1 game min = 0.83 real s at the 20-minute day). */
@@ -28,7 +35,8 @@ export const ENTITIES = {
     bush: { label: '수풀', inspect: '빽빽한 수풀이다.' },
     stone: { label: '돌', inspect: '손에 들 수 있는 돌이다.', collect: { item: 'stone', durationMs: 60_000 } },
     branch: { label: '나뭇가지', inspect: '지면에 떨어진 마른 가지다.', collect: { item: 'branch', durationMs: 60_000 } },
-    fruit: { label: '미확인 열매', inspect: '종류를 알 수 없는 열매다.', collect: { item: 'fruit_unknown', durationMs: 90_000 } },
+    fruit_red: { label: '붉은 열매', inspect: '붉은 열매가 달린 덤불이다.', collect: { item: 'fruit_red', durationMs: 90_000, skill: 'forage' } },
+    fruit_yellow: { label: '노란 열매', inspect: '노란 열매가 달린 덤불이다.', collect: { item: 'fruit_yellow', durationMs: 90_000, skill: 'forage' } },
     // [임시] One drink restores 24 h of water reserve. Untreated-water risk arrives with M5.
     water: { label: '물가', inspect: '물이 고이거나 흐르는 곳이다. 수질은 확인되지 않았다.', drink: { waterMs: 86_400_000, durationMs: 120_000 } },
     camp: { label: '버려진 야영지', inspect: '오래전에 사람이 머문 흔적이 있다.' },
@@ -43,6 +51,12 @@ export const ENTITIES = {
 export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
+/** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
+export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
+/** [임시] First aid: 20 game min; cuts the remaining illness by 25% + 10% per medical level (expert 55%), never cures. */
+export const TREAT = { durationMs: 1_200_000, base: .25, perLevel: .1 };
+/** [임시] Each skill level shortens the matching work by 10% (expert -30%). */
+export const SKILL_TIME_STEP = .1;
 /** Object particle by final consonant (을/를) for Hangul labels. */
 export function obj(word) {
     const c = word.charCodeAt(word.length - 1) - 0xac00;

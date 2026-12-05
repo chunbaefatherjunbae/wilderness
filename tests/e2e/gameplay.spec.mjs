@@ -1,11 +1,12 @@
 // Input, menus, time freezing and time UI in a real browser (replaces tests/browser_test.py).
 import { test, expect } from '@playwright/test';
-import { startRun, pauseAndSave, panelText, idb, trackErrors } from './helpers.mjs';
+import { startRun, pauseAndSave, panelText, idb, trackErrors, itemCount } from './helpers.mjs';
 
-let noErrors;
+let noErrors, base;
 test.beforeEach(async ({ page }) => {
   noErrors = trackErrors(page);
   await startRun(page);
+  base = await itemCount(page);
 });
 test.afterEach(() => noErrors());
 
@@ -19,10 +20,10 @@ test('tap starts a timed pickup that completes once; bag lists it with totals', 
   await expect(page.locator('#target')).toBeVisible();
   await page.locator('#action').tap();
   await expect(page.locator('#action')).toHaveText('중단');
-  await expect(page.locator('#count')).toHaveText('1');
+  await expect(page.locator('#count')).toHaveText(String(base + 1));
   await expect(page.locator('#action')).not.toHaveText('중단');
   await page.waitForTimeout(500);
-  await expect(page.locator('#count')).toHaveText('1');
+  await expect(page.locator('#count')).toHaveText(String(base + 1));
   await page.locator('#bag').tap();
   await expect(page.getByRole('heading', { name: '가방' })).toBeVisible();
   const text = await panelText(page);
@@ -41,7 +42,7 @@ test('tapping again or moving cancels the pickup: nothing gained', async ({ page
   await expect(page.locator('#toast')).toHaveText('작업을 중단했다.');
   await page.keyboard.up('d');
   await page.waitForTimeout(1500);
-  await expect(page.locator('#count')).toHaveText('0');
+  await expect(page.locator('#count')).toHaveText(String(base));
 });
 
 test('long press opens the action menu without also performing the default action', async ({ page }) => {
@@ -52,7 +53,7 @@ test('long press opens the action menu without also performing the default actio
   await page.mouse.up();
   await expect(page.getByRole('button', { name: '조사하기' })).toBeVisible();
   await page.getByRole('button', { name: '취소' }).click();
-  await expect(page.locator('#count')).toHaveText('0');
+  await expect(page.locator('#count')).toHaveText(String(base));
 });
 
 test('joystick held + short action tap: both independent touches take effect', async ({ page, context, browserName }) => {
@@ -70,7 +71,7 @@ test('joystick held + short action tap: both independent touches take effect', a
   await page.waitForTimeout(150);
   // Both registered: the joystick moved the character and the tap started a pickup (it starts on release, when both
   // fingers lifted together, so nothing cancels it and it completes).
-  await expect(page.locator('#count')).toHaveText('1');
+  await expect(page.locator('#count')).toHaveText(String(base + 1));
   await pauseAndSave(page);
   const after = await savedState(page);
   expect(after.distance).toBeGreaterThan(before.distance);

@@ -1,6 +1,6 @@
 // Rescue notice, rescue success, give-up and the permanent record, through the real UI and IndexedDB (TDD T06/T08).
 import { test, expect } from '@playwright/test';
-import { openHome, startRun, resumeRun, idb, seedActive, trackErrors, waitSaved } from './helpers.mjs';
+import { openHome, startRun, resumeRun, idb, seedActive, trackErrors, waitSaved, chooseProfession } from './helpers.mjs';
 import { World, TILE } from '../../dist/world/world.js';
 import { newState, RESCUE_WAIT_MS } from '../../dist/simulation/simulation.js';
 import { SCHEMA_VERSION } from '../../dist/storage/schema.js';
@@ -23,6 +23,8 @@ test('168 h: the game pauses on the rescue notice with a terrain clue', async ({
   await expect(page.getByRole('heading', { name: '구조 통보' })).toBeVisible();
   await expect(page.locator('#panel')).toContainText(/구조 지점은 .+의 (해안 모래사장|숲속 개활지)/);
   await expect(page.locator('#panel')).toContainText('DAY 11 08:00');
+  // newState's default profession is the guide: terrain knowledge + navigation add a direction and time estimate.
+  await expect(page.locator('#panel')).toContainText(/방향\s*(동|서|남|북|북동|북서|남동|남서)쪽, 직선으로 걸어 약 \d+시간/);
   await page.getByRole('button', { name: '계속하기', exact: true }).click();
   await expect(page.locator('#hud')).toBeVisible();
   await page.locator('#journal').click();
@@ -93,6 +95,7 @@ test('give up from the pause menu: confirm, report, permanent record', async ({ 
   // A new run after an ended one needs no replace confirmation.
   await page.getByRole('button', { name: '메인으로', exact: true }).click();
   await page.getByRole('button', { name: '새 탐사', exact: true }).click();
+  await chooseProfession(page);
   await expect(page.locator('#hud')).toBeVisible();
   await waitSaved(page);
 });

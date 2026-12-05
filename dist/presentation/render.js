@@ -83,12 +83,13 @@ function sprite(e) {
                         p(i % 3 ? '#ab8a57' : '#6e563a', 13 + i, 26 - Math.floor(i / 3), 4, 3);
                     p('#b99a68', 22, 19, 3, 6);
                     break;
-                case 'fruit':
+                case 'fruit_red':
+                case 'fruit_yellow':
                     for (let i = 0; i < 8; i++) {
-                        const x = 12 + i * 3, y = 24 - (i % 3) * 3;
+                        const x = 12 + i * 3, y = 24 - (i % 3) * 3, red = e.kind === 'fruit_red';
                         p('#3b6039', x, y - 4, 5, 5);
-                        p('#bb7756', x, y, 3, 3);
-                        p('#e29c70', x, y, 1, 1);
+                        p(red ? '#b5523f' : '#c9a63f', x, y, 3, 3);
+                        p(red ? '#e48a70' : '#f0d77a', x, y, 1, 1);
                     }
                     break;
                 case 'ruin':
@@ -377,7 +378,7 @@ export class Renderer {
     }
     syncPlaced(sim) {
         const scene = this.scene, s = sim.state, seen = new Set();
-        const look = { branch: 'branch', stone: 'stone', fruit_unknown: 'fruit', sharp_stone: 'pile' };
+        const look = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile' };
         for (const c of this.loaded.values())
             for (const p of s.placed[c.key] ?? []) {
                 seen.add(p.id);

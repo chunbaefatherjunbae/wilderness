@@ -1,6 +1,6 @@
-// Real IndexedDB in the browser: save format v7, P0 archiving, recovery, offline restore.
+// Real IndexedDB in the browser: save format v8, P0 archiving, recovery, offline restore.
 import { test, expect } from '@playwright/test';
-import { openHome, startRun, resumeRun, pauseAndSave, panelText, idb, seedActive, archives, trackErrors } from './helpers.mjs';
+import { openHome, startRun, resumeRun, pauseAndSave, panelText, idb, seedActive, archives, trackErrors, chooseProfession, itemCount } from './helpers.mjs';
 
 // Shapes written by P0 builds: v1 (flat) and v3 (integer clock). P1 does not migrate them.
 const p0v1 = { current: { version: 1, seed: 'harvest', x: 100, y: 100, seconds: 30000, distance: 5, collected: {}, bag: { fruit: 2 }, revision: 7, facing: 4 } };
@@ -14,13 +14,13 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => noErrors());
 
-test('new run is saved as schema v7 with run config, integer time, rescue schedule', async ({ page }) => {
+test('new run is saved as schema v8 with run config, integer time, rescue schedule', async ({ page }) => {
   await startRun(page);
   await page.waitForTimeout(300);
   await pauseAndSave(page);
   const rec = await idb(page, 'get', 'active');
-  expect(rec.schemaVersion).toBe(7);
-  expect(rec.current.config).toMatchObject({ seed: 'harvest', generatorVersion: 2, rulesVersion: 5, contentVersion: 4, dayMinutes: 20, startMinuteOfDay: 480 });
+  expect(rec.schemaVersion).toBe(8);
+  expect(rec.current.config).toMatchObject({ seed: 'harvest', generatorVersion: 3, rulesVersion: 6, contentVersion: 5, dayMinutes: 20, startMinuteOfDay: 480, scenarioId: 'EXP', professionId: 'guide' });
   expect(rec.current.config.runId).toMatch(/^[0-9a-f]{24}$/);
   expect(rec.current).toMatchObject({ lifecycle: 'active', outcome: null, removed: {}, placed: {}, action: null, rescue: { phase: 'waiting', openMs: 168 * 3.6e6, closeMs: 240 * 3.6e6, siteId: null } });
   expect(rec.current.events.map(e => e.type)).toEqual(['rescueOpen', 'rescueClose']);
@@ -30,14 +30,15 @@ test('new run is saved as schema v7 with run config, integer time, rescue schedu
 
 test('reload restores inventory, world deltas and position', async ({ page }) => {
   await startRun(page);
+  const base = await itemCount(page);
   await page.locator('#action').click();
-  await expect(page.locator('#count')).toHaveText('1');
+  await expect(page.locator('#count')).toHaveText(String(base + 1));
   await pauseAndSave(page);
   const saved = (await idb(page, 'get', 'active')).current;
   expect(Object.keys(saved.removed)).toHaveLength(1);
   await openHome(page);
   await resumeRun(page);
-  await expect(page.locator('#count')).toHaveText('1');
+  await expect(page.locator('#count')).toHaveText(String(base + 1));
   await pauseAndSave(page);
   const after = (await idb(page, 'get', 'active')).current;
   expect([after.x, after.y, after.config.runId, after.removed]).toEqual([saved.x, saved.y, saved.config.runId, saved.removed]);
@@ -49,14 +50,15 @@ for (const [name, raw] of [['v1', p0v1], ['v3', p0v3]]) test(`P0 ${name} save: e
   await expect(resumeButtons(page)).toHaveCount(0);
   await newRunButton(page).click();
   await page.getByRole('button', { name: '진행', exact: true }).click();
+  await chooseProfession(page);
   await expect(page.locator('#hud')).toBeVisible();
   await expect(page.locator('#saveStatus')).toHaveText('저장됨');
-  expect((await idb(page, 'get', 'active')).schemaVersion).toBe(7);
+  expect((await idb(page, 'get', 'active')).schemaVersion).toBe(8);
   expect(await archives(page)).toEqual([raw]);
 });
 
 test('corrupt save does not block a new run and is archived, not deleted', async ({ page }) => {
-  const corrupt = { schemaVersion: 7, current: { broken: true } };
+  const corrupt = { schemaVersion: 8, current: { broken: true } };
   await seedActive(page, corrupt);
   expect(await panelText(page)).toContain('손상되어');
   await expect(resumeButtons(page)).toHaveCount(0);
@@ -68,6 +70,7 @@ test('corrupt save does not block a new run and is archived, not deleted', async
   await expect(newRunButton(page)).toBeVisible();
   await newRunButton(page).click();
   await page.getByRole('button', { name: '진행', exact: true }).click();
+  await chooseProfession(page);
   await expect(page.locator('#hud')).toBeVisible();
   await expect(page.locator('#saveStatus')).toHaveText('저장됨');
   await expect(page.locator('#saveStatus')).toBeHidden();
@@ -86,7 +89,7 @@ test('recovers the previous revision when the latest one is damaged', async ({ p
   await startRun(page);
   await pauseAndSave(page);
   const good = (await idb(page, 'get', 'active')).current;
-  await idb(page, 'put', 'active', { schemaVersion: 7, current: { ...good, revision: good.revision + 1, x: -1 }, previous: good });
+  await idb(page, 'put', 'active', { schemaVersion: 8, current: { ...good, revision: good.revision + 1, x: -1 }, previous: good });
   await openHome(page);
   expect(await panelText(page)).toContain('직전 정상 저장');
   await resumeRun(page);

@@ -30,6 +30,9 @@ test('panels: every button is fully visible without scrolling', async ({ page, v
   };
   await openHome(page);
   await check('home');
+  await page.getByRole('button', { name: '새 탐사', exact: true }).click();
+  await page.getByRole('button', { name: '탐사대 의료진', exact: true }).click();
+  await check('profession');
   await startRun(page);
   for (const [open, name, close] of [['#journal', 'status', '닫기'], ['#bag', 'bag', '닫기']]) {
     await page.locator(open).click();

@@ -43,13 +43,13 @@ test('sleep 4 h: time races, the player wakes at the chosen time, fatigue sympto
 
 test('eat from the bag: takes time, then the item is gone and saved', async ({ page }) => {
   const s = newState(world, 'e2e-eat');
-  s.bag = { fruit_unknown: 1 };
+  s.bag = { fruit_red: 1 };
   await seedActive(page, record(s));
   await resumeRun(page);
   await page.locator('#bag').click();
-  await page.locator('#panel .row').filter({ hasText: '미확인 열매' }).getByRole('button', { name: '먹기', exact: true }).click();
+  await page.locator('#panel .row').filter({ hasText: '붉은 열매' }).getByRole('button', { name: '먹기', exact: true }).click();
   await expect(page.locator('#action')).toHaveText('중단');
-  await expect(page.locator('#toast')).toHaveText('미확인 열매를 먹었다.', { timeout: 10_000 });
+  await expect(page.locator('#toast')).toHaveText('붉은 열매를 먹었다.', { timeout: 10_000 });
   await expect(page.locator('#count')).toHaveText('0');
   await expect.poll(async () => (await idb(page, 'get', 'active')).current.bag).toEqual({});
 });

@@ -3,6 +3,7 @@ import { TILE, CHUNK, CHUNKS, isRemoved, type Entity, type Terrain, type World }
 import { random } from '../core/rng.js';
 import type { Simulation } from '../simulation/simulation.js';
 import { worldClock } from '../simulation/time.js';
+import type { ItemId } from '../content/content.js';
 import { cameraOrigin, targetZoom, viewFor, type View } from './camera.js';
 const tileColors: Record<Terrain, string[]> = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'], sea: ['#2c4d63', '#33576c', '#27455a', '#3d6478'], sand: ['#a39a72', '#b0a67c', '#958c66', '#bdb38a'] };
 function bitmap(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
@@ -74,12 +75,12 @@ case 'bush':
         p('#292e20', 11, 28, 24, 3);
         for (let i = 0; i < 19; i++)p(i % 3 ? '#ab8a57' : '#6e563a', 13 + i, 26 - Math.floor(i / 3), 4, 3);
         p('#b99a68', 22, 19, 3, 6);
-        break; case 'fruit':
+        break; case 'fruit_red': case 'fruit_yellow':
         for (let i = 0; i < 8; i++) {
-          const x = 12 + i * 3, y = 24 - (i % 3) * 3;
+          const x = 12 + i * 3, y = 24 - (i % 3) * 3, red = e.kind === 'fruit_red';
           p('#3b6039', x, y - 4, 5, 5);
-          p('#bb7756', x, y, 3, 3);
-          p('#e29c70', x, y, 1, 1)
+          p(red ? '#b5523f' : '#c9a63f', x, y, 3, 3);
+          p(red ? '#e48a70' : '#f0d77a', x, y, 1, 1)
         }
         break; case 'ruin':
         p('#2b3329', 6, 30, 36, 5);
@@ -330,7 +331,7 @@ export class Renderer {
   }
   private syncPlaced(sim: Simulation) {
     const scene = this.scene!, s = sim.state, seen = new Set<string>();
-    const look: Record<string, Entity['kind']> = { branch: 'branch', stone: 'stone', fruit_unknown: 'fruit', sharp_stone: 'pile' };
+    const look: Record<ItemId, Entity['kind']> = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile' };
     for (const c of this.loaded.values()) for (const p of s.placed[c.key] ?? []) {
       seen.add(p.id);
       const kind = p.kind === 'pile' ? look[p.item] : p.kind, variant = p.kind === 'campfire' && sim.lit(p) ? 1 : 0, key = `placed:${kind}${variant}`;

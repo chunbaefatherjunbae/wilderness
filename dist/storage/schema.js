@@ -1,6 +1,7 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
 import { ITEMS, RECIPES } from '../content/content.js';
+import { PROFESSIONS, SKILL_LABEL, SKILL_MAX } from '../content/professions.js';
 import { validBody } from '../simulation/body.js';
 import { chunkKeyAt } from '../world/world.js';
 import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
@@ -12,9 +13,11 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v5: P1 M2 - rescue state machine, terminal lifecycle + outcome.
  * v6: P1 M3 - body (water/energy/fatigue/health), eat/drink/rest/sleep actions.
  * v7: P1 M4 - placed piles/facilities per chunk, craft/pickup/stoke actions, sharp stone.
- * v4-v6 were short-lived P1 development builds: archived with an explanation, not migrated.
+ * v8: P1 M5 - character in the run config (scenario, profession, skills), body.sick, poison events, treat action,
+ *     two fruit species (generator v3).
+ * v4-v7 were short-lived P1 development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 function record(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 }
@@ -26,9 +29,11 @@ function validConfig(c) {
     const k = c;
     return typeof k.runId === 'string' && /^[0-9a-z-]{1,64}$/.test(k.runId) && typeof k.seed === 'string' && k.seed.length > 0 && k.seed.length <= 80
         && positiveInt(k.generatorVersion) && positiveInt(k.rulesVersion) && positiveInt(k.contentVersion)
-        && SUPPORTED_DAY_MINUTES.includes(k.dayMinutes) && nonNegativeInt(k.startMinuteOfDay) && k.startMinuteOfDay < 1440;
+        && SUPPORTED_DAY_MINUTES.includes(k.dayMinutes) && nonNegativeInt(k.startMinuteOfDay) && k.startMinuteOfDay < 1440
+        && typeof k.professionId === 'string' && Object.hasOwn(PROFESSIONS, k.professionId) && k.scenarioId === PROFESSIONS[k.professionId].scenario
+        && record(k.skills) && Object.entries(k.skills).every(([id, v]) => Object.hasOwn(SKILL_LABEL, id) && Number.isInteger(v) && v >= 1 && v <= SKILL_MAX);
 }
-const ENTITY_ID = /^(starter:[0-2]|\d+:\d+:(branch|fruit|stone))$/;
+const ENTITY_ID = /^(starter:[0-2]|\d+:\d+:(branch|fruit_red|fruit_yellow|stone))$/;
 function validRemoved(r) {
     return record(r) && Object.entries(r).every(([chunk, ids]) => /^\d+,\d+$/.test(chunk) && record(ids) && Object.entries(ids).every(([id, v]) => v === true && ENTITY_ID.test(id)));
 }
@@ -36,7 +41,7 @@ const RESCUE_ID = /^rescue:\d+:\d+$/;
 /** Events are sorted (at, seq); exactly one actionDone per running action; rescue events match the rescue phase. */
 function validEvents(s) {
     const ev = s.events;
-    if (!ev.every(e => record(e) && nonNegativeInt(e.at) && positiveInt(e.seq) && ['actionDone', 'rescueOpen', 'rescueClose'].includes(e.type)))
+    if (!ev.every(e => record(e) && nonNegativeInt(e.at) && positiveInt(e.seq) && ['actionDone', 'rescueOpen', 'rescueClose', 'poison'].includes(e.type)))
         return false;
     const list = s.events;
     if (list.some((e, i) => i > 0 && (list[i - 1].at > e.at || (list[i - 1].at === e.at && list[i - 1].seq >= e.seq))))
@@ -69,6 +74,7 @@ function validAction(a) {
         case 'pickup': return /^pile:\d+$/.test(x.target);
         case 'stoke': return /^campfire:\d+$/.test(x.target);
         case 'craft': return x.target in RECIPES;
+        case 'treat': return x.target === '';
         default: return false;
     }
 }
@@ -137,7 +143,7 @@ export function parseRecord(raw) {
         return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
     if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3))
         return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-    if (typeof version === 'number' && version >= 4 && version <= 6)
+    if (typeof version === 'number' && version >= 4 && version <= 7)
         return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
     if (version !== SCHEMA_VERSION)
         return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };

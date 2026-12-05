@@ -1,5 +1,5 @@
-const CACHE='wilderness-dfba81e4e1d6';
-const FILES=["./","./app/main.js","./apple-touch-icon.png","./content/content.js","./core/events.js","./core/rng.js","./icon.svg","./index.html","./manifest.webmanifest","./presentation/camera.js","./presentation/render.js","./simulation/body.js","./simulation/inventory.js","./simulation/simulation.js","./simulation/time.js","./storage/indexedDb.js","./storage/saveQueue.js","./storage/schema.js","./style.css","./vendor/phaser.LICENSE.md","./vendor/phaser.js","./world/world.js"];
+const CACHE='wilderness-0f3f26ab720e';
+const FILES=["./","./app/main.js","./apple-touch-icon.png","./content/content.js","./content/professions.js","./core/events.js","./core/rng.js","./icon.svg","./index.html","./manifest.webmanifest","./presentation/camera.js","./presentation/render.js","./simulation/body.js","./simulation/inventory.js","./simulation/simulation.js","./simulation/time.js","./storage/indexedDb.js","./storage/saveQueue.js","./storage/schema.js","./style.css","./vendor/phaser.LICENSE.md","./vendor/phaser.js","./world/world.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data==='apply')self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('wilderness-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

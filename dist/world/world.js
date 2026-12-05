@@ -1,6 +1,6 @@
 import { hash, random } from '../core/rng.js';
-/** Bump when terrain/entity generation output changes for the same seed. Saved runs from another version cannot resume. */
-export const GENERATOR_VERSION = 2;
+/** Bump when terrain/entity generation output changes for the same seed. Saved runs from another version cannot resume. v3: two fruit species. */
+export const GENERATOR_VERSION = 3;
 /** 1024 x 1024 tiles (P1 decision 2026-12-05): straight crossing ~8 game h at the 20-minute day. */
 export const TILE = 32, CHUNK = 16, SIZE = 1024, WORLD = SIZE * TILE, CHUNKS = SIZE / CHUNK;
 const TERRAINS = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge', 'sea', 'sand'];
@@ -418,13 +418,15 @@ export class World {
                 // Starter resources and POIs own their tile: no generated entity underneath (fixes v1 overlap).
                 if (dist(p, this.start) < 1 || this.starters.some(s => dist(p, s) < 1) || pois.some(o => dist(p, o) < 1))
                     kind = undefined;
+                if (kind === 'fruit')
+                    kind = random(this.seed, 'fruitSpecies', x, y) < .5 ? 'fruit_red' : 'fruit_yellow';
                 if (kind)
                     list.push({ id: `${x}:${y}:${kind}`, kind, ...p, radius: kind === 'tree' ? 9 : kind === 'stone' ? 8 : 0, variant: hash(this.seed, 'visual', x, y) % 4 });
                 else if (this.walkable(x, y) && r > .9 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => ['water', 'ford'].includes(this.terrain(x + dx, y + dy))))
                     list.push({ id: `${x}:${y}:water`, kind: 'water', ...p, radius: 0, variant: 0 });
             }
         this.starters.forEach((s, i) => { if (inChunk(s))
-            list.push({ id: `starter:${i}`, kind: ['branch', 'fruit', 'stone'][i], ...s, radius: 0, variant: i }); });
+            list.push({ id: `starter:${i}`, kind: ['branch', random(this.seed, 'starterFruit') < .5 ? 'fruit_red' : 'fruit_yellow', 'stone'][i], ...s, radius: 0, variant: i }); });
         for (const o of pois)
             if (inChunk(o))
                 list.push({ id: o.id, kind: o.kind, x: o.x, y: o.y, radius: 0, variant: hash(this.seed, 'visual', o.id) % 4 });

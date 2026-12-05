@@ -44,7 +44,7 @@ test('seed reproducibility, chunk generation order, starter tiles never overlap 
 test('collect is a timed action: completes via the event queue once, survives chunk reload and save restore', () => {
   const w = new World('harvest'), s = newState(w), sim = new Simulation(w, s);
   const e = sim.target();
-  assert.ok(e && ['stone', 'branch', 'fruit'].includes(e.kind));
+  assert.ok(e && ['stone', 'branch', 'fruit_red', 'fruit_yellow'].includes(e.kind));
   assert.match(sim.begin(e.id, 'collect'), /줍는 중/);
   assert.match(sim.begin(e.id, 'collect'), /이미/, 'no duplicate action');
   const due = s.action.endMs;
@@ -53,7 +53,7 @@ test('collect is a timed action: completes via the event queue once, survives ch
   assert.deepEqual(messages.filter(m => m.includes('획득')).length, 1);
   assert.equal(s.action, null);
   assert.equal(s.events.filter(e => e.type === 'actionDone').length, 0);
-  const item = { stone: 'stone', branch: 'branch', fruit: 'fruit_unknown' }[e.kind];
+  const item = { stone: 'stone', branch: 'branch', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow' }[e.kind];
   assert.equal(s.bag[item], 1);
   for (let i = 0; i < 300; i++) sim.tick(0, 0);
   assert.equal(s.bag[item], 1, 'no repeat');
@@ -65,7 +65,7 @@ test('collect is a timed action: completes via the event queue once, survives ch
 });
 test('moving cancels the action: time spent stays spent, nothing gained; action resumes after save mid-way', () => {
   const w = new World('cancel'), s = newState(w), sim = new Simulation(w, s);
-  const e = sim.target();
+  const e = sim.target(), startBag = { ...s.bag };
   sim.begin(e.id, 'collect');
   for (let i = 0; i < 10; i++) sim.tick(0, 0);
   const spent = s.elapsedMs;
@@ -74,16 +74,16 @@ test('moving cancels the action: time spent stays spent, nothing gained; action 
   assert.equal(s.action, null);
   assert.equal(s.events.filter(e => e.type === 'actionDone').length, 0);
   assert.ok(s.elapsedMs > spent, 'time not refunded');
-  assert.deepEqual(s.bag, {});
+  assert.deepEqual(s.bag, startBag);
   // Save mid-action, restore, finish.
   const w2 = new World('cancel2'), s2 = newState(w2), sim2 = new Simulation(w2, s2), t = sim2.target();
   sim2.begin(t.id, 'collect');
   for (let i = 0; i < 5; i++) sim2.tick(0, 0);
-  const restored = JSON.parse(JSON.stringify(s2));
+  const restored = JSON.parse(JSON.stringify(s2)), had = Object.values(s2.bag).reduce((a, b) => a + b, 0);
   assert.ok(validState(restored));
   const sim3 = new Simulation(new World('cancel2'), restored);
   while (restored.action) sim3.tick(0, 0);
-  assert.equal(Object.values(restored.bag).reduce((a, b) => a + b, 0), 1);
+  assert.equal(Object.values(restored.bag).reduce((a, b) => a + b, 0), had + 1);
 });
 test('event queue orders by time then sequence and returns only due events', () => {
   const q = [];
@@ -150,7 +150,7 @@ test('malformed world deltas and inventory are rejected', () => {
   const s = newState(new World('malformed'));
   for (const bad of [[], { '1,2': [] }, { oops: { 'starter:0': true } }, { '1,2': { '1:2:tree': true } }]) assert.equal(validState({ ...s, removed: bad }), false, JSON.stringify(bad));
   for (const bad of [[], [1], { unknown: 1 }, { branch: 1.5 }, { fruit: 1 }]) assert.equal(validState({ ...s, bag: bad }), false, JSON.stringify(bad));
-  assert.ok(validState({ ...s, removed: { '3,4': { 'starter:1': true, '50:70:fruit': true } }, bag: { fruit_unknown: 2 } }));
+  assert.ok(validState({ ...s, removed: { '3,4': { 'starter:1': true, '50:70:fruit_red': true } }, bag: { fruit_red: 2 } }));
 });
 test('invalid collision coordinates cannot be entered', () => {
   const w = new World('bad-position');

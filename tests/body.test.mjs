@@ -21,8 +21,8 @@ test('drain: integer, clamped, activity-scaled; health only falls while somethin
   assert.deepEqual([b.water, b.energy, b.fatigue, b.health], [0, 0, MAX.fatigue, 0], 'clamped, no negatives/NaN');
   assert.equal(drain({ ...START, water: 0 }, H, 'idle').health, START.health - 4 * H, 'no water: ~18 h to collapse from full');
   assert.ok(speedFactor(b) >= .4);
-  assert.deepEqual(symptoms({ ...MAX, fatigue: 0 }), []);
-  assert.ok(symptoms({ ...MAX, fatigue: 0, water: 0 }).includes('탈수로 어지럽다'));
+  assert.deepEqual(symptoms({ ...MAX, fatigue: 0, sick: 0 }), []);
+  assert.ok(symptoms({ ...MAX, fatigue: 0, sick: 0, water: 0 }).includes('탈수로 어지럽다'));
 });
 
 test('one real second idle drains exactly 72 game s of water; walking drains more and slows when exhausted', () => {
@@ -65,18 +65,18 @@ test('death beats a rescue confirm completing on the same step (TDD T06)', () =>
 
 test('eat: consumes the item only on completion; cancel keeps it; restores energy', () => {
   const { s, sim } = fresh('eat');
-  s.bag = { fruit_unknown: 2 };
-  assert.match(sim.beginSelf('eat', 'fruit_unknown'), /먹는 중/);
+  s.bag = { fruit_red: 2 };
+  assert.match(sim.beginSelf('eat', 'fruit_red'), /먹는 중/);
   sim.tick(1, 0); // moving cancels
-  assert.equal(s.bag.fruit_unknown, 2);
+  assert.equal(s.bag.fruit_red, 2);
   const e0 = s.body.energy;
-  sim.beginSelf('eat', 'fruit_unknown');
+  sim.beginSelf('eat', 'fruit_red');
   while (s.action) sim.tick(0, 0);
-  assert.equal(s.bag.fruit_unknown, 1);
+  assert.equal(s.bag.fruit_red, 1);
   assert.ok(s.body.energy > e0 + 11 * H, 'fruit = 12 h of energy');
   assert.equal(sim.beginSelf('eat', 'branch'), '먹을 것이 없다.');
   s.bag = {};
-  assert.equal(sim.beginSelf('eat', 'fruit_unknown'), '먹을 것이 없다.');
+  assert.equal(sim.beginSelf('eat', 'fruit_red'), '먹을 것이 없다.');
 });
 
 test('drink at a water edge restores water', () => {
@@ -125,7 +125,7 @@ test('sleep is interrupted by danger and by the rescue notice, at the exact even
 
   const b = fresh('wake-notice');
   b.s.elapsedMs = RESCUE_WAIT_MS - 2 * H;
-  b.s.body = { ...MAX, fatigue: 0 };
+  b.s.body = { ...MAX, fatigue: 0, sick: 0 };
   b.sim.beginSelf('sleep', 8);
   while (b.s.action) b.sim.compress(1e9);
   assert.equal(b.s.elapsedMs, RESCUE_WAIT_MS, 'woken exactly when the window opens');

@@ -1,9 +1,10 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { ENTITIES, FACILITIES, ITEMS, PICKUP_MS, RECIPES, RESCUE_CONFIRM_MS, STOKE_MS, TAG_LABEL, obj } from '../content/content.js';
+import { ENTITIES, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, worsened } from './body.js';
 import { schedule, takeDue } from '../core/events.js';
+import { PROFESSIONS } from '../content/professions.js';
 /** Fixed simulation step: 30 steps per real second while the game runs. */
 export const STEPS_PER_SECOND = 30, STEP = 1 / STEPS_PER_SECOND;
 /** Integer game milliseconds advanced per step: 86,400,000 ms / (dayMinutes * 60 s * 30 steps). */
@@ -13,10 +14,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. */
-export const RULES_VERSION = 5;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. */
-export const CONTENT_VERSION = 4;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. */
+export const RULES_VERSION = 6;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. */
+export const CONTENT_VERSION = 5;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -34,16 +35,31 @@ const CHUNK_MS = 60_000;
 export function newRunId() {
     return Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 }
-export function newConfig(seed, runId = newRunId()) {
-    return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60 };
+export function newConfig(seed, runId = newRunId(), professionId = 'guide') {
+    const p = PROFESSIONS[professionId];
+    return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60, scenarioId: p.scenario, professionId, skills: { ...p.skills } };
 }
-export function newState(world, runId) {
+/**
+ * Starting gear (spec §6): one roll per candidate on the run's game RNG (seed + runId + index), so the result never
+ * depends on roll order or reloads. Label-only candidates (items not in this build) are never given.
+ */
+export function startingGear(c) {
+    const bag = {};
+    PROFESSIONS[c.professionId].gear.forEach((g, i) => {
+        if (g.item && random(c.seed, c.runId, 'gear', i) < g.chance)
+            add(bag, g.item, g.n ?? 1);
+    });
+    return bag;
+}
+const DIRECTIONS = ['동쪽', '북동쪽', '북쪽', '북서쪽', '서쪽', '남서쪽', '남쪽', '남동쪽'];
+export function newState(world, runId, professionId = 'guide') {
     const openMs = RESCUE_WAIT_MS, closeMs = openMs + RESCUE_WINDOW_MS;
     // Window open/close are queued once at start (seq 1, 2): the close beats any action completing at the same ms.
     const events = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
+    const config = newConfig(world.seed, runId, professionId);
     return {
-        config: newConfig(world.seed, runId), lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START },
-        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4
+        config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START },
+        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag: startingGear(config), action: null, events, nextSeq: 3, revision: 0, facing: 4
     };
 }
 export class Simulation {
@@ -136,6 +152,11 @@ export class Simulation {
                 this.cancel(); // the notice wakes the player
             return [site ? `구조 통보: ${site.clue}` : '구조 통보: 접근 가능한 구조 지점을 찾지 못했다.'];
         }
+        if (event.type === 'poison') {
+            // Delayed onset (GDD G05): stacks with earlier meals up to the cap. Danger wakes a sleeper via step().
+            s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + POISON.sickMs) };
+            return ['배가 아프고 메스껍다.'];
+        }
         if (event.type === 'rescueClose') {
             if (r.phase !== 'window')
                 return [];
@@ -161,6 +182,11 @@ export class Simulation {
             if (!s.bag[a.target])
                 delete s.bag[a.target];
             s.body = { ...s.body, energy: Math.min(MAX.energy, s.body.energy + food.energyMs), water: Math.min(MAX.water, s.body.water + food.waterMs) };
+            if (a.target === this.toxicFruit()) {
+                // Decided now and queued (saved), never re-rolled: onset time from the run RNG keyed by this meal's seq.
+                const span = POISON.onsetMaxMs - POISON.onsetMinMs, at = s.elapsedMs + POISON.onsetMinMs + Math.floor(random(s.config.seed, s.config.runId, 'poison', a.seq) * span / 60_000) * 60_000;
+                schedule(s.events, { at, seq: s.nextSeq++, type: 'poison' });
+            }
             return [`${obj(ITEMS[a.target].label)} 먹었다.`];
         }
         if (a.kind === 'drink') {
@@ -197,6 +223,16 @@ export class Simulation {
         }
         if (a.kind === 'craft')
             return [this.finishCraft(a.target)];
+        if (a.kind === 'treat') {
+            if (!s.bag.first_aid_kit)
+                return ['응급처치 키트가 없다.'];
+            if (!s.body.sick)
+                return ['이미 증상이 가라앉았다.'];
+            take(s.bag, 'first_aid_kit', 1);
+            // Treatment shortens illness, never cures outright (GDD G05); skill raises the effect.
+            s.body = { ...s.body, sick: Math.round(s.body.sick * (1 - TREAT.base - TREAT.perLevel * this.skill('medical'))) };
+            return ['응급처치를 마쳤다. 증상이 조금 나아질 것 같다.'];
+        }
         const e = this.entity(a.target);
         const def = e && ENTITIES[e.kind].collect;
         if (!e || !def || isRemoved(s.removed, e))
@@ -218,6 +254,60 @@ export class Simulation {
         s.events = [];
         return cause;
     }
+    /** Character skill level 0..3 (fixed in the run config). */
+    skill(id) {
+        return this.state.config.skills[id] ?? 0;
+    }
+    knows(k) {
+        return PROFESSIONS[this.state.config.professionId].knowledge.includes(k);
+    }
+    /** Work time shortened by the matching skill (shared rule for every action, not per profession). */
+    skilled(ms, id) {
+        return Math.round(ms * (1 - SKILL_TIME_STEP * this.skill(id)));
+    }
+    /** The fruit species that makes you ill in this world (game RNG on the seed: same world, same plants). */
+    toxicFruit() {
+        return random(this.state.config.seed, 'toxicFruit') < .5 ? 'fruit_red' : 'fruit_yellow';
+    }
+    /**
+     * What the character can tell about a food (GDD G05: knowledge decides, never certainty). Botany 90%, a field guide
+     * +50% (cap 97%), one fixed roll per run and species, so looking again never changes the answer.
+     */
+    foodNote(item) {
+        const s = this.state;
+        if (!ITEMS[item]?.tags.includes('fruit'))
+            return '';
+        const chance = Math.min(.97, (this.knows('botany') ? .9 : 0) + (s.bag.field_guide ? .5 : 0));
+        if (!chance)
+            return '';
+        if (random(s.config.seed, s.config.runId, 'identify', item) >= chance)
+            return '어떤 열매인지 확신할 수 없다.';
+        return item === this.toxicFruit() ? '먹으면 탈이 나는 열매다.' : '먹어도 괜찮은 열매다.';
+    }
+    /** Medical diagnosis of the current illness, for characters with the knowledge (others only feel the symptoms). */
+    diagnosis() {
+        const sick = this.state.body.sick;
+        if (!sick || !this.knows('diagnosis'))
+            return '';
+        return `먹은 것 때문에 탈이 났다. 약 ${Math.ceil(sick / 3_600_000)}시간 뒤 가라앉을 것 같다.`;
+    }
+    /**
+     * Rescue-site guidance beyond the terrain clue (GDD G02: equipment and skill expand it): direction with a compass or
+     * terrain knowledge, plus a straight-line walking estimate with navigation 2+. Measured from where the player stands.
+     */
+    bearing() {
+        const s = this.state, site = this.site();
+        if (!site || !(s.bag.compass || this.knows('terrain')))
+            return '';
+        const dx = site.x - s.x, dy = site.y - s.y, d = Math.hypot(dx, dy);
+        if (d < TILE * 2)
+            return '바로 근처';
+        const dir = DIRECTIONS[(Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8];
+        if (this.skill('navigation') < 2)
+            return dir;
+        const hours = d / WALK_SPEED * STEPS_PER_SECOND * this.msPerStep / 3_600_000;
+        return `${dir}, 직선으로 걸어 약 ${Math.max(1, Math.round(hours))}시간`;
+    }
     /**
      * Developer skip: advance `ms` game time through the normal step (body, events, endings), in game-minute chunks.
      * keepBody refills the body each chunk (a marked test shortcut, not a game rule). Stops early on an ending or the rescue notice.
@@ -229,7 +319,7 @@ export class Simulation {
         s.dev = true;
         for (let left = ms; left > 0 && s.lifecycle === 'active' && s.rescue.phase === phase;) {
             if (keepBody)
-                s.body = { ...MAX };
+                s.body = { ...MAX, sick: 0 };
             const chunk = Math.min(CHUNK_MS, left);
             left -= chunk;
             messages.push(...this.step(chunk, 'idle'));
@@ -260,7 +350,7 @@ export class Simulation {
         if (this.state.lifecycle !== 'active')
             return '';
         this.state.dev = true;
-        this.state.body = { ...MAX };
+        this.state.body = { ...MAX, sick: 0 };
         return '몸 상태를 회복했어.';
     }
     /** Developer: add `n` of an item, never past the carrying limits. */
@@ -328,7 +418,14 @@ export class Simulation {
             const r = RECIPES[arg], why = r ? this.craftProblem(r.id) : '';
             if (!r)
                 return '';
-            return why || this.start('craft', r.id, r.durationMs, `${r.label} 만드는 중…`);
+            return why || this.start('craft', r.id, this.skilled(r.durationMs, r.skill), `${r.label} 만드는 중…`);
+        }
+        if (kind === 'treat') {
+            if (!s.bag.first_aid_kit)
+                return '응급처치 키트가 없다.';
+            if (!s.body.sick)
+                return '지금은 치료할 증상이 없다.';
+            return this.start('treat', '', this.skilled(TREAT.durationMs, 'medical'), '응급처치 중…');
         }
         const hours = Number(arg);
         if (!(Number.isInteger(hours) && hours >= 1 && hours <= 12))
@@ -344,7 +441,7 @@ export class Simulation {
             return '대상이 범위를 벗어났다.';
         const def = ENTITIES[e.kind];
         if (kind === 'inspect')
-            return this.describe(e.id) || def.inspect;
+            return this.describe(e.id) || [def.inspect, def.collect ? this.foodNote(def.collect.item) : ''].filter(Boolean).join(' ');
         if (kind === 'drink')
             return def.drink ? this.start('drink', e.id, def.drink.durationMs, '물을 마시는 중…') : '여기서는 마실 수 없다.';
         if (kind === 'signal')
@@ -363,7 +460,7 @@ export class Simulation {
         if (!def.collect)
             return '이 대상은 조사만 가능하다.';
         const full = noRoom(s.bag, def.collect.item);
-        return full || this.start('collect', e.id, def.collect.durationMs, `${def.label} 줍는 중…`);
+        return full || this.start('collect', e.id, def.collect.skill ? this.skilled(def.collect.durationMs, def.collect.skill) : def.collect.durationMs, `${def.label} 줍는 중…`);
     }
     /** Why a recipe cannot start here and now, or '' (GDD G09: show whether and why an action is possible). */
     craftProblem(id) {
