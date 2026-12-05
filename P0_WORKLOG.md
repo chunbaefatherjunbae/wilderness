@@ -90,3 +90,9 @@
 ## S8–S9. 이동 모델·월드 규모 분석, 실기기 체크리스트 — 2026-12-05
 - `MOVEMENT_SCALE_ANALYSIS.md`: 현 수치(횡단 50 실제 초 = 60 게임 분), 하루 길이별 불공정, 화면 m 1:1 불가능 증명, A/B/C 비교, 결정 항목. 코드 변경 없음.
 - `DEVICE_TEST_CHECKLIST.md`: 휴대폰 접속 방법(보안 컨텍스트 조건), P0-02/03/10/11/12 실기기 항목. **실기기 NOT RUN.**
+
+## S10. 첫 실기기 확인 (iPhone 14) — 2026-12-05
+- 배포: GitHub Pages (https://chunbaefatherjunbae.github.io/wilderness/), `main` 푸시 시 빌드·단위 테스트 후 자동 배포.
+- 사용자 보고: 홈 화면 앱에서 월드가 가로로 늘어나 보임(캔버스 backing 크기 갱신 누락 추정) → `ResizeObserver`로 캔버스 실측 재계산. Safari 두 번 탭 확대 → `touch-action:manipulation`.
+- 수정 후 사용자 보고: **화면 비율, 두 번 탭 확대 없음, 두 손가락 확대 없음 모두 정상.**
+- 아직 보고 없음: 동시 터치(조이스틱+행동) 손 떼기, 길게 누르기, 회전, safe area, 비행기 모드 오프라인 재실행, 발열·성능. Android 미확인.
