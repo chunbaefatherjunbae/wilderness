@@ -1,6 +1,6 @@
 import { hash, random } from '../core/rng.js';
 /** Bump when terrain/entity generation output changes for the same seed. Saved runs from another version cannot resume. v3: two fruit species. */
-export const GENERATOR_VERSION = 3;
+export const GENERATOR_VERSION = 4;
 /** 1024 x 1024 tiles (P1 decision 2026-12-05): straight crossing ~8 game h at the 20-minute day. */
 export const TILE = 32, CHUNK = 16, SIZE = 1024, WORLD = SIZE * TILE, CHUNKS = SIZE / CHUNK;
 export type Point = { x: number; y: number };
@@ -8,7 +8,7 @@ export type Terrain = 'forest' | 'clearing' | 'water' | 'ford' | 'mud' | 'rock' 
 const TERRAINS: Terrain[] = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge', 'sea', 'sand'];
 const T = Object.fromEntries(TERRAINS.map((t, i) => [t, i])) as Record<Terrain, number>;
 const BLOCKING = new Set<number>([T.rock, T.water, T.sea]);
-export type PoiKind = 'camp' | 'ruin' | 'viewpoint';
+export type PoiKind = 'camp' | 'ruin' | 'viewpoint' | 'basecamp';
 /** 'rescue', 'pile', 'campfire', 'shelter' never come from generation: they are run state shown as entities. */
 export type Kind = 'tree' | 'bush' | 'stone' | 'branch' | 'fruit_red' | 'fruit_yellow' | 'water' | PoiKind | 'rescue' | 'pile' | 'campfire' | 'shelter';
 export type Entity = {
@@ -56,6 +56,8 @@ export class World {
   /** Tiles reachable on foot from the start (main landmass). */
   private readonly reach = new Uint8Array(SIZE * SIZE);
   readonly start: Point;
+  /** EXP: the expedition's own camp the character fled from (GDD G02), or undefined when no spot fits. */
+  readonly baseCamp?: Point;
   readonly pois: Poi[] = [];
   readonly rescueSites: RescueSite[] = [];
   /** Which edge (top, right, bottom, left) is sea or mountains. */
@@ -107,6 +109,8 @@ export class World {
     }
     this.start = this.pickStart();
     this.starters = this.starterSpots();
+    this.baseCamp = this.pickBaseCamp();
+    if (this.baseCamp) this.pois.push({ id: 'basecamp', kind: 'basecamp', ...this.baseCamp });
     this.placePois();
     this.placeRescueSites();
   }
@@ -239,6 +243,23 @@ export class World {
       .filter(([dx, dy]) => this.walkable(sx + dx, sy + dy)).slice(0, 3)
       .map(([dx, dy]) => ({ x: this.start.x + dx * TILE, y: this.start.y + dy * TILE }));
   }
+  /**
+   * [임시] The attacked expedition camp: 60-120 tiles from the start (about 1-2 game hours on foot), on reachable forest or
+   * clearing away from water, like other points of interest. Fixed by the seed.
+   */
+  private pickBaseCamp(): Point | undefined {
+    const sx = this.start.x / TILE, sy = this.start.y / TILE;
+    for (let i = 0; i < 300; i++) {
+      const a = random(this.seed, 'campAngle', i) * Math.PI * 2, r = 60 + random(this.seed, 'campDist', i) * 60;
+      const x = Math.floor(sx + Math.cos(a) * r), y = Math.floor(sy + Math.sin(a) * r);
+      if (x < 2 || y < 2 || x >= SIZE - 2 || y >= SIZE - 2) continue;
+      const k = y * SIZE + x;
+      if (!this.reach[k] || ![T.forest, T.clearing].includes(this.grid[k])) continue;
+      if (N8.some(([dx, dy]) => [T.water, T.ford].includes(this.grid[k + dy * SIZE + dx]))) continue;
+      return center(k);
+    }
+    return undefined;
+  }
   /** About one point of interest per 96x96-tile region, on the main landmass. P1 M1: inspectable landmarks only. */
   private placePois() {
     const R = 96, n = Math.ceil(SIZE / R), seed = this.seed;
@@ -248,7 +269,7 @@ export class World {
         const x = rx * R + Math.floor(random(seed, 'poix', rx, ry, i) * R), y = ry * R + Math.floor(random(seed, 'poiy', rx, ry, i) * R);
         if (x < 2 || y < 2 || x >= SIZE - 2 || y >= SIZE - 2) continue;
         const k = y * SIZE + x, t = this.grid[k], p = center(k);
-        if (!this.reach[k] || ![T.forest, T.clearing, T.ridge].includes(t) || dist(p, this.start) < 24 * TILE) continue;
+        if (!this.reach[k] || ![T.forest, T.clearing, T.ridge].includes(t) || dist(p, this.start) < 24 * TILE || (this.baseCamp && dist(p, this.baseCamp) < 24 * TILE)) continue;
         if (N8.some(([dx, dy]) => [T.water, T.ford].includes(this.grid[k + dy * SIZE + dx]))) continue;
         const kind: PoiKind = t === T.ridge ? 'viewpoint' : random(seed, 'poiKind', rx, ry) < .4 ? 'camp' : 'ruin';
         this.pois.push({ id: `poi:${rx}:${ry}`, kind, ...p });

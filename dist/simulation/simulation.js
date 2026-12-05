@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { CARRY, ENTITIES, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. */
-export const RULES_VERSION = 11;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). */
-export const CONTENT_VERSION = 6;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. */
+export const RULES_VERSION = 12;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. */
+export const CONTENT_VERSION = 7;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -64,7 +64,7 @@ export function newState(world, runId, professionId = 'guide', character) {
     const events = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
     const config = newConfig(world.seed, runId, professionId, character), c = cellOf(world.start.x, world.start.y);
     return {
-        config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [],
+        config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false,
         ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag: startingGear(config), action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
     };
 }
@@ -278,6 +278,23 @@ export class Simulation {
         }
         if (a.kind === 'craft')
             return [this.finishCraft(a.target)];
+        if (a.kind === 'search') {
+            if (s.campLooted)
+                return ['이미 뒤진 곳이다.'];
+            s.campLooted = true;
+            const found = [];
+            BASECAMP.loot.forEach((l, i) => {
+                if (random(s.config.seed, s.config.runId, 'camp', i) >= l.chance)
+                    return;
+                const k = Math.min(1, room(s.bag, l.item, this.limits()));
+                if (k)
+                    add(s.bag, l.item, 1);
+                else
+                    this.put(l.item, 1); // no room: left at your feet, never lost
+                found.push(ITEMS[l.item].label);
+            });
+            return [found.length ? `야영지를 뒤져 찾았다: ${found.join(', ')}.` : '쓸 만한 것이 남아 있지 않았다.'];
+        }
         if (a.kind === 'fill') {
             if (!s.bag.bottle)
                 return ['빈 물병이 없다.'];
@@ -354,6 +371,16 @@ export class Simulation {
             return;
         const span = WATER_RISK.onsetMaxMs - WATER_RISK.onsetMinMs;
         schedule(s.events, { at: s.elapsedMs + WATER_RISK.onsetMinMs + Math.floor(random(s.config.seed, s.config.runId, 'waterOnset', seq) * span / 60_000) * 60_000, seq: s.nextSeq++, type: 'waterborne' });
+    }
+    /** What the character remembers about the expedition camp: direction from where they woke; distance with navigation. */
+    campHint() {
+        const s = this.state, c = this.world.baseCamp;
+        if (!c)
+            return '';
+        const from = this.world.start, dx = c.x - from.x, dy = c.y - from.y;
+        const dir = DIRECTIONS[(Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8];
+        const far = this.skill('navigation') >= 2 || this.knows('terrain') ? `, 걸어서 약 ${Math.max(1, Math.round(Math.hypot(dx, dy) / WALK_SPEED * STEPS_PER_SECOND * this.msPerStep / 3_600_000))}시간` : '';
+        return `깨어난 곳에서 대략 ${dir}${far}` + (s.campLooted ? ' (이미 뒤졌다)' : '');
     }
     /** A drinkable source within reach (same reach as targets). */
     waterNear() {
@@ -600,6 +627,8 @@ export class Simulation {
             return this.describe(e.id) || [def.inspect, def.collect ? this.foodNote(def.collect.item) : ''].filter(Boolean).join(' ');
         if (kind === 'drink')
             return def.drink ? this.start('drink', e.id, def.drink.durationMs, '물을 마시는 중…') : '여기서는 마실 수 없다.';
+        if (kind === 'search')
+            return e.kind !== 'basecamp' ? '여기서는 뒤질 것이 없다.' : s.campLooted ? '이미 뒤진 곳이다.' : this.start('search', e.id, this.skilled(BASECAMP.searchMs), '야영지를 뒤지는 중…');
         if (kind === 'signal')
             return e.kind === 'rescue' ? this.start('signal', e.id, RESCUE_CONFIRM_MS, '구조 신호를 보내는 중…') : '여기서는 구조를 확인할 수 없다.';
         if (kind === 'pickup') {
@@ -760,6 +789,8 @@ export class Simulation {
             return 'signal';
         if (e.kind === 'pile')
             return 'pickup';
+        if (e.kind === 'basecamp')
+            return this.state.campLooted ? 'inspect' : 'search';
         if (e.kind === 'campfire')
             return pickInputs(this.state.bag, [{ tag: 'fuel', n: 1 }]) ? 'stoke' : 'inspect';
         return ENTITIES[e.kind].collect ? 'collect' : ENTITIES[e.kind].drink ? 'drink' : 'inspect';

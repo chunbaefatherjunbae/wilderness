@@ -35,7 +35,7 @@ const formatClock = (s: State, ms: number) => {
   return `DAY ${pad(c.day)} ${pad(c.hour)}:${pad(c.minute)}`;
 };
 const OUTCOME_TITLE: Record<OutcomeKind, string> = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
-const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', inspect: '조사' } as const;
+const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', search: '뒤지기', inspect: '조사' } as const;
 /** Compressed time while resting/sleeping: game ms per real ms (8 game hours in about 6 real seconds). */
 const COMPRESS_RATE = 4800;
 let compressBudget = 0;
@@ -478,19 +478,23 @@ function showPanel(name: string, reason = '') {
     buttons(button('가방', () => showPanel('bag')), button('닫기', play, true));
   } else if (name === 'journal') {
     title('생존 현황');
-    line('직업', PROFESSIONS[s.config.professionId].label);
-    line('생존 시간', formatDuration(survivalTime(s)));
+    // Short facts in two columns, sentences full width: keeps the panel within a 320 px landscape height.
+    const grid = document.createElement('div'), site = sim.site();
+    grid.className = 'grid';
+    line('직업', PROFESSIONS[s.config.professionId].label, grid);
+    line('생존 시간', formatDuration(survivalTime(s)), grid);
+    line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`, grid);
+    if (s.rescue.phase === 'waiting') line('구조 통보 예정', formatClock(s, s.rescue.openMs), grid);
+    else line('구조 철수', formatClock(s, s.rescue.closeMs), grid);
+    line('시드', s.config.seed, grid);
+    panel.append(grid);
     line('몸 상태', sim.symptoms().join(', ') || '특이 증상 없음');
     if (sim.diagnosis()) line('진단', sim.diagnosis());
-    line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`);
-    const site = sim.site();
-    if (s.rescue.phase === 'waiting') line('구조 통보 예정', formatClock(s, s.rescue.openMs));
-    else {
+    if (sim.campHint()) line('탐사대 야영지', sim.campHint());
+    if (s.rescue.phase !== 'waiting') {
       line('구조 지점', site ? site.clue : '없음');
       if (sim.bearing()) line('방향', sim.bearing());
-      line('구조 철수', formatClock(s, s.rescue.closeMs));
     }
-    line('시드', s.config.seed);
     buttons(button('지도', () => showPanel('map')), button('닫기', play, true));
   } else if (name === 'map') {
     title('지도');

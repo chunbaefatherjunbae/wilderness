@@ -24,9 +24,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v11: P2 M2 - traits in the run config (rules v9).
  * v12: P2 M3 - injuries by body part (state.injuries); body.sprain removed (rules v10).
  * v13: P2 M4 - bottles (raw/boiled water), fill/boil actions, waterborne illness events (rules v11, content v6).
- * v4-v12 were short-lived development builds: archived with an explanation, not migrated.
+ * v14: P2 M5 - expedition camp (generator v4), state.campLooted, search action (rules v12, content v7).
+ * v4-v13 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 export type SaveRecord = { schemaVersion: typeof SCHEMA_VERSION; current: State; previous?: State };
 export type Loaded =
   | { status: 'empty' }
@@ -84,6 +85,7 @@ function validAction(a: unknown) {
     case 'craft': return x.target in RECIPES;
     case 'treat': return x.target === '';
     case 'fill': return x.target === 'bottle';
+    case 'search': return x.target === 'basecamp';
     case 'boil': return /^campfire:\d+$/.test(x.target);
     default: return false;
   }
@@ -127,7 +129,7 @@ export function validState(v: unknown): v is State {
   return [s.x, s.y, s.distance].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.distance >= 0
     && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
     && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
-    && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && validInjuries(s.injuries) && (s.lifecycle === 'ended' || s.body.health > 0)
+    && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && validInjuries(s.injuries) && typeof s.campLooted === 'boolean' && (s.lifecycle === 'ended' || s.body.health > 0)
     && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action) && validRescue(s) && validOutcome(s) && validEvents(s) && s.events.every(e => e.seq < s.nextSeq);
 }
 /** A valid state this build can actually resume: same generator/rules/content as the running code. */
@@ -141,7 +143,7 @@ export function parseRecord(raw: unknown): Loaded {
   const version = raw.schemaVersion;
   if (typeof version === 'number' && version > SCHEMA_VERSION) return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
   if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3)) return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-  if (typeof version === 'number' && version >= 4 && version <= 12) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
+  if (typeof version === 'number' && version >= 4 && version <= 13) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
   if (version !== SCHEMA_VERSION) return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };
   const candidates = [raw.current, raw.previous].map(s => validState(s) ? s : undefined);
   const [current, previous] = candidates.map(s => s && compatible(s) ? s : undefined);

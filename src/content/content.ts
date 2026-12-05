@@ -61,6 +61,7 @@ export const ENTITIES: Record<Kind, EntityDef> = {
   // [임시] One drink restores 24 h of water reserve; untreated water may make you ill (WATER_RISK).
   water: { label: '물가', inspect: '물이 고이거나 흐르는 곳이다. 수질은 확인되지 않았다.', drink: { waterMs: 86_400_000, durationMs: 120_000 } },
   camp: { label: '버려진 야영지', inspect: '오래전에 사람이 머문 흔적이 있다.' },
+  basecamp: { label: '탐사대 야영지', inspect: '습격당한 우리 탐사대의 야영지다. 천막이 찢기고 물건이 흩어져 있다.' },
   ruin: { label: '오래된 구조물', inspect: '무너진 돌 구조물이다. 누가 만들었는지는 알 수 없다.' },
   viewpoint: { label: '높은 바위', inspect: '주변보다 높이 솟은 바위 지대다.' },
   rescue: { label: '구조 지점', inspect: '통보받은 구조 지점이다. 신호 표식이 세워져 있다.' },
@@ -72,6 +73,8 @@ export const ENTITIES: Record<Kind, EntityDef> = {
 export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
+/** [임시] Searching the expedition camp once (P2-M5): 30 game min; each item rolled once per run (seed + runId). */
+export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }] as readonly { item: ItemId; chance: number }[] };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**

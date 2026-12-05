@@ -122,7 +122,14 @@ function sprite(e) {
                     p('#4e5549', 30, 20, 10, 10);
                     break;
                 case 'camp':
+                case 'basecamp':
                     p('#2b362a', 5, 29, 38, 6);
+                    if (e.kind === 'basecamp') {
+                        p('#b0703a', 26, 14, 18, 15);
+                        p('#7a4a26', 30, 20, 9, 9);
+                        p('#d9c9a0', 4, 26, 6, 4);
+                        p('#5b6e8a', 33, 30, 7, 4);
+                    }
                     p('#746548', 7, 12, 34, 19);
                     for (let i = 0; i < 16; i++)
                         p('#a2a485', 8 + i, 12 + Math.floor(i / 2), 20 - i, 2);

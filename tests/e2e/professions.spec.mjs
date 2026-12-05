@@ -154,3 +154,20 @@ test('water bottle: drink from the bag returns the empty bottle; fill is offered
   const nearWater = await page.evaluate(() => false); // the e2e start spot is not at water: no fill button
   if (!nearWater) await expect(page.getByRole('button', { name: '물 담기' })).toHaveCount(0);
 });
+
+test('expedition camp: the action button searches it once; the status remembers where it is', async ({ page }) => {
+  const s = newState(world, 'e2e-camp', 'guide');
+  const c = world.baseCamp;
+  test.skip(!c, 'no camp in this world');
+  Object.assign(s, { x: c.x + 20, y: c.y });
+  if (world.blocked(s.x, s.y, s.removed)) Object.assign(s, { x: c.x, y: c.y + 20 });
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await expect(page.locator('#action')).toHaveText('뒤지기');
+  await page.locator('#action').tap();
+  await expect(page.locator('#toast')).toHaveText(/야영지를 뒤져 찾았다|쓸 만한 것이 남아 있지 않았다/, { timeout: 30_000 });
+  await expect.poll(async () => (await idb(page, 'get', 'active')).current.campLooted).toBe(true);
+  await expect(page.locator('#action')).toHaveText('조사');
+  await page.locator('#journal').click();
+  await expect(page.locator('#panel')).toContainText(/탐사대 야영지\s*깨어난 곳에서 대략 \S+쪽, 걸어서 약 \d+시간 \(이미 뒤졌다\)/);
+});
