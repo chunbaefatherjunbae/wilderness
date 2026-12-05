@@ -120,3 +120,20 @@ test('map: the journal opens the explored map; position mark depends on the char
   await page.getByRole('button', { name: '현황', exact: true }).click();
   await expect(page.getByRole('heading', { name: '생존 현황' })).toBeVisible();
 });
+
+test('injury: a bleeding cut leads the symptoms; first aid stops the bleeding and the medic names the wound', async ({ page }) => {
+  const s = newState(world, 'e2e-cut', 'medic');
+  s.injuries = [{ part: 'handR', kind: 'cut', healMs: 40 * H, bleedMs: H }];
+  s.bag = { first_aid_kit: 1 };
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await expect(page.locator('#symptoms')).toContainText('오른손 상처에서 피가 난다');
+  await page.locator('#journal').click();
+  await expect(page.locator('#panel')).toContainText('오른손 베인 상처(출혈 중)');
+  await page.getByRole('button', { name: '닫기' }).click();
+  await page.locator('#bag').click();
+  await page.locator('#panel .row').filter({ hasText: '응급처치 키트' }).getByRole('button', { name: '치료', exact: true }).click();
+  await expect(page.locator('#toast')).toHaveText('응급처치로 피를 멎게 했다. 상처가 조금 나아질 것 같다.', { timeout: 30_000 });
+  await expect(page.locator('#symptoms')).toContainText('오른손에 상처가 쓰라리다');
+  await expect.poll(async () => (await idb(page, 'get', 'active')).current.injuries[0].bleedMs).toBe(0);
+});

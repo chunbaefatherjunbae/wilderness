@@ -57,9 +57,9 @@ export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, si
 export const TREAT = { durationMs: 1_200_000, base: .25, perLevel: .1 };
 /**
  * [임시] Tripping (GDD G05 basic injury): rolled once per game minute of walking on rough ground (mud, ridge, ford);
- * 0.1% by day, 0.5% in the dark (night away from a lit fire); outdoor survival cuts it 20% per level. 24 h sprain each.
+ * 0.1% by day, 0.5% in the dark (night away from a lit fire); outdoor survival cuts it 20% per level. Each fall hurts a foot, leg or hand (simulation trip, injury.ts).
  */
-export const TRIP = { day: .001, dark: .005, perSurvival: .2, sprainMs: 24 * 3_600_000, terrains: ['mud', 'ridge', 'ford'], nightFrom: 19, nightTo: 6 };
+export const TRIP = { day: .001, dark: .005, perSurvival: .2, terrains: ['mud', 'ridge', 'ford'], nightFrom: 19, nightTo: 6 };
 /** [임시] Each skill level shortens the matching work by 10% (expert -30%). */
 export const SKILL_TIME_STEP = .1;
 /** Object particle by final consonant (을/를) for Hangul labels. */

@@ -1,11 +1,10 @@
-// Explored map and viewpoints (GDD G08), tripping/sprain as the P1 basic injury (GDD G05).
+// Explored map and viewpoints (GDD G08), tripping into an injury (GDD G05; injury rules in tests/injury.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World, TILE } from '../dist/world/world.js';
 import { Simulation, newState, gameMsPerStep } from '../dist/simulation/simulation.js';
 import { CELLS, cellOf, explored, exploredCells, validMap, emptyMap } from '../dist/simulation/map.js';
 import { TRIP, TREAT } from '../dist/content/content.js';
-import { drain, speedFactor, symptoms, START } from '../dist/simulation/body.js';
 import { validState } from '../dist/storage/schema.js';
 
 const H = 3_600_000, world = new World('mapping');
@@ -58,7 +57,7 @@ function roughSpot() {
   throw Error('no rough ground');
 }
 
-test('tripping: only on rough ground while walking, fixed by the run RNG; sprain slows and heals', () => {
+test('tripping: only on rough ground while walking, fixed by the run RNG; the fall leaves an injury', () => {
   const saved = { ...TRIP };
   try {
     TRIP.day = TRIP.dark = 1; // certain trip, to test the rule path (real odds are 0.1% / 0.5% per minute)
@@ -66,34 +65,34 @@ test('tripping: only on rough ground while walking, fixed by the run RNG; sprain
       const { s, sim } = run(id, 'run-trip');
       Object.assign(s, spot);
       const msgs = [];
-      for (let i = 0; i < 60 && !s.body.sprain; i++) msgs.push(...sim.tick(i % 2 ? .3 : -.3, 0));
+      for (let i = 0; i < 60 && !s.injuries.length; i++) msgs.push(...sim.tick(i % 2 ? .3 : -.3, 0));
       return { s, msgs };
     };
     const spot = roughSpot(), a = walk('botanist', spot), b = walk('botanist', spot);
-    assert.ok(a.msgs.includes('발을 헛디뎌 발목을 삐었다.'));
-    assert.equal(a.s.body.sprain, TRIP.sprainMs);
+    assert.equal(a.s.injuries.length, 1);
+    assert.match(a.msgs.join(' '), /삐었다|멍이 들었다|베였다/);
+    assert.deepEqual(a.s.injuries, b.s.injuries, 'same run, same fall');
     assert.equal(a.s.elapsedMs, b.s.elapsedMs, 'same run, same minute');
+    assert.ok(validState(a.s));
     // Standing still never trips.
     const { s, sim } = run('botanist', 'run-still');
     Object.assign(s, spot);
     for (let i = 0; i < 200; i++) sim.tick(0, 0);
-    assert.equal(s.body.sprain, 0);
+    assert.deepEqual(s.injuries, []);
   } finally {
     Object.assign(TRIP, saved);
   }
-  const sprained = { ...START, sprain: 10 * H };
-  assert.ok(speedFactor(sprained) < speedFactor(START));
-  assert.equal(drain(sprained, H, 'idle').sprain, 9 * H);
-  assert.equal(drain(sprained, H, 'walk').sprain, 9.5 * H);
-  assert.ok(symptoms(sprained).includes('발목이 아프다'));
 });
 
-test('first aid also shortens a sprain; the medic diagnoses it', () => {
+test('first aid stops bleeding and shortens injuries; the medic diagnoses them', () => {
   const { s, sim } = run('medic', 'run-ankle');
   s.bag = { first_aid_kit: 1 };
-  s.body = { ...s.body, sprain: 10 * H };
-  assert.match(sim.diagnosis(), /발목 염좌다/);
+  s.injuries = [{ part: 'footL', kind: 'sprain', healMs: 10 * H, bleedMs: 0 }, { part: 'handR', kind: 'cut', healMs: 40 * H, bleedMs: H }];
+  assert.match(sim.diagnosis(), /왼발목 염좌/);
+  assert.match(sim.diagnosis(), /오른손 베인 상처\(출혈 중\)/);
   sim.beginSelf('treat', '');
   while (s.action) sim.tick(0, 0);
-  assert.ok(s.body.sprain < 10 * H * (1 - TREAT.base - 3 * TREAT.perLevel) && s.body.sprain > 0);
+  const ankle = s.injuries.find(i => i.part === 'footL');
+  assert.ok(ankle.healMs < 10 * H * (1 - TREAT.base - 3 * TREAT.perLevel) && ankle.healMs > 0);
+  assert.ok(s.injuries.every(i => i.bleedMs === 0));
 });

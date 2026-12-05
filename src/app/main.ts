@@ -1,6 +1,5 @@
 import { World, TILE } from '../world/world.js';
 import { COMPRESSED, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type Character, type OutcomeKind, type State } from '../simulation/simulation.js';
-import { symptoms } from '../simulation/body.js';
 import { CARRY, ENTITIES, ITEMS, RECIPES, TAG_LABEL, type ItemId, type RecipeId } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem, type TraitId } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, skillPointsLeft, type Attributes, type ProfessionId, type SkillId } from '../content/professions.js';
@@ -448,7 +447,7 @@ function showPanel(name: string, reason = '') {
       if (sim) toast(sim.beginSelf(kind, k));
       updateHud();
     });
-    for (const [k, n] of entries) row(`${ITEMS[k].label} ${n}개`, sim.foodNote(k), ...(ITEMS[k].food ? [act('eat', '먹기', k)] : k === 'first_aid_kit' && s.body.sick ? [act('treat', '치료', k)] : []), button('1개 내려놓기', () => {
+    for (const [k, n] of entries) row(`${ITEMS[k].label} ${n}개`, sim.foodNote(k), ...(ITEMS[k].food ? [act('eat', '먹기', k)] : k === 'first_aid_kit' && (s.body.sick || s.injuries.length) ? [act('treat', '치료', k)] : []), button('1개 내려놓기', () => {
       if (sim) toast(sim.drop(k, 1));
       showPanel('bag');
     }));
@@ -473,7 +472,7 @@ function showPanel(name: string, reason = '') {
     title('생존 현황');
     line('직업', PROFESSIONS[s.config.professionId].label);
     line('생존 시간', formatDuration(survivalTime(s)));
-    line('몸 상태', symptoms(s.body).join(', ') || '특이 증상 없음');
+    line('몸 상태', sim.symptoms().join(', ') || '특이 증상 없음');
     if (sim.diagnosis()) line('진단', sim.diagnosis());
     line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`);
     const site = sim.site();
@@ -622,7 +621,7 @@ function updateHud() {
   const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
   el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t];
   el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
-  const sym = symptoms(s.body).slice(0, 2).join(' · '), symEl = el('symptoms');
+  const sym = sim.symptoms().slice(0, 2).join(' · '), symEl = el('symptoms');
   symEl.textContent = sym;
   symEl.hidden = !sym;
   el('sleeping').hidden = !(s.action && COMPRESSED.includes(s.action.kind));
