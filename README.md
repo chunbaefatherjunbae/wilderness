@@ -21,7 +21,7 @@ python3 -m http.server 8080 --directory dist
 npm install
 npm test
 ```
-이 환경에서는 npm registry DNS가 실패했으며, 사전 설치된 TypeScript 5.8.3으로 빌드했다. npm clean install/lockfile은 미검증/미생성. 외부 런타임 의존성 없음. Phaser는 여전히 우선 후보이며 현재의 Canvas 렌더러는 임시 어댑터다.
+v0.0.2 작성 환경에서는 npm registry DNS가 실패했다. 2026-12-05 로컬 Mac(Node 26.12.0, npm 11.20.0)에서 `npm install` 성공, `package-lock.json`(TypeScript 5.8.3) 생성, `npm test` 13/13 PASS. 소스는 TypeScript 내장 포매터로 줄 단위 포맷팅했으며 기존 코드와 AST 구조 동일함을 확인했다(동작 변경 없음, SW 캐시 해시만 변경). 외부 런타임 의존성 없음. Phaser는 여전히 우선 후보이며 현재의 Canvas 렌더러는 임시 어댑터다.
 
 브라우저 테스트(로컬에서 Python Playwright 설치 후):
 ```sh

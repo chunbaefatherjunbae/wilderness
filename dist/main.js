@@ -6,227 +6,451 @@ const el = (id) => document.getElementById(id);
 const overlay = el('overlay'), panel = el('panel'), controls = el('controls'), hud = el('hud'), joystick = el('joystick'), knob = el('knob'), action = el('action'), saveStatus = el('saveStatus'), rotate = el('rotate');
 let sim, db, loaded, saveQueue, mode = 'home', blocked = false, storageError = '', position = { x: 0, y: 0 }, pointer = null, keys = new Set(), last = performance.now(), acc = 0, lastSave = 0, lastHud = 0, actionPointer = null, longTimer = 0, actionTarget = '', toastTimer = 0, offlineReady = false;
 const renderer = new Renderer(el('world'));
-function resetInput() { keys.clear(); position = { x: 0, y: 0 }; pointer = null; knob.style.transform = ''; window.clearTimeout(longTimer); actionPointer = null; actionTarget = ''; acc = 0; }
-function running() { return !!sim && mode === 'play' && !document.hidden && !blocked && !storageError; }
-function pauseFor(reason) { resetInput(); if (sim && mode === 'play') {
-    showPanel('pause', reason);
-    void save();
-} }
-function toast(text) { const t = el('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => t.classList.remove('show'), 2200); }
-function button(label, fn, primary = false) { const b = document.createElement('button'); b.textContent = label; if (primary)
-    b.className = 'primary'; b.onclick = fn; return b; }
-function title(text, tag = 'h2') { const e = document.createElement(tag); e.textContent = text; panel.append(e); }
-function paragraph(text, small = false) { const e = document.createElement(small ? 'small' : 'p'); e.textContent = text; panel.append(e); }
-function buttons(...b) { const d = document.createElement('div'); d.className = 'buttons'; d.append(...b); panel.append(d); }
-function line(a, b) { const d = document.createElement('div'); d.className = 'line'; for (const s of [a, b]) {
-    const n = document.createElement('span');
-    n.textContent = s;
-    d.append(n);
-} panel.append(d); }
-function beginPanel(name) { mode = name; resetInput(); overlay.hidden = false; controls.hidden = true; panel.replaceChildren(); }
-function home() { beginPanel('home'); hud.hidden = true; const eye = document.createElement('div'); eye.className = 'eyebrow'; eye.textContent = 'FIELD PROTOTYPE / P0'; panel.append(eye); title('WILDERNESS', 'h1'); paragraph('정글에서 깨어나다. 길을 찾고, 주변을 조사하고, 남은 물자를 확보해.'); paragraph('기술 프로토타입 · 생존 및 구조의 완결 플레이는 P1 범위.', true); const label = document.createElement('label'); label.htmlFor = 'seed'; label.textContent = '월드 시드 (선택)'; panel.append(label); const input = document.createElement('input'); input.id = 'seed'; input.maxLength = 80; input.placeholder = '비워두면 새 정글 생성'; panel.append(input); const newBtn = button('새 탐사', () => { if (loaded && !confirm('현재 기술 테스트 회차를 새 월드로 교체할까?'))
-    return; void startNew(input.value.trim() || crypto.getRandomValues(new Uint32Array(1))[0].toString(36)); }, true); newBtn.disabled = !!storageError || !saveQueue; const bs = [newBtn]; if (loaded) {
-    const resumeBtn = button('이어서 탐사', () => void resume(loaded));
-    resumeBtn.disabled = !!storageError || !saveQueue;
-    bs.unshift(resumeBtn);
-} buttons(...bs); paragraph(storageError || (!saveQueue ? '저장소 연결 중…' : offlineReady ? '오프라인 캐시 준비 완료' : '오프라인 캐시는 HTTP localhost 또는 HTTPS에서 준비.'), true); panel.lastElementChild.id = 'offlineNote'; paragraph('키보드: WASD / 방향키 · E 행동 · Esc 정지', true); }
-async function save() { if (!sim || !saveQueue || storageError)
-    return false; saveStatus.textContent = '저장 중'; const current = sim; try {
-    const committed = await saveQueue.enqueue(current.state);
-    current.state.revision = committed.revision;
-    loaded = committed;
-    saveStatus.textContent = saveQueue.busy ? '저장 중' : '저장됨';
-    return true;
+function resetInput() {
+    keys.clear();
+    position = { x: 0, y: 0 };
+    pointer = null;
+    knob.style.transform = '';
+    window.clearTimeout(longTimer);
+    actionPointer = null;
+    actionTarget = '';
+    acc = 0;
 }
-catch (e) {
-    storageError = String(e instanceof Error ? e.message : e);
-    saveStatus.textContent = '저장 실패';
-    if (mode !== 'error')
-        showPanel('error', storageError);
-    return false;
-} }
-async function startNew(seed) { beginPanel('loading'); title('정글 생성 중'); paragraph('시드를 바탕으로 지형과 시작 지점을 계산하고 있어.'); await new Promise(r => setTimeout(r, 30)); try {
-    const world = new World(seed);
-    sim = new Simulation(world, newState(world));
-    if (await save())
-        play();
+function running() {
+    return !!sim && mode === 'play' && !document.hidden && !blocked && !storageError;
 }
-catch (e) {
-    beginPanel('home');
-    title('월드 생성 실패');
-    paragraph(String(e));
-    buttons(button('돌아가기', home));
-} }
-async function resume(s) { beginPanel('loading'); title('월드 복원 중'); await new Promise(r => setTimeout(r, 30)); try {
-    const world = new World(s.seed);
-    if (world.blocked(s.x, s.y, s.collected))
-        throw Error('저장 위치가 유효하지 않음');
-    sim = new Simulation(world, structuredClone(s));
-    play();
-}
-catch (e) {
-    title('복원 실패');
-    paragraph(String(e));
-    buttons(button('돌아가기', home));
-} }
-function play() { if (!sim || storageError)
-    return; mode = 'play'; resetInput(); overlay.hidden = true; controls.hidden = false; hud.hidden = false; last = performance.now(); lastHud = 0; updateHud(); }
-function showPanel(name, reason = '') { beginPanel(name); if (name === 'error') {
-    title('저장 오류');
-    paragraph(reason);
-    paragraph('기존 정상 저장은 보존돼. 새로고침 후 다시 열어줘.');
-    buttons(button('새로고침', () => location.reload(), true));
-    return;
-} if (!sim) {
-    home();
-    return;
-} const s = sim.state; if (name === 'pause') {
-    title('일시정지');
-    paragraph(reason || '게임 시간은 정지되어 있어.');
-    buttons(button('계속하기', play, true), button('메인으로', () => { void returnHome(); }));
-}
-else if (name === 'bag') {
-    title('가방');
-    const entries = Object.entries(s.bag);
-    if (!entries.length)
-        paragraph('아직 확보한 물자가 없어.');
-    for (const [k, n] of entries)
-        line(LABELS[k], `${n}개`);
-    paragraph('P0: 채집 및 보존 검증용. 수납·사용·제작은 P1 이후.', true);
-    buttons(button('닫기', play, true));
-}
-else if (name === 'journal') {
-    title('탐사 현황');
-    line('시드', s.seed);
-    line('게임 경과', `${Math.floor((s.seconds - 28800) / 60)}분`);
-    line('확보한 물자', `${Object.values(s.bag).reduce((a, b) => a + b, 0)}개`);
-    line('이동 거리(테스트 단위)', `${Math.floor(s.distance)} u`);
-    line('시간 설정', '20분 / 하루');
-    paragraph('실제 거리 환산과 생리·구조 규칙은 아직 적용하지 않았어.', true);
-    buttons(button('닫기', play, true));
-}
-else if (name === 'actions') {
-    const e = sim.targetById(reason);
-    title(e ? LABELS[e.kind] : '대상 없음');
-    if (e) {
-        const id = e.id;
-        buttons(button('조사하기', () => { play(); doAction(id, 'inspect'); }), ...(['branch', 'fruit', 'stone'].includes(e.kind) ? [button('줍기', () => { play(); doAction(id, 'collect'); }, true)] : []));
+function pauseFor(reason) {
+    resetInput();
+    if (sim && mode === 'play') {
+        showPanel('pause', reason);
+        void save();
     }
-    buttons(button('취소', play));
-} }
-async function returnHome() { beginPanel('saving'); title('저장 중'); if (await save()) {
-    sim = undefined;
-    home();
-} }
-function doAction(id, kind) { if (!running() || !sim)
-    return; const e = sim.targetById(id); if (!e) {
-    toast('대상이 바뀌었어.');
-    return;
-} const a = kind || (['branch', 'fruit', 'stone'].includes(e.kind) ? 'collect' : 'inspect'); toast(sim.interact(id, a)); updateHud(); if (a === 'collect')
-    void save(); }
-function updateHud() { if (!sim)
-    return; const s = sim.state, day = Math.floor(s.seconds / 86400) + 1, hour = Math.floor(s.seconds / 3600) % 24, min = Math.floor(s.seconds / 60) % 60; el('day').textContent = `DAY ${String(day).padStart(2, '0')}`; el('time').textContent = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`; const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)); el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '강', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대' })[t]; el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0)); const e = actionPointer !== null ? sim.targetById(actionTarget) : sim.target(); const target = el('target'); target.hidden = !e; target.textContent = e ? LABELS[e.kind] : ''; action.disabled = !e && actionPointer === null; action.textContent = e ? (['branch', 'fruit', 'stone'].includes(e.kind) ? '줍기' : '조사') : '행동'; }
-function joyMove(e) { const r = joystick.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, max = r.width * .33, len = Math.hypot(dx, dy); const f = Math.min(1, max / Math.max(len, .001)); knob.style.transform = `translate(${dx * f}px,${dy * f}px)`; position = len < 6 ? { x: 0, y: 0 } : { x: dx * f / max, y: dy * f / max }; }
-joystick.onpointerdown = e => { if (pointer !== null || !running())
-    return; e.preventDefault(); pointer = e.pointerId; joystick.setPointerCapture(e.pointerId); joyMove(e); };
-joystick.onpointermove = e => { if (e.pointerId === pointer)
-    joyMove(e); };
-function endJoy(e) { if (e.pointerId !== pointer)
-    return; position = { x: 0, y: 0 }; pointer = null; knob.style.transform = ''; }
+}
+function toast(text) {
+    const t = el('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => t.classList.remove('show'), 2200);
+}
+function button(label, fn, primary = false) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (primary)
+        b.className = 'primary';
+    b.onclick = fn;
+    return b;
+}
+function title(text, tag = 'h2') {
+    const e = document.createElement(tag);
+    e.textContent = text;
+    panel.append(e);
+}
+function paragraph(text, small = false) {
+    const e = document.createElement(small ? 'small' : 'p');
+    e.textContent = text;
+    panel.append(e);
+}
+function buttons(...b) {
+    const d = document.createElement('div');
+    d.className = 'buttons';
+    d.append(...b);
+    panel.append(d);
+}
+function line(a, b) {
+    const d = document.createElement('div');
+    d.className = 'line';
+    for (const s of [a, b]) {
+        const n = document.createElement('span');
+        n.textContent = s;
+        d.append(n);
+    }
+    panel.append(d);
+}
+function beginPanel(name) {
+    mode = name;
+    resetInput();
+    overlay.hidden = false;
+    controls.hidden = true;
+    panel.replaceChildren();
+}
+function home() {
+    beginPanel('home');
+    hud.hidden = true;
+    const eye = document.createElement('div');
+    eye.className = 'eyebrow';
+    eye.textContent = 'FIELD PROTOTYPE / P0';
+    panel.append(eye);
+    title('WILDERNESS', 'h1');
+    paragraph('정글에서 깨어나다. 길을 찾고, 주변을 조사하고, 남은 물자를 확보해.');
+    paragraph('기술 프로토타입 · 생존 및 구조의 완결 플레이는 P1 범위.', true);
+    const label = document.createElement('label');
+    label.htmlFor = 'seed';
+    label.textContent = '월드 시드 (선택)';
+    panel.append(label);
+    const input = document.createElement('input');
+    input.id = 'seed';
+    input.maxLength = 80;
+    input.placeholder = '비워두면 새 정글 생성';
+    panel.append(input);
+    const newBtn = button('새 탐사', () => {
+        if (loaded && !confirm('현재 기술 테스트 회차를 새 월드로 교체할까?'))
+            return;
+        void startNew(input.value.trim() || crypto.getRandomValues(new Uint32Array(1))[0].toString(36));
+    }, true);
+    newBtn.disabled = !!storageError || !saveQueue;
+    const bs = [newBtn];
+    if (loaded) {
+        const resumeBtn = button('이어서 탐사', () => void resume(loaded));
+        resumeBtn.disabled = !!storageError || !saveQueue;
+        bs.unshift(resumeBtn);
+    }
+    buttons(...bs);
+    paragraph(storageError || (!saveQueue ? '저장소 연결 중…' : offlineReady ? '오프라인 캐시 준비 완료' : '오프라인 캐시는 HTTP localhost 또는 HTTPS에서 준비.'), true);
+    panel.lastElementChild.id = 'offlineNote';
+    paragraph('키보드: WASD / 방향키 · E 행동 · Esc 정지', true);
+}
+async function save() {
+    if (!sim || !saveQueue || storageError)
+        return false;
+    saveStatus.textContent = '저장 중';
+    const current = sim;
+    try {
+        const committed = await saveQueue.enqueue(current.state);
+        current.state.revision = committed.revision;
+        loaded = committed;
+        saveStatus.textContent = saveQueue.busy ? '저장 중' : '저장됨';
+        return true;
+    }
+    catch (e) {
+        storageError = String(e instanceof Error ? e.message : e);
+        saveStatus.textContent = '저장 실패';
+        if (mode !== 'error')
+            showPanel('error', storageError);
+        return false;
+    }
+}
+async function startNew(seed) {
+    beginPanel('loading');
+    title('정글 생성 중');
+    paragraph('시드를 바탕으로 지형과 시작 지점을 계산하고 있어.');
+    await new Promise(r => setTimeout(r, 30));
+    try {
+        const world = new World(seed);
+        sim = new Simulation(world, newState(world));
+        if (await save())
+            play();
+    }
+    catch (e) {
+        beginPanel('home');
+        title('월드 생성 실패');
+        paragraph(String(e));
+        buttons(button('돌아가기', home));
+    }
+}
+async function resume(s) {
+    beginPanel('loading');
+    title('월드 복원 중');
+    await new Promise(r => setTimeout(r, 30));
+    try {
+        const world = new World(s.seed);
+        if (world.blocked(s.x, s.y, s.collected))
+            throw Error('저장 위치가 유효하지 않음');
+        sim = new Simulation(world, structuredClone(s));
+        play();
+    }
+    catch (e) {
+        title('복원 실패');
+        paragraph(String(e));
+        buttons(button('돌아가기', home));
+    }
+}
+function play() {
+    if (!sim || storageError)
+        return;
+    mode = 'play';
+    resetInput();
+    overlay.hidden = true;
+    controls.hidden = false;
+    hud.hidden = false;
+    last = performance.now();
+    lastHud = 0;
+    updateHud();
+}
+function showPanel(name, reason = '') {
+    beginPanel(name);
+    if (name === 'error') {
+        title('저장 오류');
+        paragraph(reason);
+        paragraph('기존 정상 저장은 보존돼. 새로고침 후 다시 열어줘.');
+        buttons(button('새로고침', () => location.reload(), true));
+        return;
+    }
+    if (!sim) {
+        home();
+        return;
+    }
+    const s = sim.state;
+    if (name === 'pause') {
+        title('일시정지');
+        paragraph(reason || '게임 시간은 정지되어 있어.');
+        buttons(button('계속하기', play, true), button('메인으로', () => {
+            void returnHome();
+        }));
+    }
+    else if (name === 'bag') {
+        title('가방');
+        const entries = Object.entries(s.bag);
+        if (!entries.length)
+            paragraph('아직 확보한 물자가 없어.');
+        for (const [k, n] of entries)
+            line(LABELS[k], `${n}개`);
+        paragraph('P0: 채집 및 보존 검증용. 수납·사용·제작은 P1 이후.', true);
+        buttons(button('닫기', play, true));
+    }
+    else if (name === 'journal') {
+        title('탐사 현황');
+        line('시드', s.seed);
+        line('게임 경과', `${Math.floor((s.seconds - 28800) / 60)}분`);
+        line('확보한 물자', `${Object.values(s.bag).reduce((a, b) => a + b, 0)}개`);
+        line('이동 거리(테스트 단위)', `${Math.floor(s.distance)} u`);
+        line('시간 설정', '20분 / 하루');
+        paragraph('실제 거리 환산과 생리·구조 규칙은 아직 적용하지 않았어.', true);
+        buttons(button('닫기', play, true));
+    }
+    else if (name === 'actions') {
+        const e = sim.targetById(reason);
+        title(e ? LABELS[e.kind] : '대상 없음');
+        if (e) {
+            const id = e.id;
+            buttons(button('조사하기', () => {
+                play();
+                doAction(id, 'inspect');
+            }), ...(['branch', 'fruit', 'stone'].includes(e.kind) ? [button('줍기', () => {
+                    play();
+                    doAction(id, 'collect');
+                }, true)] : []));
+        }
+        buttons(button('취소', play));
+    }
+}
+async function returnHome() {
+    beginPanel('saving');
+    title('저장 중');
+    if (await save()) {
+        sim = undefined;
+        home();
+    }
+}
+function doAction(id, kind) {
+    if (!running() || !sim)
+        return;
+    const e = sim.targetById(id);
+    if (!e) {
+        toast('대상이 바뀌었어.');
+        return;
+    }
+    const a = kind || (['branch', 'fruit', 'stone'].includes(e.kind) ? 'collect' : 'inspect');
+    toast(sim.interact(id, a));
+    updateHud();
+    if (a === 'collect')
+        void save();
+}
+function updateHud() {
+    if (!sim)
+        return;
+    const s = sim.state, day = Math.floor(s.seconds / 86400) + 1, hour = Math.floor(s.seconds / 3600) % 24, min = Math.floor(s.seconds / 60) % 60;
+    el('day').textContent = `DAY ${String(day).padStart(2, '0')}`;
+    el('time').textContent = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
+    el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '강', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대' })[t];
+    el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
+    const e = actionPointer !== null ? sim.targetById(actionTarget) : sim.target();
+    const target = el('target');
+    target.hidden = !e;
+    target.textContent = e ? LABELS[e.kind] : '';
+    action.disabled = !e && actionPointer === null;
+    action.textContent = e ? (['branch', 'fruit', 'stone'].includes(e.kind) ? '줍기' : '조사') : '행동';
+}
+function joyMove(e) {
+    const r = joystick.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, max = r.width * .33, len = Math.hypot(dx, dy);
+    const f = Math.min(1, max / Math.max(len, .001));
+    knob.style.transform = `translate(${dx * f}px,${dy * f}px)`;
+    position = len < 6 ? { x: 0, y: 0 } : { x: dx * f / max, y: dy * f / max };
+}
+joystick.onpointerdown = e => {
+    if (pointer !== null || !running())
+        return;
+    e.preventDefault();
+    pointer = e.pointerId;
+    joystick.setPointerCapture(e.pointerId);
+    joyMove(e);
+};
+joystick.onpointermove = e => {
+    if (e.pointerId === pointer)
+        joyMove(e);
+};
+function endJoy(e) {
+    if (e.pointerId !== pointer)
+        return;
+    position = { x: 0, y: 0 };
+    pointer = null;
+    knob.style.transform = '';
+}
 joystick.onpointerup = endJoy;
 joystick.onpointercancel = endJoy;
 joystick.onlostpointercapture = endJoy;
-function cancelAction(e) { if (e.pointerId !== actionPointer)
-    return; clearTimeout(longTimer); actionPointer = null; actionTarget = ''; }
-action.onpointerdown = e => { if (!running() || actionPointer !== null || !sim?.target())
-    return; e.preventDefault(); actionPointer = e.pointerId; action.setPointerCapture(e.pointerId); actionTarget = sim.target().id; const id = actionTarget; longTimer = window.setTimeout(() => { if (running() && actionPointer === e.pointerId) {
-    if (sim?.targetById(id))
-        showPanel('actions', id);
-    else {
-        cancelAction(e);
-        toast('대상이 범위를 벗어났어.');
-    }
-} }, 400); };
-action.onpointerup = e => { if (actionPointer !== e.pointerId)
-    return; const id = actionTarget; cancelAction(e); doAction(id); };
+function cancelAction(e) {
+    if (e.pointerId !== actionPointer)
+        return;
+    clearTimeout(longTimer);
+    actionPointer = null;
+    actionTarget = '';
+}
+action.onpointerdown = e => {
+    if (!running() || actionPointer !== null || !sim?.target())
+        return;
+    e.preventDefault();
+    actionPointer = e.pointerId;
+    action.setPointerCapture(e.pointerId);
+    actionTarget = sim.target().id;
+    const id = actionTarget;
+    longTimer = window.setTimeout(() => {
+        if (running() && actionPointer === e.pointerId) {
+            if (sim?.targetById(id))
+                showPanel('actions', id);
+            else {
+                cancelAction(e);
+                toast('대상이 범위를 벗어났어.');
+            }
+        }
+    }, 400);
+};
+action.onpointerup = e => {
+    if (actionPointer !== e.pointerId)
+        return;
+    const id = actionTarget;
+    cancelAction(e);
+    doAction(id);
+};
 action.onpointercancel = action.onlostpointercapture = cancelAction;
-action.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && running() && sim?.target()) {
-    e.preventDefault();
-    doAction(sim.target().id);
-} };
+action.onkeydown = e => {
+    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && running() && sim?.target()) {
+        e.preventDefault();
+        doAction(sim.target().id);
+    }
+};
 // Pointer events own tap/hold, keyboard is handled above.
-el('pause').onclick = () => { showPanel('pause'); void save(); };
-el('bag').onclick = () => { showPanel('bag'); void save(); };
-el('journal').onclick = () => { showPanel('journal'); void save(); };
+el('pause').onclick = () => {
+    showPanel('pause');
+    void save();
+};
+el('bag').onclick = () => {
+    showPanel('bag');
+    void save();
+};
+el('journal').onclick = () => {
+    showPanel('journal');
+    void save();
+};
 const moveKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && sim && !storageError) {
-    if (mode === 'play')
-        pauseFor('일시정지');
-    else if (['pause', 'bag', 'journal', 'actions'].includes(mode))
-        play();
-    return;
-} if (!running() || e.target instanceof HTMLInputElement)
-    return; const k = e.key.toLowerCase(); if (moveKeys.includes(k)) {
-    e.preventDefault();
-    keys.add(k);
-}
-else if (k === 'e' && !e.repeat && sim?.target())
-    doAction(sim.target().id); });
+window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && sim && !storageError) {
+        if (mode === 'play')
+            pauseFor('일시정지');
+        else if (['pause', 'bag', 'journal', 'actions'].includes(mode))
+            play();
+        return;
+    }
+    if (!running() || e.target instanceof HTMLInputElement)
+        return;
+    const k = e.key.toLowerCase();
+    if (moveKeys.includes(k)) {
+        e.preventDefault();
+        keys.add(k);
+    }
+    else if (k === 'e' && !e.repeat && sim?.target())
+        doAction(sim.target().id);
+});
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-function resize() { renderer.resize(); if (sim)
-    renderer.draw(sim, false, performance.now()); const next = innerHeight > innerWidth; rotate.hidden = !next; if (next && !blocked) {
-    blocked = true;
-    pauseFor('화면이 회전되어 일시정지했어.');
+function resize() {
+    renderer.resize();
+    if (sim)
+        renderer.draw(sim, false, performance.now());
+    const next = innerHeight > innerWidth;
+    rotate.hidden = !next;
+    if (next && !blocked) {
+        blocked = true;
+        pauseFor('화면이 회전되어 일시정지했어.');
+    }
+    else if (!next && blocked) {
+        blocked = false;
+        resetInput();
+    }
 }
-else if (!next && blocked) {
-    blocked = false;
-    resetInput();
-} }
 window.addEventListener('resize', resize);
 window.addEventListener('blur', () => pauseFor('다른 화면으로 이동했어.'));
-document.addEventListener('visibilitychange', () => { if (document.hidden)
-    pauseFor('앱이 비활성화되었어.'); resetInput(); });
-window.addEventListener('pagehide', () => { resetInput(); void save(); });
-function frame(now) { const dt = (now - last) / 1000; last = now; if (running() && sim) {
-    if (dt > .25) {
-        pauseFor('긴 실행 중단이 감지됐어.');
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden)
+        pauseFor('앱이 비활성화되었어.');
+    resetInput();
+});
+window.addEventListener('pagehide', () => {
+    resetInput();
+    void save();
+});
+function frame(now) {
+    const dt = (now - last) / 1000;
+    last = now;
+    if (running() && sim) {
+        if (dt > .25) {
+            pauseFor('긴 실행 중단이 감지됐어.');
+        }
+        else {
+            acc += Math.min(dt, .1);
+            let x = position.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = position.y + (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+            while (acc >= STEP) {
+                sim.tick(x, y);
+                acc -= STEP;
+            }
+            renderer.draw(sim, Math.hypot(x, y) > .05, now, actionPointer !== null ? actionTarget : undefined);
+            if (now - lastHud > 120) {
+                updateHud();
+                sim.world.prune(sim.state.x, sim.state.y);
+                lastHud = now;
+            }
+            if (now - lastSave > 5000 && !saveQueue?.busy) {
+                lastSave = now;
+                void save();
+            }
+        }
     }
-    else {
-        acc += Math.min(dt, .1);
-        let x = position.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = position.y + (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
-        while (acc >= STEP) {
-            sim.tick(x, y);
-            acc -= STEP;
-        }
-        renderer.draw(sim, Math.hypot(x, y) > .05, now, actionPointer !== null ? actionTarget : undefined);
-        if (now - lastHud > 120) {
-            updateHud();
-            sim.world.prune(sim.state.x, sim.state.y);
-            lastHud = now;
-        }
-        if (now - lastSave > 5000 && !saveQueue?.busy) {
-            lastSave = now;
-            void save();
-        }
-    }
-} requestAnimationFrame(frame); }
-async function init() { home(); resize(); try {
-    db = await openStore();
-    const snapshot = await readSave(db);
-    loaded = snapshot?.current;
-    saveQueue = new SaveQueue(loaded?.revision ?? null, (state, expected) => writeSave(db, state, expected));
+    requestAnimationFrame(frame);
 }
-catch (e) {
-    storageError = String(e instanceof Error ? e.message : e);
-} home(); if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+async function init() {
+    home();
+    resize();
     try {
-        await navigator.serviceWorker.register('sw.js');
-        await navigator.serviceWorker.ready;
-        offlineReady = true;
-        if (mode === 'home' && el('offlineNote'))
-            el('offlineNote').textContent = '오프라인 캐시 준비 완료';
+        db = await openStore();
+        const snapshot = await readSave(db);
+        loaded = snapshot?.current;
+        saveQueue = new SaveQueue(loaded?.revision ?? null, (state, expected) => writeSave(db, state, expected));
     }
-    catch { /* not ready */ }
-} }
+    catch (e) {
+        storageError = String(e instanceof Error ? e.message : e);
+    }
+    home();
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        try {
+            await navigator.serviceWorker.register('sw.js');
+            await navigator.serviceWorker.ready;
+            offlineReady = true;
+            if (mode === 'home' && el('offlineNote'))
+                el('offlineNote').textContent = '오프라인 캐시 준비 완료';
+        }
+        catch { /* not ready */
+        }
+    }
+}
 void init();
 requestAnimationFrame(frame);

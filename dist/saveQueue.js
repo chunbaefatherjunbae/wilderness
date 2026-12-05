@@ -10,7 +10,9 @@ export class SaveQueue {
         this.revision = revision;
         this.commit = commit;
     }
-    get busy() { return this.queued > 0; }
+    get busy() {
+        return this.queued > 0;
+    }
     enqueue(state) {
         const snapshot = structuredClone(state);
         this.queued++;
@@ -30,6 +32,8 @@ export class SaveQueue {
             }
         });
         this.tail = next.catch(() => undefined);
-        return next.finally(() => { this.queued--; });
+        return next.finally(() => {
+            this.queued--;
+        });
     }
 }
