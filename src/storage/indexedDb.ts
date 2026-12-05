@@ -1,5 +1,5 @@
-import { validState, type State } from './core.js';
-export type Snapshot = { current: State; previous?: State };
+import type { State } from '../simulation/simulation.js';
+import { parseRecord, planWrite, validState, type Loaded } from './schema.js';
 export async function openStore() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const r = indexedDB.open('wilderness-p0', 1);
@@ -12,25 +12,11 @@ export async function openStore() {
     r.onblocked = () => reject(Error('다른 탭에서 저장소 사용 중'));
   });
 }
-export async function readSave(db: IDBDatabase): Promise<Snapshot | undefined> {
+/** Rejects only on IndexedDB failure; bad data comes back as status 'unreadable' so a new run can still start. */
+export async function readSave(db: IDBDatabase): Promise<Loaded> {
   return new Promise((resolve, reject) => {
     const t = db.transaction('saves', 'readonly'), r = t.objectStore('saves').get('active');
-    r.onsuccess = () => {
-      const raw = r.result;
-      if (raw === undefined) {
-        resolve(undefined);
-        return
-      }
-      if (validState(raw?.current)) {
-        resolve({ current: raw.current, previous: validState(raw.previous) ? raw.previous : undefined });
-        return
-      }
-      if (validState(raw?.previous)) {
-        resolve({ current: raw.previous });
-        return
-      }
-      reject(Error('정상 저장 데이터를 찾지 못함'));
-    };
+    r.onsuccess = () => resolve(parseRecord(r.result));
     r.onerror = () => reject(r.error);
   });
 }
@@ -40,18 +26,15 @@ export async function writeSave(db: IDBDatabase, state: State, expected: number 
     const t = db.transaction('saves', 'readwrite'), store = t.objectStore('saves'), r = store.get('active');
     let problem: Error | undefined;
     let revision = 0;
-    const copy = structuredClone(state);
     r.onsuccess = () => {
-      const raw = r.result;
-      const prior = validState(raw?.current) ? raw.current : validState(raw?.previous) ? raw.previous : undefined;
-      if (expected !== (prior?.revision ?? null)) {
+      const plan = planWrite(r.result, state, expected, `archive:${Date.now()}`);
+      if (plan.conflict) {
         problem = Error('저장 충돌: 다른 탭에서 변경됨. 새로고침 필요');
         t.abort();
         return
       }
-      revision = (prior?.revision ?? 0) + 1;
-      copy.revision = revision;
-      store.put({ current: copy, previous: prior }, 'active')
+      revision = plan.revision;
+      for (const [key, value] of plan.puts) store.put(value, key);
     };
     t.oncomplete = () => resolve(revision);
     t.onabort = () => reject(problem || t.error || Error('저장 중단'));

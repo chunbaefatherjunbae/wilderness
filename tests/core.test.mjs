@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { World, Simulation, newState, validState, STEP, TILE, SIZE } from '../dist/core.js';
+import { World, TILE, SIZE } from '../dist/world/world.js';
+import { Simulation, newState, STEP } from '../dist/simulation/simulation.js';
+import { validState } from '../dist/storage/schema.js';
 test('100 seeds: valid terrain start, passable connected candidate and bounded world', () => {
   for (let i = 0; i < 100; i++) {
     const w = new World('test-' + i), s = newState(w);
@@ -35,7 +37,7 @@ test('harvesting is unique and survives chunk reload & save restore', () => {
   assert.notEqual(sim.target()?.id, e.id);
   const state = JSON.parse(JSON.stringify(s));
   assert.ok(validState(state));
-  const sim2 = new Simulation(new World(s.seed), state);
+  const sim2 = new Simulation(new World(s.config.seed), state);
   assert.notEqual(sim2.target()?.id, e.id);
 });
 test('fixed tick time and movement, no advancement without tick', () => {
@@ -68,7 +70,9 @@ test('invalid snapshot rejection', () => {
   assert.ok(validState(s));
   assert.equal(validState({ ...s, seconds: NaN }), false);
   assert.equal(validState({ ...s, bag: { fruit: -1 } }), false);
-  assert.equal(validState({ ...s, version: 2 }), false);
+  assert.equal(validState({ ...s, config: { ...s.config, generatorVersion: 1.5 } }), false);
+  assert.equal(validState({ ...s, config: { ...s.config, dayMinutes: 10 } }), false, 'unvalidated time mode');
+  assert.equal(validState({ ...s, config: undefined }), false);
 });
 
 test('explicit action target survives nearest-target changes and rejects out-of-range targets', () => {

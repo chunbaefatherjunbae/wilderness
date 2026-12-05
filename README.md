@@ -1,6 +1,6 @@
 # PROJECT WILDERNESS / P0 기술 프로토타입 v0.0.2
 
-현재는 완성된 게임이 아니라 **P0 부분 구현(인수 미완료)** 이다. 기존 6개 명세는 v0.1 기준선이며, 초기 구현 상태는 `P0_STATUS.md`, 이번 변경 및 검증 결과는 `P0_VALIDATION_v0.0.2.md`를 참조한다. MNTRK와 독립이다.
+현재는 완성된 게임이 아니라 **P0 부분 구현(인수 미완료)** 이다. 기존 6개 명세는 v0.1 기준선이며, 초기 구현 상태는 `P0_STATUS.md`, v0.0.2 검증 결과는 `P0_VALIDATION_v0.0.2.md`, 이후 안정화 작업 기록은 `P0_WORKLOG.md`를 참조한다. MNTRK와 독립이다.
 
 ## 실행 (Mac / PC)
 ZIP을 풀고 `PROJECT_WILDERNESS` 폴더에서 터미널을 연다.

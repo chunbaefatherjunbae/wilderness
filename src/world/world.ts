@@ -1,4 +1,7 @@
-export const TILE = 32, CHUNK = 16, SIZE = 128, WORLD = SIZE * TILE, STEP = 1 / 30, VERSION = 1;
+import { hash, random } from '../core/rng.js';
+/** Bump when terrain/entity generation output changes for the same seed. Saved runs from another version cannot resume. */
+export const GENERATOR_VERSION = 1;
+export const TILE = 32, CHUNK = 16, SIZE = 128, WORLD = SIZE * TILE;
 export type Point = { x: number; y: number };
 export type Terrain = 'forest' | 'clearing' | 'water' | 'ford' | 'mud' | 'rock' | 'ridge';
 export type Kind = 'tree' | 'bush' | 'stone' | 'branch' | 'fruit' | 'camp' | 'water';
@@ -10,35 +13,7 @@ export type Entity = {
   radius: number;
   variant: number
 };
-export type State = {
-  version: number;
-  seed: string;
-  x: number;
-  y: number;
-  seconds: number;
-  distance: number;
-  collected: Record<string, boolean>;
-  bag: Record<string, number>;
-  revision: number;
-  facing: number
-};
-export function hash(seed: string, ...keys: (string | number)[]): number {
-  let h = 2166136261;
-  for (const c of JSON.stringify([seed, ...keys])) {
-    h ^= c.charCodeAt(0);
-    h = Math.imul(h, 16777619)
-  }
-  h ^= h >>> 16;
-  h = Math.imul(h, 0x7feb352d);
-  h ^= h >>> 15;
-  h = Math.imul(h, 0x846ca68b);
-  return (h ^ (h >>> 16)) >>> 0;
-}
-export function random(seed: string, ...keys: (string | number)[]) {
-  return hash(seed, ...keys) / 4294967296;
-}
-const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 function noise(seed: string, x: number, y: number, scale: number) {
   const a = Math.floor(x / scale), b = Math.floor(y / scale);
   let u = x / scale - a, v = y / scale - b;
@@ -162,64 +137,10 @@ export class World {
       if (Math.abs(a - cx) > 2 || Math.abs(b - cy) > 2) this.cache.delete(k)
     }
   }
-  blocked(x: number, y: number, removed: State['collected']) {
+  blocked(x: number, y: number, removed: Record<string, boolean>) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return true;
     const r = 6;
     for (const dx of [-r, r]) for (const dy of [-r, r]) if (!this.walkable(Math.floor((x + dx) / TILE), Math.floor((y + dy) / TILE))) return true;
     return this.nearby(x, y, 24).some(e => e.radius > 0 && !removed[e.id] && Math.hypot(x - e.x, y - e.y) < e.radius + r);
   }
-}
-export function newState(world: World): State {
-  return { version: VERSION, seed: world.seed, ...world.start, seconds: 8 * 3600, distance: 0, collected: {}, bag: {}, revision: 0, facing: 4 };
-}
-export const LABELS: Record<Kind, string> = { tree: '나무', bush: '수풀', stone: '돌', branch: '나뭇가지', fruit: '미확인 열매', camp: '버려진 야영지', water: '강물' };
-export class Simulation {
-  constructor(readonly world: World, readonly state: State) {
-  }
-  tick(dx: number, dy: number, dt = STEP) {
-    if (![dx, dy, dt].every(Number.isFinite) || dt <= 0 || dt > .1) return;
-    const len = Math.hypot(dx, dy);
-    if (len > 1) {
-      dx /= len;
-      dy /= len
-    }
-    const s = this.state;
-    const speed = 82 * (this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'mud' ? .62 : 1);
-    if (len > .05) {
-      const ox = s.x, oy = s.y;
-      const x = s.x + dx * speed * dt, y = s.y + dy * speed * dt;
-      if (!this.world.blocked(x, s.y, s.collected)) s.x = x;
-      if (!this.world.blocked(s.x, y, s.collected)) s.y = y;
-      s.distance += Math.hypot(s.x - ox, s.y - oy);
-      s.facing = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
-    }
-    s.seconds += dt * 72;
-  }
-  private targets() {
-    const s = this.state;
-    return this.world.nearby(s.x, s.y, 76).filter(e => !s.collected[e.id] && dist(s, e) < 52 && e.kind !== 'tree' && e.kind !== 'bush');
-  }
-  target(): Entity | undefined {
-    return this.targets().sort((a, b) => dist(this.state, a) - dist(this.state, b) || a.id.localeCompare(b.id))[0]
-  }
-  targetById(id: string): Entity | undefined {
-    return this.targets().find(e => e.id === id);
-  }
-  interact(id: string, action: 'collect' | 'inspect') {
-    const e = this.targetById(id);
-    if (!e) return '대상이 범위를 벗어났다.';
-    if (action === 'inspect') return ({ fruit: '종류를 알 수 없는 열매다.', branch: '지면에 떨어진 마른 가지다.', stone: '손에 들 수 있는 돌이다.', camp: '버려진 야영지다. 시설 기능은 아직 구현 전이다.', water: '흐르는 강물이다. 수질은 확인되지 않았다.' } as Partial<Record<Kind, string>>)[e.kind] || LABELS[e.kind];
-    if (!['stone', 'branch', 'fruit'].includes(e.kind)) return '이 대상은 조사만 가능하다.';
-    this.state.collected[e.id] = true;
-    this.state.bag[e.kind] = (this.state.bag[e.kind] || 0) + 1;
-    return `${LABELS[e.kind]} 획득`;
-  }
-}
-function record(v: unknown): v is Record<string, unknown> {
-  return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
-}
-export function validState(v: unknown): v is State {
-  if (!record(v)) return false;
-  const s = v as unknown as State;
-  return s.version === VERSION && typeof s.seed === 'string' && s.seed.length > 0 && s.seed.length <= 80 && [s.x, s.y, s.seconds, s.distance, s.revision, s.facing].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.seconds >= 28800 && s.distance >= 0 && Number.isInteger(s.revision) && s.revision >= 0 && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8 && record(s.collected) && Object.entries(s.collected).every(([id, x]) => x === true && (/^(starter:[0-2]|\d+:\d+:(branch|fruit|stone))$/).test(id)) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => ['branch', 'fruit', 'stone'].includes(k) && Number.isInteger(n) && n >= 0);
 }

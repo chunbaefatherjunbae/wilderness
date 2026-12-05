@@ -1,4 +1,5 @@
-import { TILE, SIZE, WORLD, random } from './core.js';
+import { TILE, SIZE, WORLD } from '../world/world.js';
+import { random } from '../core/rng.js';
 const tileColors = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'] };
 function bitmap(w, h, paint) {
     const a = document.createElement('canvas');

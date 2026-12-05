@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SaveQueue } from '../dist/saveQueue.js';
-import { World, newState } from '../dist/core.js';
+import { SaveQueue } from '../dist/storage/saveQueue.js';
+import { World } from '../dist/world/world.js';
+import { newState } from '../dist/simulation/simulation.js';
 const state = () => newState(new World('queue'));
 const deferred = () => {
   let resolve, reject;
@@ -58,12 +59,12 @@ test('failure latches the queue and prevents later writes', async () => {
 test('new world retains storage revision while snapshot keeps its own world', async () => {
   const q = new SaveQueue(12, async (s, expected) => {
     assert.equal(expected, 12);
-    assert.equal(s.seed, 'new-run');
+    assert.equal(s.config.seed, 'new-run');
     return 13
   });
   const s = newState(new World('new-run'));
   const saved = await q.enqueue(s);
   assert.equal(saved.revision, 13);
-  assert.equal(saved.seed, 'new-run');
+  assert.equal(saved.config.seed, 'new-run');
   assert.equal(s.revision, 0);
 });

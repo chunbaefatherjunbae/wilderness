@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc && node build.mjs",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc && node build.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "serve": "python3 -m http.server 8080 --directory dist"
   },

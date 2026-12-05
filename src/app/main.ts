@@ -1,10 +1,13 @@
-import { World, Simulation, newState, STEP, LABELS, TILE, type State } from './core.js';
-import { Renderer } from './render.js';
-import { openStore, readSave, writeSave } from './storage.js';
-import { SaveQueue } from './saveQueue.js';
+import { World, TILE } from '../world/world.js';
+import { Simulation, newState, STEP, LABELS, type State } from '../simulation/simulation.js';
+import { Renderer } from '../presentation/render.js';
+import { openStore, readSave, writeSave } from '../storage/indexedDb.js';
+import { SaveQueue } from '../storage/saveQueue.js';
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const overlay = el('overlay'), panel = el('panel'), controls = el('controls'), hud = el('hud'), joystick = el('joystick'), knob = el('knob'), action = el<HTMLButtonElement>('action'), saveStatus = el('saveStatus'), rotate = el('rotate');
 let sim: Simulation | undefined, db: IDBDatabase | undefined, loaded: State | undefined, saveQueue: SaveQueue | undefined, mode = 'home', blocked = false, storageError = '', position = { x: 0, y: 0 }, pointer: number | null = null, keys = new Set<string>(), last = performance.now(), acc = 0, lastSave = 0, lastHud = 0, actionPointer: number | null = null, longTimer = 0, actionTarget = '', toastTimer = 0, offlineReady = false;
+/** Shown on home until the next successful save archives the old record: unreadable reason or load notice. */
+let saveIssue = '', saveNotice = '';
 const renderer = new Renderer(el<HTMLCanvasElement>('world'));
 function resetInput() {
   keys.clear();
@@ -83,6 +86,8 @@ function home() {
   title('WILDERNESS', 'h1');
   paragraph('정글에서 깨어나다. 길을 찾고, 주변을 조사하고, 남은 물자를 확보해.');
   paragraph('기술 프로토타입 · 생존 및 구조의 완결 플레이는 P1 범위.', true);
+  if (saveIssue) paragraph(`${saveIssue} 새 탐사를 시작해도 기존 데이터는 지우지 않고 별도 보관돼.`);
+  else if (saveNotice) paragraph(saveNotice, true);
   const label = document.createElement('label');
   label.htmlFor = 'seed';
   label.textContent = '월드 시드 (선택)';
@@ -94,6 +99,7 @@ function home() {
   panel.append(input);
   const newBtn = button('새 탐사', () => {
     if (loaded && !confirm('현재 기술 테스트 회차를 새 월드로 교체할까?')) return;
+    if (!loaded && saveIssue && !confirm('읽을 수 없는 저장을 별도 보관하고 새 탐사를 시작할까?')) return;
     void startNew(input.value.trim() || crypto.getRandomValues(new Uint32Array(1))[0].toString(36))
   }, true);
   newBtn.disabled = !!storageError || !saveQueue;
@@ -116,6 +122,7 @@ async function save() {
     const committed = await saveQueue.enqueue(current.state);
     current.state.revision = committed.revision;
     loaded = committed;
+    saveIssue = saveNotice = '';
     saveStatus.textContent = saveQueue.busy ? '저장 중' : '저장됨';
     return true
   } catch (e) {
@@ -146,7 +153,7 @@ async function resume(s: State) {
   title('월드 복원 중');
   await new Promise(r => setTimeout(r, 30));
   try {
-    const world = new World(s.seed);
+    const world = new World(s.config.seed);
     if (world.blocked(s.x, s.y, s.collected)) throw Error('저장 위치가 유효하지 않음');
     sim = new Simulation(world, structuredClone(s));
     play();
@@ -196,11 +203,11 @@ function showPanel(name: string, reason = '') {
     buttons(button('닫기', play, true));
   } else if (name === 'journal') {
     title('탐사 현황');
-    line('시드', s.seed);
+    line('시드', s.config.seed);
     line('게임 경과', `${Math.floor((s.seconds - 28800) / 60)}분`);
     line('확보한 물자', `${Object.values(s.bag).reduce((a, b) => a + b, 0)}개`);
     line('이동 거리(테스트 단위)', `${Math.floor(s.distance)} u`);
-    line('시간 설정', '20분 / 하루');
+    line('시간 설정', `${s.config.dayMinutes}분 / 하루`);
     paragraph('실제 거리 환산과 생리·구조 규칙은 아직 적용하지 않았어.', true);
     buttons(button('닫기', play, true));
   } else if (name === 'actions') {
@@ -396,8 +403,12 @@ async function init() {
   resize();
   try {
     db = await openStore();
-    const snapshot = await readSave(db);
-    loaded = snapshot?.current;
+    const result = await readSave(db);
+    if (result.status === 'ok') {
+      loaded = result.current;
+      if (result.notice === 'migrated') saveNotice = '이전 형식 저장을 변환해 불러왔어. 원본은 첫 저장 때 별도 보관돼.';
+      if (result.notice === 'recovered') saveNotice = '최근 저장이 손상되어 직전 정상 저장을 불러왔어. 손상본은 첫 저장 때 별도 보관돼.';
+    } else if (result.status === 'unreadable') saveIssue = result.reason;
     saveQueue = new SaveQueue(loaded?.revision ?? null, (state, expected) => writeSave(db!, state, expected));
   } catch (e) {
     storageError = String(e instanceof Error ? e.message : e)

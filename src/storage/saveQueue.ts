@@ -1,4 +1,4 @@
-import type { State } from './core.js';
+import type { State } from '../simulation/simulation.js';
 
 export type Commit = (state: State, expected: number | null) => Promise<number>;
 
