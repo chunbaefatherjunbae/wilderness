@@ -1,7 +1,8 @@
-import { TILE, SIZE, WORLD, type Entity, type Terrain } from '../world/world.js';
+import { TILE, SIZE, type Entity, type Terrain } from '../world/world.js';
 import { random } from '../core/rng.js';
 import type { Simulation } from '../simulation/simulation.js';
 import { worldClock } from '../simulation/time.js';
+import { cameraOrigin, targetZoom, viewFor, type View } from './camera.js';
 const tileColors: Record<Terrain, string[]> = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'] };
 function bitmap(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
   const a = document.createElement('canvas');
@@ -126,7 +127,7 @@ export class Renderer {
   private c: CanvasRenderingContext2D;
   private w = 0;
   private h = 0;
-  private scale = 1;
+  private view: View = viewFor(1, 1, 1, 1);
   private tileSeed = '';
   private variants = new Map<number, number>();
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -137,17 +138,16 @@ export class Renderer {
     const r = this.canvas.getBoundingClientRect();
     this.w = Math.max(1, Math.round(r.width));
     this.h = Math.max(1, Math.round(r.height));
-    this.scale = Math.min(devicePixelRatio || 1, 1.5);
-    this.canvas.width = Math.round(this.w * this.scale);
-    this.canvas.height = Math.round(this.h * this.scale);
+    this.view = viewFor(this.w, this.h, devicePixelRatio, targetZoom(this.h));
+    this.canvas.width = this.view.backingWidth;
+    this.canvas.height = this.view.backingHeight;
   }
+  /** Draws one frame and returns the camera used, so DOM overlays can be placed with camera.toScreen. */
   draw(sim: Simulation, walking: boolean, frame: number, lockedTarget?: string) {
     const { world, state: s } = sim, c = this.c;
-    const w = this.w, h = this.h;
-    const zoom = h < 400 ? 1 : 1.2;
-    const vw = w / zoom, vh = h / zoom;
-    const ox = Math.round(Math.max(0, Math.min(WORLD - vw, s.x - vw / 2))), oy = Math.round(Math.max(0, Math.min(WORLD - vh, s.y - vh / 2)));
-    c.setTransform(this.scale * zoom, 0, 0, this.scale * zoom, -ox * this.scale * zoom, -oy * this.scale * zoom);
+    const view = this.view, ppu = view.ppu, vw = view.worldWidth, vh = view.worldHeight;
+    const origin = cameraOrigin(view, s.x, s.y), ox = origin.x, oy = origin.y;
+    c.setTransform(ppu, 0, 0, ppu, -ox * ppu, -oy * ppu);
     c.imageSmoothingEnabled = false;
     if (this.tileSeed !== world.seed) {
       this.variants.clear();
@@ -187,13 +187,17 @@ export class Renderer {
         c.globalAlpha = 1;
       } else c.drawImage(im, Math.round(e.x - 24), Math.round(e.y - 30));
     }
-    c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    // Vignette in CSS-px terms (same look as before), drawn in backing px.
+    const css = view.backingWidth / this.w;
+    c.setTransform(css, 0, 0, css, 0, 0);
     const hour = worldClock(s).hourOfDay;
     const night = hour < 6 || hour >= 19;
-    const gradient = c.createRadialGradient((s.x - ox) * zoom, (s.y - oy) * zoom, night ? 35 : 90, (s.x - ox) * zoom, (s.y - oy) * zoom, Math.max(w, h) * .67);
+    const px = (s.x - ox) * view.zoom, py = (s.y - oy) * view.zoom, w = this.w, h = this.h;
+    const gradient = c.createRadialGradient(px, py, night ? 35 : 90, px, py, Math.max(w, h) * .67);
     gradient.addColorStop(0, night ? 'rgba(7,15,25,.22)' : 'rgba(14,23,16,0)');
     gradient.addColorStop(1, night ? 'rgba(4,10,19,.79)' : 'rgba(14,23,16,.27)');
     c.fillStyle = gradient;
     c.fillRect(0, 0, w, h);
+    return { view, origin, target };
   }
 }

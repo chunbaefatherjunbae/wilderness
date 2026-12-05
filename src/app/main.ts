@@ -2,9 +2,11 @@ import { World, TILE } from '../world/world.js';
 import { Simulation, newState, STEP, LABELS, SUPPORTED_DAY_MINUTES, type State } from '../simulation/simulation.js';
 import { survivalTime, worldClock, type Duration } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
+import { toScreen } from '../presentation/camera.js';
 import { openStore, readSave, writeSave } from '../storage/indexedDb.js';
 import { SaveQueue } from '../storage/saveQueue.js';
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const targetLabel = el('target');
 const overlay = el('overlay'), panel = el('panel'), controls = el('controls'), hud = el('hud'), joystick = el('joystick'), knob = el('knob'), action = el<HTMLButtonElement>('action'), saveStatus = el('saveStatus'), rotate = el('rotate');
 let sim: Simulation | undefined, db: IDBDatabase | undefined, loaded: State | undefined, saveQueue: SaveQueue | undefined, mode = 'home', blocked = false, storageError = '', position = { x: 0, y: 0 }, pointer: number | null = null, keys = new Set<string>(), last = performance.now(), acc = 0, lastSave = 0, lastHud = 0, actionPointer: number | null = null, longTimer = 0, actionTarget = '', toastTimer = 0, offlineReady = false;
 /** Shown on home until the next successful save archives the old record: unreadable reason or load notice. */
@@ -394,7 +396,12 @@ function frame(now: number) {
         sim.tick(x, y);
         acc -= STEP
       }
-      renderer.draw(sim, Math.hypot(x, y) > .05, now, actionPointer !== null ? actionTarget : undefined);
+      const frameInfo = renderer.draw(sim, Math.hypot(x, y) > .05, now, actionPointer !== null ? actionTarget : undefined);
+      // Label follows the highlighted entity on screen (also when the camera is clamped at the world edge).
+      if (frameInfo.target) {
+        const p = toScreen(frameInfo.view, frameInfo.origin, frameInfo.target.x, frameInfo.target.y);
+        targetLabel.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y + 18)}px) translateX(-50%)`;
+      }
       if (now - lastHud > 120) {
         updateHud();
         sim.world.prune(sim.state.x, sim.state.y);
