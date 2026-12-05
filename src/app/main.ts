@@ -15,6 +15,8 @@ let prev = { x: 0, y: 0 };
 let sim: Simulation | undefined, db: IDBDatabase | undefined, loaded: State | undefined, saveQueue: SaveQueue | undefined, mode = 'home', blocked = false, storageError = '', position = { x: 0, y: 0 }, pointer: number | null = null, keys = new Set<string>(), last = performance.now(), acc = 0, lastSave = 0, lastHud = 0, actionPointer: number | null = null, longTimer = 0, actionTarget = '', toastTimer = 0, offlineReady = false;
 /** Shown on home until the next successful save archives the old record: unreadable reason or load notice. */
 let saveIssue = '', saveNotice = '';
+/** A newer service worker finished installing and waits (TDD T09: applied only from home, after saves). */
+let updateWorker: ServiceWorker | null = null, applyingUpdate = false;
 const renderer = new Renderer(el<HTMLCanvasElement>('world'));
 const pad = (n: number) => String(n).padStart(2, '0');
 const formatDuration = (d: Duration) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
@@ -138,6 +140,30 @@ function home() {
   paragraph(storageError || (!saveQueue ? '저장소 연결 중…' : offlineReady ? '오프라인 캐시 준비 완료' : '오프라인 캐시는 HTTP localhost 또는 HTTPS에서 준비.'), true);
   panel.lastElementChild!.id = 'offlineNote';
   paragraph('키보드: WASD / 방향키 · E 행동 · Esc 정지', true);
+  if (updateWorker) {
+    paragraph('새 버전이 준비됐어. 적용하면 화면을 다시 불러와. 저장된 회차는 그대로야.', true);
+    buttons(button('새 버전 적용', applyUpdate, true));
+  }
+}
+function applyUpdate() {
+  if (!updateWorker || mode !== 'home' || saveQueue?.busy) return;
+  applyingUpdate = true;
+  updateWorker.postMessage('apply');
+}
+/** Watch a registration for a waiting worker; only an update (a page already controlled) counts. */
+function watchUpdates(reg: ServiceWorkerRegistration) {
+  const found = () => {
+    if (reg.waiting && navigator.serviceWorker.controller) {
+      updateWorker = reg.waiting;
+      if (mode === 'home') home();
+    }
+  };
+  found();
+  reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', found));
+  // Reload only for an update we asked for, never for the first install's clients.claim().
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (applyingUpdate) location.reload();
+  });
 }
 /** In-game replacement for window.confirm (native dialogs break fullscreen/PWA flow and the game's tone). */
 function confirmPanel(question: string, yes: () => void) {
@@ -619,7 +645,8 @@ async function init() {
   home();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     try {
-      await navigator.serviceWorker.register('sw.js');
+      const reg = await navigator.serviceWorker.register('sw.js');
+      watchUpdates(reg);
       await navigator.serviceWorker.ready;
       offlineReady = true;
       if (mode === 'home' && el('offlineNote')) el('offlineNote').textContent = '오프라인 캐시 준비 완료'
