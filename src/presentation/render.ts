@@ -182,6 +182,8 @@ const VARIANTS = 6;
 const PILOT = 'art-pilot', WOODLAND = 'woodland';
 const TILE_COLUMNS = TERRAINS.length * VARIANTS;
 const edgeIndex = (terrain: typeof EDGE_TERRAINS[number], mask: number) => TILE_COLUMNS + EDGE_TERRAINS.indexOf(terrain) * 15 + mask - 1;
+// The 24×36 explorer is drawn at 2× (whole pixels stay crisp) so it reads larger than bushes and props (user review 2026-12-06).
+const PERSON_SCALE = 2;
 const PILOT_FLOOR = 'tile:forest:0', PILOT_TREE = 'entity:tree0', PILOT_PERSON = 'person:2:0';
 function ringBitmap() {
   return bitmap(36, 20, c => {
@@ -395,7 +397,7 @@ export class Renderer {
         const im = this.image(e);
         if (!im) continue;
         const hidesPlayer = im.texture.key === WOODLAND
-          ? p.x > im.x + 2 && p.x < im.x + im.width - 2 && p.y > im.y && p.y < e.y + 3
+          ? p.x + 8 > im.x && p.x - 8 < im.x + im.width && p.y > im.y && p.y < e.y + 3
           : Math.abs(e.x - p.x) < 30 && p.y > e.y - 47 && p.y < e.y + 3;
         if (hidesPlayer) this.faded.push(im.setAlpha(.35));
       }
@@ -404,7 +406,7 @@ export class Renderer {
       const woodlandPose = walking ? pose : `person:${s.facing}:idle`;
       const woodland = this.woodland?.has(woodlandPose);
       this.player.setTexture(woodland ? WOODLAND : pilot ? PILOT : pose, woodland ? woodlandPose : pilot ? pose : undefined)
-        .setOrigin(0).setPosition(Math.round(p.x - 12), Math.round(p.y - 31)).setDepth(p.y);
+        .setOrigin(0).setScale(PERSON_SCALE).setPosition(Math.round(p.x - 12 * PERSON_SCALE), Math.round(p.y - 31 * PERSON_SCALE)).setDepth(p.y);
       this.syncPlaced(sim);
       const site = s.rescue.phase === 'window' ? sim.site() : undefined;
       this.marker?.setVisible(!!site);

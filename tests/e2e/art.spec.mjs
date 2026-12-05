@@ -132,7 +132,7 @@ test('art frames keep their feet, depth, canopy fade and chunk lifecycle', async
   expect(snapshot).toEqual({
     frontFrame: {
       tree: ['entity:tree0', tree.x - 36, tree.y - 57, tree.y, 1],
-      player: ['art-pilot', 'person:2:0', tree.x - 12, tree.y + 21 - 31, tree.y + 21],
+      player: ['art-pilot', 'person:2:0', tree.x - 24, tree.y + 21 - 62, tree.y + 21],
     },
     canopy: { alpha: .35, playerDepth: tree.y - 21 }, alphaAfter: 1,
     walk0: 'person:2:0', walk1: 'person:2:1', west: 'person:4:0',
