@@ -1,0 +1,96 @@
+
+> project-wilderness-p0@0.0.2 test
+> npm run build && node --test tests/*.test.mjs
+
+
+> project-wilderness-p0@0.0.2 build
+> tsc && node build.mjs
+
+TAP version 13
+# Subtest: 100 seeds: valid terrain start, passable connected candidate and bounded world
+ok 1 - 100 seeds: valid terrain start, passable connected candidate and bounded world
+  ---
+  duration_ms: 6924.468375
+  type: 'test'
+  ...
+# Subtest: seed reproducibility and chunk generation order
+ok 2 - seed reproducibility and chunk generation order
+  ---
+  duration_ms: 120.430529
+  type: 'test'
+  ...
+# Subtest: harvesting is unique and survives chunk reload & save restore
+ok 3 - harvesting is unique and survives chunk reload & save restore
+  ---
+  duration_ms: 123.621537
+  type: 'test'
+  ...
+# Subtest: fixed tick time and movement, no advancement without tick
+ok 4 - fixed tick time and movement, no advancement without tick
+  ---
+  duration_ms: 64.054023
+  type: 'test'
+  ...
+# Subtest: collision against water and boundary
+ok 5 - collision against water and boundary
+  ---
+  duration_ms: 68.785808
+  type: 'test'
+  ...
+# Subtest: invalid snapshot rejection
+ok 6 - invalid snapshot rejection
+  ---
+  duration_ms: 58.035475
+  type: 'test'
+  ...
+# Subtest: explicit action target survives nearest-target changes and rejects out-of-range targets
+ok 7 - explicit action target survives nearest-target changes and rejects out-of-range targets
+  ---
+  duration_ms: 72.584348
+  type: 'test'
+  ...
+# Subtest: malformed collection and inventory containers are rejected
+ok 8 - malformed collection and inventory containers are rejected
+  ---
+  duration_ms: 67.208919
+  type: 'test'
+  ...
+# Subtest: invalid collision coordinates cannot be entered
+ok 9 - invalid collision coordinates cannot be entered
+  ---
+  duration_ms: 68.418472
+  type: 'test'
+  ...
+# Subtest: 5 seeds: collision-aware route exists to all advertised sites on a conservative 16-unit lattice
+ok 10 - 5 seeds: collision-aware route exists to all advertised sites on a conservative 16-unit lattice
+  ---
+  duration_ms: 4867.905473
+  type: 'test'
+  ...
+# Subtest: overlapping saves commit immutable snapshots in revision order
+ok 11 - overlapping saves commit immutable snapshots in revision order
+  ---
+  duration_ms: 109.260269
+  type: 'test'
+  ...
+# Subtest: failure latches the queue and prevents later writes
+ok 12 - failure latches the queue and prevents later writes
+  ---
+  duration_ms: 75.323433
+  type: 'test'
+  ...
+# Subtest: new world retains storage revision while snapshot keeps its own world
+ok 13 - new world retains storage revision while snapshot keeps its own world
+  ---
+  duration_ms: 88.057086
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12579.857439
