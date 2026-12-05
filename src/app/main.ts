@@ -550,6 +550,22 @@ function updateHud() {
   action.classList.toggle('busy', busy);
   action.style.setProperty('--p', String(sim.progress()));
 }
+/**
+ * On-screen rescue-site guide (decision 2026-12-05: shown by default; a later hardcore mode hides it). Over the site
+ * when it is on screen, otherwise an arrow at the screen edge pointing to it.
+ */
+const siteArrow = el('siteArrow');
+function siteGuide(view: Parameters<typeof toScreen>[0], origin: Parameters<typeof toScreen>[1]) {
+  const site = sim?.state.rescue.phase === 'window' ? sim.site() : undefined;
+  siteArrow.hidden = !site;
+  if (!site) return;
+  const p = toScreen(view, origin, site.x, site.y - 34), W = controls.clientWidth, H = controls.clientHeight, m = 56;
+  const dx = p.x - W / 2, dy = p.y - H / 2, inside = Math.abs(dx) < W / 2 - m && Math.abs(dy) < H / 2 - m;
+  const t = inside ? 1 : Math.min((W / 2 - m) / Math.max(Math.abs(dx), .001), (H / 2 - m) / Math.max(Math.abs(dy), .001));
+  const angle = inside ? 180 : Math.atan2(dy, dx) * 180 / Math.PI + 90;
+  siteArrow.style.transform = `translate(${Math.round(W / 2 + dx * t)}px, ${Math.round(H / 2 + dy * t)}px) translate(-50%, -50%)`;
+  (siteArrow.firstElementChild as HTMLElement).style.transform = `rotate(${Math.round(angle)}deg)`;
+}
 function joyMove(e: PointerEvent) {
   const r = joystick.getBoundingClientRect(), sx = e.clientX - r.left - r.width / 2, sy = e.clientY - r.top - r.height / 2;
   // Screen delta back into the turned game's axes (see resize).
@@ -731,6 +747,7 @@ function frame(now: number) {
         const above = frameInfo.target.y < at.y;
         targetLabel.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(above ? p.y - 30 : p.y + 18)}px) translate(-50%, ${above ? '-100%' : '0'})`;
       }
+      siteGuide(frameInfo.view, frameInfo.origin);
       if (now - lastHud > 120) {
         updateHud();
         sim.world.prune(sim.state.x, sim.state.y);

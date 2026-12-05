@@ -27,6 +27,9 @@ test('168 h: the game pauses on the rescue notice with a terrain clue', async ({
   await expect(page.locator('#panel')).toContainText(/방향\s*(동|서|남|북|북동|북서|남동|남서)쪽, 직선으로 걸어 약 \d+시간/);
   await page.getByRole('button', { name: '계속하기', exact: true }).click();
   await expect(page.locator('#hud')).toBeVisible();
+  // On-screen guide to the far-away site: an arrow pinned inside the screen edge.
+  await expect(page.locator('#siteArrow')).toBeVisible();
+  await expect(page.locator('#siteArrow')).toBeInViewport({ ratio: 1 });
   await page.locator('#journal').click();
   await expect(page.locator('#panel')).toContainText('구조 철수');
 });
