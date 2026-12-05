@@ -1,4 +1,4 @@
-const CACHE='wilderness-8bf54d13ba27';
+const CACHE='wilderness-83814dcd1eeb';
 const FILES=["./","./app/main.js","./apple-touch-icon.png","./content/content.js","./core/events.js","./core/rng.js","./icon.svg","./index.html","./manifest.webmanifest","./presentation/camera.js","./presentation/render.js","./simulation/body.js","./simulation/simulation.js","./simulation/time.js","./storage/indexedDb.js","./storage/saveQueue.js","./storage/schema.js","./style.css","./vendor/phaser.LICENSE.md","./vendor/phaser.js","./world/world.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data==='apply')self.skipWaiting()});
