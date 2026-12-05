@@ -73,6 +73,8 @@ test('portrait rotation pauses time; landscape resumes from the pause menu', asy
   expect(await page.locator('#time').innerText()).toBe(t);
   await page.setViewportSize(viewport);
   await expect(page.locator('#rotate')).toBeHidden();
+  // Backing store must follow the new box, or the world renders stretched (seen on iPhone home-screen app).
+  await expect.poll(() => page.locator('canvas').evaluate(c => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .02)).toBe(true);
   await page.getByRole('button', { name: '계속하기' }).click();
   await expect(page.locator('#overlay')).toBeHidden();
 });

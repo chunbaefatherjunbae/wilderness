@@ -389,6 +389,9 @@ function resize() {
   }
 }
 window.addEventListener('resize', resize);
+// iOS home-screen apps can fire resize before layout settles (or not at all on launch/rotation),
+// leaving a portrait-sized backing store stretched over a landscape canvas. Observe the real box.
+new ResizeObserver(resize).observe(renderer.canvas);
 window.addEventListener('blur', () => pauseFor('다른 화면으로 이동했어.'));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseFor('앱이 비활성화되었어.');
