@@ -67,21 +67,29 @@ case 'bush':
           const x = 7 + random(k, i, 'x') * 30, y = 13 + random(k, i, 'y') * 17;
           p(['#223d2b', '#385838', '#64804a'][i % 3], x, y, 7, 5)
         }
-        break; case 'stone':
-        p('#2d392e', 15, 25, 21, 7);
-        p('#687367', 15, 19, 21, 10);
-        p('#919989', 19, 16, 12, 7);
-        p('#b4b8a3', 20, 16, 7, 2);
-        break; case 'branch':
-        p('#292e20', 11, 28, 24, 3);
-        for (let i = 0; i < 19; i++)p(i % 3 ? '#ab8a57' : '#6e563a', 13 + i, 26 - Math.floor(i / 3), 4, 3);
-        p('#b99a68', 22, 19, 3, 6);
-        break; case 'fruit_red': case 'fruit_yellow':
-        for (let i = 0; i < 8; i++) {
-          const x = 12 + i * 3, y = 24 - (i % 3) * 3, red = e.kind === 'fruit_red';
-          p('#3b6039', x, y - 4, 5, 5);
-          p(red ? '#b5523f' : '#c9a63f', x, y, 3, 3);
-          p(red ? '#e48a70' : '#f0d77a', x, y, 1, 1)
+        // Scale (2026-12-06 review): the explorer is ~29 px tall (~17 px per metre), so hand-held things stay small —
+        // a stone about a third of a tile, a branch about half the explorer's height, berries 1-2 px.
+        break; case 'stone': {
+        const w = 10 + e.variant % 3, h = 6 + e.variant % 2, x = 24 - Math.floor(w / 2);
+        p('#2d392e', x, 30, w + 1, 2);
+        p('#687367', x, 30 - h, w, h);
+        p('#8f978a', x + 2, 30 - h, w - 4, 2);
+        p('#b4b8a3', x + 3, 30 - h, 2, 1);
+        } break; case 'branch':
+        for (let i = 0; i < 17; i++) {
+          p('#292e20', 16 + i, 31 - Math.floor(i / 4), 2, 1);
+          p(i % 4 ? '#ab8a57' : '#6e563a', 16 + i, 29 - Math.floor(i / 4), 2, 2);
+        }
+        p('#9c8052', 25, 24, 1, 3);
+        p('#9c8052', 26, 23, 2, 1);
+        break; case 'fruit_red': case 'fruit_yellow': {
+        const red = e.kind === 'fruit_red';
+        for (let i = 0; i < 16; i++) p(['#2f4d30', '#3b6039', '#4d7044'][i % 3], 14 + random(k, i, 'x') * 17, 18 + random(k, i, 'y') * 10, 4, 3);
+        for (let i = 0; i < 9; i++) {
+          const x = 15 + Math.floor(random(k, i, 'bx') * 16), y = 19 + Math.floor(random(k, i, 'by') * 9);
+          p(red ? '#b5523f' : '#d6b443', x, y, 2, 2);
+          p(red ? '#e48a70' : '#f3e08a', x, y, 1, 1);
+        }
         }
         break; case 'ruin':
         p('#2b3329', 6, 30, 36, 5);
@@ -317,7 +325,8 @@ export class Renderer {
     for (const e of world.chunk(cx, cy)) {
       const key = `entity:${e.kind}${e.variant}`;
       const pilot = this.pilotTree && key === PILOT_TREE;
-      const artKey = this.woodland?.has(key) ? key : e.kind === 'stone' && this.woodland?.has('entity:stone0') ? 'entity:stone0' : undefined;
+      // The atlas stone is a tile-sized boulder; a pick-up stone uses the small code sprite (scale review 2026-12-06).
+      const artKey = e.kind !== 'stone' && this.woodland?.has(key) ? key : undefined;
       const art = artKey ? this.woodland!.get(artKey) : undefined;
       if (!pilot && !art && !scene.textures.exists(key)) scene.textures.addCanvas(key, sprite(e));
       const tree = e.kind === 'tree';
