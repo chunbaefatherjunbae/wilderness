@@ -68,3 +68,25 @@
 - 발견된 결함(7단계 대상): iPhone SE 568×320에서 하단 "현황" 버튼 폭 40.8px(<44px). `test.fail`로 표시해 두었으며 수정되면 테스트가 실패로 바뀌어 표시 제거를 요구한다. 같은 화면에서 홈 패널 하단 안내 문구가 잘려 스크롤 필요(버튼은 보임).
 - 한계: 동시 터치는 CDP 제약으로 "두 손가락 동시 누름 후 함께 뗌"까지만 검증(한 손가락만 떼기 불가), WebKit은 미검증. safe area 인셋은 에뮬레이션에서 0.
 - 다음: 5단계 Phaser 스파이크.
+
+## S5. Phaser 스파이크 — 2026-12-05
+- `spikes/phaser/` (본 앱 미포함). 같은 장면을 Canvas2D / Phaser 3.90.0 / 4.2.1로 렌더. 데스크톱 Chromium: 셋 다 ≈60 fps. 4× CPU 제한: Canvas2D ≈45 fps, Phaser(WebGL) ≈60 fps. 번들(gzip): Phaser 4.2.1 ≈368 KB, Canvas ≈3 KB.
+- 실기기 수치 없음 → **채택 결정 보류**(사용자 승인 필요).
+
+## S6. 렌더러 중립 카메라 — 2026-12-05
+- `src/presentation/camera.ts`: `viewFor`(backing px = CSS px × dpr / round(dpr), world px당 정수 ppu), `cameraOrigin`(월드 경계 고정 + backing px 스냅), `toScreen`, `targetZoom`. 렌더러가 바뀌어도 재사용.
+- 대상 라벨을 화면 중앙 고정에서 대상 월드 좌표 아래로 이동(월드 가장자리에서 카메라가 멈춰도 일치).
+- 검증: `npm test` 25/25, `npm run test:e2e` 39 PASS(예상 실패 1 포함) / 1 SKIP. Chromium(DPR 2.625)·WebKit(DPR 3) 스크린샷 육안 확인.
+- 발견(미수정): 스타터 채집물이 생성 채집물과 같은 칸에 겹치는 시드가 있음(10개 중 3개, 예 `harvest`). 수정 시 월드 생성 결과가 바뀌므로 GENERATOR_VERSION 정책과 함께 결정.
+
+## S7. UI 정비 — 2026-12-05
+- 모든 버튼 `min-width:44px` → iPhone SE "현황" 40.8px 결함 해소, `test.fail` 표시 제거.
+- 네이티브 `confirm()` 2곳을 게임 내 확인 패널(취소/진행)로 교체. E2E가 취소·진행 둘 다 확인.
+- HUD 저장 배지: 평상시 숨김, `저장 실패`일 때만 경고색으로 표시(A04 와이어프레임에 없음, "같은 기능 중복 노출 금지"). 저장 상태는 일시정지 패널에 실시간 표시.
+- `apple-touch-icon.png`(180×180, 기존 icon.svg를 불투명 배경으로 렌더) 추가, SW 캐시 목록 포함 확인.
+- 검증: `npm test` 25/25, `npm run test:e2e` 39 PASS / 1 SKIP(WebKit CDP 터치).
+- 미처리: 667×375·568×320 홈 패널 하단 안내 문구 스크롤(버튼은 보임). 측정 스크립트 실행이 권한 검사에서 거부되어 수정 후 재측정 못 함. 설정 화면 확장·패널 탭은 표시할 실제 기능이 없어 보류.
+
+## S8–S9. 이동 모델·월드 규모 분석, 실기기 체크리스트 — 2026-12-05
+- `MOVEMENT_SCALE_ANALYSIS.md`: 현 수치(횡단 50 실제 초 = 60 게임 분), 하루 길이별 불공정, 화면 m 1:1 불가능 증명, A/B/C 비교, 결정 항목. 코드 변경 없음.
+- `DEVICE_TEST_CHECKLIST.md`: 휴대폰 접속 방법(보안 컨텍스트 조건), P0-02/03/10/11/12 실기기 항목. **실기기 NOT RUN.**
