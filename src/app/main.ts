@@ -27,7 +27,7 @@ const setPref = (k: string, on: boolean) => {
   try { localStorage.setItem(`wilderness.${k}`, on ? '1' : '0') } catch {/* private mode: lasts this session */}
 };
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
-const renderer = new Renderer(el<HTMLCanvasElement>('world'));
+const renderer = new Renderer(el<HTMLCanvasElement>('world'), new URLSearchParams(location.search).get('art'));
 const pad = (n: number) => String(n).padStart(2, '0');
 const formatDuration = (d: Duration) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
 const formatClock = (s: State, ms: number) => {

@@ -1,3 +1,4 @@
+import { EDGE_TERRAINS, forestEdge } from './woodland.js';
 import * as Phaser from 'phaser';
 import { TILE, CHUNK, CHUNKS, isRemoved } from '../world/world.js';
 import { random } from '../core/rng.js';
@@ -195,6 +196,10 @@ function person(facing, walk) {
 }
 const TERRAINS = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge', 'sea', 'sand'];
 const VARIANTS = 6;
+const PILOT = 'art-pilot', WOODLAND = 'woodland';
+const TILE_COLUMNS = TERRAINS.length * VARIANTS;
+const edgeIndex = (terrain, mask) => TILE_COLUMNS + EDGE_TERRAINS.indexOf(terrain) * 15 + mask - 1;
+const PILOT_FLOOR = 'tile:forest:0', PILOT_TREE = 'entity:tree0', PILOT_PERSON = 'person:2:0';
 function ringBitmap() {
     return bitmap(36, 20, c => {
         c.strokeStyle = '#dce7bc';
@@ -222,13 +227,17 @@ export class Renderer {
     player;
     ring;
     marker;
+    woodland;
+    forestTiles = false;
+    pilotTree = false;
+    pilotPerson = false;
     /** Player-placed piles/facilities currently shown (id -> image), synced each frame for loaded chunks only. */
     placed = new Map();
     shade = document.createElement('div');
     shadeKey = '';
     w = 1;
     h = 1;
-    constructor(canvas) {
+    constructor(canvas, artMode = null) {
         this.canvas = canvas;
         const self = this;
         this.shade.id = 'shade';
@@ -240,7 +249,16 @@ export class Renderer {
             // Input stays in the DOM (independent pointer IDs for joystick/action); Phaser must not capture touches.
             input: { keyboard: false, mouse: false, touch: false, gamepad: false },
             scale: { mode: Phaser.Scale.NONE },
-            scene: { key: 'world', create() { self.ready(this); } }
+            scene: {
+                key: 'world',
+                preload() {
+                    if (artMode === true || artMode === 'pilot')
+                        this.load.atlas(PILOT, 'art/pilot.png', 'art/pilot.json');
+                    else if (artMode !== false && artMode !== 'classic')
+                        this.load.atlas(WOODLAND, 'art/woodland.png', 'art/woodland.json');
+                },
+                create() { self.ready(this); }
+            }
         });
     }
     /** Called once per display frame, before Phaser renders it. */
@@ -249,10 +267,55 @@ export class Renderer {
     }
     ready(scene) {
         this.scene = scene;
-        const strip = bitmap(TILE * TERRAINS.length * VARIANTS, TILE, c => TERRAINS.forEach((t, ti) => {
-            for (let v = 0; v < VARIANTS; v++)
-                c.drawImage(tile(t, v), (ti * VARIANTS + v) * TILE, 0);
-        }));
+        const atlas = scene.textures.exists(PILOT) ? scene.textures.get(PILOT) : undefined;
+        const frame = (key, w, h) => {
+            if (!atlas?.has(key))
+                return;
+            const f = atlas.get(key);
+            if (!f.trimmed && !f.rotated && f.cutWidth === w && f.cutHeight === h)
+                return f;
+        };
+        this.woodland = scene.textures.exists(WOODLAND) ? scene.textures.get(WOODLAND) : undefined;
+        this.forestTiles = [0, 1, 2, 3].every(v => this.woodland?.has(`forest:${v}`));
+        const floor = frame(PILOT_FLOOR, TILE, TILE);
+        this.pilotTree = !!frame(PILOT_TREE, 72, 72);
+        this.pilotPerson = !!frame(PILOT_PERSON, 24, 36);
+        const strip = bitmap(TILE * TILE_COLUMNS, TILE * (this.forestTiles ? 3 : 1), c => {
+            TERRAINS.forEach((t, ti) => {
+                for (let v = 0; v < VARIANTS; v++) {
+                    const x = (ti * VARIANTS + v) * TILE;
+                    const source = t === 'forest' && this.forestTiles ? this.woodland.get(`forest:${v % 4}`)
+                        : t === 'forest' && v === 0 ? floor : undefined;
+                    const image = source?.source.image;
+                    if (source && image instanceof HTMLImageElement) {
+                        c.drawImage(image, source.cutX, source.cutY, TILE, TILE, x, 0, TILE, TILE);
+                    }
+                    else
+                        c.drawImage(tile(t, v), x, 0);
+                }
+            });
+            if (!this.forestTiles)
+                return;
+            const forest = c.getImageData(0, 0, TILE, TILE);
+            for (const terrain of EDGE_TERRAINS) {
+                const ground = c.getImageData(TERRAINS.indexOf(terrain) * VARIANTS * TILE, 0, TILE, TILE);
+                for (let mask = 1; mask < 16; mask++) {
+                    const edge = new ImageData(new Uint8ClampedArray(forest.data), TILE, TILE);
+                    for (let y = 0; y < TILE; y++)
+                        for (let x = 0; x < TILE; x++) {
+                            const distances = [y, TILE - 1 - x, TILE - 1 - y, x];
+                            const distance = Math.min(...distances.filter((_, side) => mask & (1 << side)));
+                            const reach = 3 + (x * 11 + y * 7) % 4;
+                            if (distance >= reach)
+                                continue;
+                            const i = (y * TILE + x) * 4;
+                            edge.data.set(ground.data.subarray(i, i + 4), i);
+                        }
+                    const index = edgeIndex(terrain, mask);
+                    c.putImageData(edge, (index % TILE_COLUMNS) * TILE, Math.floor(index / TILE_COLUMNS) * TILE);
+                }
+            }
+        });
         scene.textures.addCanvas('tiles', strip);
         scene.textures.addCanvas('ring', ringBitmap());
         for (let f = 0; f < 8; f++)
@@ -279,8 +342,12 @@ export class Renderer {
         const scene = this.scene, span = TILE * CHUNK, data = [];
         for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++) {
             const row = [];
-            for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++)
-                row.push(TERRAINS.indexOf(world.terrain(x, y)) * VARIANTS + Math.floor(random(world.seed, 'tile', x, y) * VARIANTS));
+            for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
+                const terrain = world.terrain(x, y);
+                const edge = this.forestTiles && terrain === 'forest' ? forestEdge(world, x, y) : undefined;
+                row.push(edge ? edgeIndex(edge.terrain, edge.mask) :
+                    TERRAINS.indexOf(terrain) * VARIANTS + Math.floor(random(world.seed, 'tile', x, y) * VARIANTS));
+            }
             data.push(row);
         }
         const map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
@@ -288,10 +355,16 @@ export class Renderer {
         const ims = new Map();
         for (const e of world.chunk(cx, cy)) {
             const key = `entity:${e.kind}${e.variant}`;
-            if (!scene.textures.exists(key))
+            const pilot = this.pilotTree && key === PILOT_TREE;
+            const artKey = this.woodland?.has(key) ? key : e.kind === 'stone' && this.woodland?.has('entity:stone0') ? 'entity:stone0' : undefined;
+            const art = artKey ? this.woodland.get(artKey) : undefined;
+            if (!pilot && !art && !scene.textures.exists(key))
                 scene.textures.addCanvas(key, sprite(e));
             const tree = e.kind === 'tree';
-            ims.set(e.id, scene.add.image(Math.round(e.x - (tree ? 36 : 24)), Math.round(e.y - (tree ? 57 : 30)), key).setOrigin(0).setDepth(e.y).setVisible(!isRemoved(removed, e)));
+            const ax = art ? art.pivotX * art.width : tree ? 36 : 24;
+            const ay = art ? art.pivotY * art.height : tree ? 57 : 30;
+            const image = scene.add.image(Math.round(e.x - ax), Math.round(e.y - ay), art ? WOODLAND : pilot ? PILOT : key, art ? artKey : pilot ? key : undefined);
+            ims.set(e.id, image.setOrigin(0).setDepth(e.y).setVisible(!isRemoved(removed, e)));
         }
         this.loaded.set(cy * CHUNKS + cx, { key: `${cx},${cy}`, map, ims });
     }
@@ -357,14 +430,24 @@ export class Renderer {
                     im.setAlpha(1);
             this.faded = [];
             // Canopy hiding the character is made see-through (ART_GUIDE A03 layer 4).
-            for (const e of world.nearby(p.x, p.y, 64)) {
-                if (e.kind !== 'tree' || !(Math.abs(e.x - p.x) < 30 && p.y > e.y - 47 && p.y < e.y + 3))
+            for (const e of world.nearby(p.x, p.y, this.woodland ? 80 : 64)) {
+                if (e.kind !== 'tree')
                     continue;
                 const im = this.image(e);
-                if (im)
+                if (!im)
+                    continue;
+                const hidesPlayer = im.texture.key === WOODLAND
+                    ? p.x > im.x + 2 && p.x < im.x + im.width - 2 && p.y > im.y && p.y < e.y + 3
+                    : Math.abs(e.x - p.x) < 30 && p.y > e.y - 47 && p.y < e.y + 3;
+                if (hidesPlayer)
                     this.faded.push(im.setAlpha(.35));
             }
-            this.player.setTexture(`person:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 0}`).setPosition(Math.round(p.x - 12), Math.round(p.y - 31)).setDepth(p.y);
+            const pose = `person:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 0}`;
+            const pilot = this.pilotPerson && !walking && pose === PILOT_PERSON;
+            const woodlandPose = walking ? pose : `person:${s.facing}:idle`;
+            const woodland = this.woodland?.has(woodlandPose);
+            this.player.setTexture(woodland ? WOODLAND : pilot ? PILOT : pose, woodland ? woodlandPose : pilot ? pose : undefined)
+                .setOrigin(0).setPosition(Math.round(p.x - 12), Math.round(p.y - 31)).setDepth(p.y);
             this.syncPlaced(sim);
             const site = s.rescue.phase === 'window' ? sim.site() : undefined;
             this.marker?.setVisible(!!site);

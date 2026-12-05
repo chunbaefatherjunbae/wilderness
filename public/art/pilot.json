@@ -1,0 +1,86 @@
+{
+  "frames": {
+    "entity:tree0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      }
+    },
+    "tile:forest:0": {
+      "frame": {
+        "x": 72,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      }
+    },
+    "person:2:0": {
+      "frame": {
+        "x": 104,
+        "y": 0,
+        "w": 24,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 36
+      }
+    }
+  },
+  "meta": {
+    "image": "pilot.png",
+    "size": {
+      "w": 128,
+      "h": 72
+    },
+    "scale": "1",
+    "anchors": {
+      "entity:tree0": {
+        "x": 36,
+        "y": 57
+      },
+      "tile:forest:0": {
+        "x": 0,
+        "y": 0
+      },
+      "person:2:0": {
+        "x": 12,
+        "y": 31
+      }
+    }
+  }
+}

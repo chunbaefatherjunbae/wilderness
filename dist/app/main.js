@@ -35,7 +35,7 @@ const setPref = (k, on) => {
     catch { /* private mode: lasts this session */ }
 };
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
-const renderer = new Renderer(el('world'));
+const renderer = new Renderer(el('world'), new URLSearchParams(location.search).get('art'));
 const pad = (n) => String(n).padStart(2, '0');
 const formatDuration = (d) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
 const formatClock = (s, ms) => {

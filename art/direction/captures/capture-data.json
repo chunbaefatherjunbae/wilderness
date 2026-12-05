@@ -1,0 +1,191 @@
+[
+  {
+    "filename": "iphone14-current.png",
+    "viewport": {
+      "width": 750,
+      "height": 340
+    },
+    "x": 25008,
+    "y": 25989,
+    "hour": 8,
+    "dpr": 3,
+    "zoom": 1,
+    "ppu": 1
+  },
+  {
+    "filename": "iphone14-previous-pilot.png",
+    "viewport": {
+      "width": 750,
+      "height": 340
+    },
+    "x": 25008,
+    "y": 25989,
+    "hour": 8,
+    "dpr": 3,
+    "zoom": 1,
+    "ppu": 1
+  },
+  {
+    "filename": "iphone14-a.png",
+    "viewport": {
+      "width": 750,
+      "height": 340
+    },
+    "x": 25008,
+    "y": 25989,
+    "hour": 8,
+    "dpr": 3,
+    "zoom": 1,
+    "ppu": 1,
+    "texture": "review:explorer-a",
+    "foot": [
+      25008,
+      25989
+    ],
+    "depth": 25989,
+    "treeAlpha": 1,
+    "treeTexture": "review:tree",
+    "treeFoot": [
+      25008,
+      25968
+    ]
+  },
+  {
+    "filename": "iphone14-b.png",
+    "viewport": {
+      "width": 750,
+      "height": 340
+    },
+    "x": 25008,
+    "y": 25989,
+    "hour": 8,
+    "dpr": 3,
+    "zoom": 1,
+    "ppu": 1,
+    "texture": "review:explorer-b",
+    "foot": [
+      25008,
+      25989
+    ],
+    "depth": 25989,
+    "treeAlpha": 1,
+    "treeTexture": "review:tree",
+    "treeFoot": [
+      25008,
+      25968
+    ]
+  },
+  {
+    "filename": "iphone14-c.png",
+    "viewport": {
+      "width": 750,
+      "height": 340
+    },
+    "x": 25008,
+    "y": 25989,
+    "hour": 8,
+    "dpr": 3,
+    "zoom": 1,
+    "ppu": 1,
+    "texture": "review:explorer-c",
+    "foot": [
+      25008,
+      25989
+    ],
+    "depth": 25989,
+    "treeAlpha": 1,
+    "treeTexture": "review:tree",
+    "treeFoot": [
+      25008,
+      25968
+    ]
+  },
+  {
+    "filename": "iphone14-b-night.png",
+    "viewport": {
+      "width": 750,
+      "height": 340
+    },
+    "x": 25008,
+    "y": 25989,
+    "hour": 21,
+    "dpr": 3,
+    "zoom": 1,
+    "ppu": 1,
+    "texture": "review:explorer-b",
+    "foot": [
+      25008,
+      25989
+    ],
+    "depth": 25989,
+    "treeAlpha": 1,
+    "treeTexture": "review:tree",
+    "treeFoot": [
+      25008,
+      25968
+    ]
+  },
+  {
+    "filename": "iphone14-b-canopy.png",
+    "viewport": {
+      "width": 750,
+      "height": 340
+    },
+    "x": 25008,
+    "y": 25947,
+    "hour": 8,
+    "dpr": 3,
+    "zoom": 1,
+    "ppu": 1,
+    "texture": "review:explorer-b",
+    "foot": [
+      25008,
+      25947
+    ],
+    "depth": 25947,
+    "treeAlpha": 0.35,
+    "treeTexture": "review:tree",
+    "treeFoot": [
+      25008,
+      25968
+    ]
+  },
+  {
+    "filename": "pixel7-current.png",
+    "viewport": {
+      "width": 863,
+      "height": 360
+    },
+    "x": 25008,
+    "y": 25989,
+    "hour": 8,
+    "dpr": 2.625,
+    "zoom": 1.1428571428571428,
+    "ppu": 1
+  },
+  {
+    "filename": "pixel7-b.png",
+    "viewport": {
+      "width": 863,
+      "height": 360
+    },
+    "x": 25008,
+    "y": 25989,
+    "hour": 8,
+    "dpr": 2.625,
+    "zoom": 1.1428571428571428,
+    "ppu": 1,
+    "texture": "review:explorer-b",
+    "foot": [
+      25008,
+      25989
+    ],
+    "depth": 25989,
+    "treeAlpha": 1,
+    "treeTexture": "review:tree",
+    "treeFoot": [
+      25008,
+      25968
+    ]
+  }
+]

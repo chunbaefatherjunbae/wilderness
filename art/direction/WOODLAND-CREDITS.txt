@@ -1,0 +1,10 @@
+Woodland environment sprites adapted from “32x32 (and 16x16) RPG Tiles--Forest and some Interior Tiles”
+by Stephen Challener (Redshrike) and the Open Surge team, commissioned by Gaurav Munjal.
+https://opengameart.org/content/32x32-rpg-tiles-forest-and-some-interior-tiles
+http://opensnc.sourceforge.net
+CC BY 3.0 Unported: https://creativecommons.org/licenses/by/3.0/
+
+Changes: cropped the dark forest sheet, removed the white background, adjusted
+color and contrast, resized sprites with nearest-neighbor sampling, and packed
+the adapted sprites into the woodland atlas. Terrain edges are composited in-game.
+The locally authored explorer frames are separate artwork.
