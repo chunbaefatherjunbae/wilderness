@@ -15,13 +15,33 @@ const center = async locator => {
 };
 const savedState = async page => (await idb(page, 'get', 'active')).current;
 
-test('tap collects once; bag lists it', async ({ page }) => {
+test('tap starts a timed pickup that completes once; bag lists it with totals', async ({ page }) => {
   await expect(page.locator('#target')).toBeVisible();
   await page.locator('#action').tap();
+  await expect(page.locator('#action')).toHaveText('중단');
+  await expect(page.locator('#count')).toHaveText('1');
+  await expect(page.locator('#action')).not.toHaveText('중단');
+  await page.waitForTimeout(500);
   await expect(page.locator('#count')).toHaveText('1');
   await page.locator('#bag').tap();
   await expect(page.getByRole('heading', { name: '가방' })).toBeVisible();
-  expect(await panelText(page)).toContain('1개');
+  const text = await panelText(page);
+  expect(text).toContain('1개');
+  expect(text).toMatch(/합계 \(임시 수치\)\s+[\d.]+ kg · [\d.]+ L/);
+});
+
+test('tapping again or moving cancels the pickup: nothing gained', async ({ page }) => {
+  await page.locator('#action').tap();
+  await expect(page.locator('#action')).toHaveText('중단');
+  await page.locator('#action').tap();
+  await expect(page.locator('#toast')).toHaveText('작업을 중단했다.');
+  await page.locator('#action').tap();
+  await expect(page.locator('#action')).toHaveText('중단');
+  await page.keyboard.down('d');
+  await expect(page.locator('#toast')).toHaveText('작업을 중단했다.');
+  await page.keyboard.up('d');
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#count')).toHaveText('0');
 });
 
 test('long press opens the action menu without also performing the default action', async ({ page }) => {
@@ -48,10 +68,12 @@ test('joystick held + short action tap: both independent touches take effect', a
   await page.waitForTimeout(150);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForTimeout(150);
+  // Both registered: the joystick moved the character and the tap started a pickup (it starts on release, when both
+  // fingers lifted together, so nothing cancels it and it completes).
+  await expect(page.locator('#count')).toHaveText('1');
   await pauseAndSave(page);
   const after = await savedState(page);
   expect(after.distance).toBeGreaterThan(before.distance);
-  expect(Object.values(after.bag).reduce((a, b) => a + b, 0)).toBe(1);
 });
 
 test('keyboard moves on desktop; Esc pauses', async ({ page }) => {

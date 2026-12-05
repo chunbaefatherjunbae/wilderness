@@ -1,9 +1,9 @@
 import * as Phaser from 'phaser';
-import { TILE, SIZE, CHUNK } from '../world/world.js';
+import { TILE, CHUNK, CHUNKS, isRemoved } from '../world/world.js';
 import { random } from '../core/rng.js';
 import { worldClock } from '../simulation/time.js';
 import { cameraOrigin, targetZoom, viewFor } from './camera.js';
-const tileColors = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'] };
+const tileColors = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'], sea: ['#2c4d63', '#33576c', '#27455a', '#3d6478'], sand: ['#a39a72', '#b0a67c', '#958c66', '#bdb38a'] };
 function bitmap(w, h, paint) {
     const a = document.createElement('canvas');
     a.width = w;
@@ -25,7 +25,7 @@ function tile(t, v) {
         px(c, p[0], 0, 0, 32, 32);
         for (let i = 0; i < 36; i++) {
             const x = Math.floor(random(k, i, 'x') * 32), y = Math.floor(random(k, i, 'y') * 32);
-            px(c, p[1 + i % 3], x, y, t === 'water' ? 4 + i % 5 : 1 + i % 4, 1 + i % 2);
+            px(c, p[1 + i % 3], x, y, t === 'water' || t === 'sea' ? 4 + i % 5 : 1 + i % 4, 1 + i % 2);
         }
         if (t === 'forest' || t === 'clearing') {
             for (let i = 0; i < 5; i++) {
@@ -91,6 +91,23 @@ function sprite(e) {
                         p('#e29c70', x, y, 1, 1);
                     }
                     break;
+                case 'ruin':
+                    p('#2b3329', 6, 30, 36, 5);
+                    p('#6f7366', 8, 18, 10, 13);
+                    p('#868a7b', 9, 18, 8, 3);
+                    p('#6f7366', 22, 23, 9, 8);
+                    p('#5d6157', 33, 13, 8, 18);
+                    p('#8d917f', 34, 13, 6, 3);
+                    p('#4c6a3f', 10, 27, 6, 2);
+                    p('#4c6a3f', 34, 25, 4, 2);
+                    break;
+                case 'viewpoint':
+                    p('#2d392e', 4, 30, 40, 6);
+                    p('#5f665a', 6, 14, 36, 18);
+                    p('#7d8475', 10, 10, 24, 9);
+                    p('#9aa08f', 14, 9, 12, 3);
+                    p('#4e5549', 30, 20, 10, 10);
+                    break;
                 case 'camp':
                     p('#2b362a', 5, 29, 38, 6);
                     p('#746548', 7, 12, 34, 19);
@@ -140,7 +157,7 @@ function person(facing, walk) {
     people.set(key, a);
     return a;
 }
-const TERRAINS = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge'];
+const TERRAINS = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge', 'sea', 'sand'];
 const VARIANTS = 6;
 function ringBitmap() {
     return bitmap(36, 20, c => {
@@ -162,12 +179,9 @@ export class Renderer {
     view = viewFor(1, 1, 1, 1);
     game;
     scene;
-    built;
-    map;
-    images = new Map();
-    /** Entity images per chunk; only chunks around the camera are on the display list (Phaser does not cull plain images). */
-    chunks = [];
-    shown = new Set();
+    world;
+    /** Only chunks around the camera exist in the scene: ground tilemap + entity images (TDD T07). */
+    loaded = new Map();
     faded = [];
     player;
     ring;
@@ -220,41 +234,68 @@ export class Renderer {
         this.game.scale.resize(this.view.backingWidth, this.view.backingHeight);
         this.scene.cameras.main.setSize(this.view.backingWidth, this.view.backingHeight).setZoom(this.view.ppu);
     }
-    /** Map + all entities of one world. shortcut: every entity image is created up front (~7k here); stream per chunk if worlds grow. */
-    build(world) {
-        const scene = this.scene;
-        this.map?.destroy();
-        for (const im of this.images.values())
-            im.destroy();
-        this.images.clear();
-        this.chunks = [];
-        this.shown.clear();
-        this.faded = [];
-        const data = [];
-        for (let y = 0; y < SIZE; y++) {
+    load(world, cx, cy, removed) {
+        const scene = this.scene, span = TILE * CHUNK, data = [];
+        for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++) {
             const row = [];
-            for (let x = 0; x < SIZE; x++)
+            for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++)
                 row.push(TERRAINS.indexOf(world.terrain(x, y)) * VARIANTS + Math.floor(random(world.seed, 'tile', x, y) * VARIANTS));
             data.push(row);
         }
-        this.map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
-        this.map.createLayer(0, this.map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0), 0, 0);
-        for (let cy = 0; cy < SIZE / CHUNK; cy++)
-            for (let cx = 0; cx < SIZE / CHUNK; cx++) {
-                const list = [];
-                for (const e of world.chunk(cx, cy)) {
-                    const key = `entity:${e.kind}${e.variant}`;
-                    if (!scene.textures.exists(key))
-                        scene.textures.addCanvas(key, sprite(e));
-                    const tree = e.kind === 'tree';
-                    const im = scene.add.image(Math.round(e.x - (tree ? 36 : 24)), Math.round(e.y - (tree ? 57 : 30)), key).setOrigin(0).setDepth(e.y);
-                    im.removeFromDisplayList(); // culled until its chunk is near the camera (keeps depth sorting small)
-                    this.images.set(e.id, im);
-                    list.push({ id: e.id, im });
-                }
-                this.chunks.push(list);
+        const map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
+        map.createLayer(0, map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0), cx * span, cy * span).setDepth(-1);
+        const ims = new Map();
+        for (const e of world.chunk(cx, cy)) {
+            const key = `entity:${e.kind}${e.variant}`;
+            if (!scene.textures.exists(key))
+                scene.textures.addCanvas(key, sprite(e));
+            const tree = e.kind === 'tree';
+            ims.set(e.id, scene.add.image(Math.round(e.x - (tree ? 36 : 24)), Math.round(e.y - (tree ? 57 : 30)), key).setOrigin(0).setDepth(e.y).setVisible(!isRemoved(removed, e)));
+        }
+        this.loaded.set(cy * CHUNKS + cx, { key: `${cx},${cy}`, map, ims });
+    }
+    unload(i) {
+        const c = this.loaded.get(i);
+        c.map.destroy();
+        for (const im of c.ims.values())
+            im.destroy();
+        this.loaded.delete(i);
+    }
+    /**
+     * Keeps chunks around the camera loaded: anything on screen loads now, the 1-chunk margin at most 1 per frame,
+     * chunks beyond 2 chunks unload (hysteresis). Returns true when this frame did heavy loading (a new world).
+     */
+    stream(world, origin, removed) {
+        let heavy = false;
+        if (this.world !== world) {
+            for (const i of [...this.loaded.keys()])
+                this.unload(i);
+            this.world = world;
+            this.faded = [];
+            heavy = true;
+        }
+        const span = TILE * CHUNK, pad = 72; // sprites reach up to 57 px above / 36 px beside their anchor
+        const range = (m) => ({
+            x0: Math.max(0, Math.floor((origin.x - pad - m) / span)), x1: Math.min(CHUNKS - 1, Math.floor((origin.x + this.view.worldWidth + pad + m) / span)),
+            y0: Math.max(0, Math.floor((origin.y - pad - m) / span)), y1: Math.min(CHUNKS - 1, Math.floor((origin.y + this.view.worldHeight + pad + m) / span))
+        });
+        const inside = (r, cx, cy) => cx >= r.x0 && cx <= r.x1 && cy >= r.y0 && cy <= r.y1;
+        const onScreen = range(0), want = range(span), keep = range(span * 2);
+        for (const i of [...this.loaded.keys()])
+            if (!inside(keep, i % CHUNKS, Math.floor(i / CHUNKS)))
+                this.unload(i);
+        let budget = 1, loadedNow = 0;
+        for (let cy = want.y0; cy <= want.y1; cy++)
+            for (let cx = want.x0; cx <= want.x1; cx++) {
+                if (this.loaded.has(cy * CHUNKS + cx) || (!inside(onScreen, cx, cy) && budget-- <= 0))
+                    continue;
+                this.load(world, cx, cy, removed);
+                loadedNow++;
             }
-        this.built = world;
+        return heavy || loadedNow > 3;
+    }
+    image(e) {
+        return this.loaded.get(Math.floor(e.y / (TILE * CHUNK)) * CHUNKS + Math.floor(e.x / (TILE * CHUNK)))?.ims.get(e.id);
     }
     /** Updates the scene for this frame and returns the camera used, so DOM overlays can be placed with camera.toScreen. */
     /** `at`: render position of the character, interpolated between simulation steps (visual only; defaults to the sim state). */
@@ -265,22 +306,20 @@ export class Renderer {
         this.shadeFor(s, p, origin);
         let rebuilt = false;
         if (this.scene && this.player && this.ring) {
-            if (this.built !== world) {
-                this.build(world);
-                rebuilt = true;
-            }
+            rebuilt = this.stream(world, origin, s.removed);
             this.scene.cameras.main.setScroll(origin.x, origin.y);
-            this.cull(origin, s.collected);
-            for (const id in s.collected)
-                this.images.get(id)?.setVisible(false);
+            for (const c of this.loaded.values())
+                for (const id in s.removed[c.key] ?? {})
+                    c.ims.get(id)?.setVisible(false);
             for (const im of this.faded)
-                im.setAlpha(1);
+                if (im.active)
+                    im.setAlpha(1);
             this.faded = [];
             // Canopy hiding the character is made see-through (ART_GUIDE A03 layer 4).
             for (const e of world.nearby(p.x, p.y, 64)) {
                 if (e.kind !== 'tree' || !(Math.abs(e.x - p.x) < 30 && p.y > e.y - 47 && p.y < e.y + 3))
                     continue;
-                const im = this.images.get(e.id);
+                const im = this.image(e);
                 if (im)
                     this.faded.push(im.setAlpha(.35));
             }
@@ -290,24 +329,6 @@ export class Renderer {
                 this.ring.setPosition(target.x, target.y + 4);
         }
         return { view, origin, target, rebuilt };
-    }
-    cull(origin, collected) {
-        const span = TILE * CHUNK, pad = 72; // sprites reach up to 57 px above / 36 px beside their anchor
-        const x0 = Math.max(0, Math.floor((origin.x - pad) / span)), x1 = Math.min(SIZE / CHUNK - 1, Math.floor((origin.x + this.view.worldWidth + pad) / span));
-        const y0 = Math.max(0, Math.floor((origin.y - pad) / span)), y1 = Math.min(SIZE / CHUNK - 1, Math.floor((origin.y + this.view.worldHeight + pad) / span));
-        const want = new Set();
-        for (let cy = y0; cy <= y1; cy++)
-            for (let cx = x0; cx <= x1; cx++)
-                want.add(cy * (SIZE / CHUNK) + cx);
-        for (const i of this.shown)
-            if (!want.has(i))
-                for (const { im } of this.chunks[i])
-                    im.removeFromDisplayList();
-        for (const i of want)
-            if (!this.shown.has(i))
-                for (const { id, im } of this.chunks[i])
-                    im.addToDisplayList().setVisible(!collected[id]);
-        this.shown = want;
     }
     /** Day/night vignette as a DOM layer (screen space), restyled only when it changes. */
     shadeFor(s, p, origin) {

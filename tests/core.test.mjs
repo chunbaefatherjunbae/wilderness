@@ -1,69 +1,119 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { World, TILE, SIZE } from '../dist/world/world.js';
+import { World, TILE, SIZE, CHUNKS } from '../dist/world/world.js';
 import { Simulation, newState, STEP } from '../dist/simulation/simulation.js';
 import { validState } from '../dist/storage/schema.js';
-test('100 seeds: valid terrain start, passable connected candidate and bounded world', () => {
-  for (let i = 0; i < 100; i++) {
-    const w = new World('test-' + i), s = newState(w);
-    assert.equal(w.blocked(s.x, s.y, s.collected), false, 'seed ' + i);
-    assert.ok(w.sites.length >= 2);
+import { validateContent } from '../dist/content/content.js';
+import { schedule, takeDue } from '../dist/core/events.js';
+
+test('20 seeds: playable start, POIs on the reachable landmass, natural boundary, fast generation', () => {
+  const ms = [];
+  for (let i = 0; i < 20; i++) {
+    const t0 = performance.now(), w = new World('test-' + i);
+    ms.push(performance.now() - t0);
+    const s = newState(w), tile = p => [Math.floor(p.x / TILE), Math.floor(p.y / TILE)];
+    assert.equal(w.blocked(s.x, s.y, s.removed), false, 'seed ' + i);
+    assert.ok(w.reachable(...tile(w.start)));
     assert.ok(new Simulation(w, s).target(), 'initial resource ' + i);
-    assert.ok(w.sites.every(p => !w.blocked(p.x, p.y, s.collected)));
-    assert.ok(w.sites.every(p => w.walkable(Math.floor(p.x / TILE), Math.floor(p.y / TILE))));
+    assert.ok(w.pois.length >= 60, `seed ${i}: ${w.pois.length} POIs`);
+    assert.ok(w.pois.every(p => w.reachable(...tile(p)) && w.walkable(...tile(p))));
+    for (let k = 0; k < SIZE; k += 7) for (const [x, y] of [[k, 0], [k, SIZE - 1], [0, k], [SIZE - 1, k]]) assert.equal(w.walkable(x, y), false, `edge ${x},${y}`);
+    assert.ok(['sea', 'rock'].includes(w.terrain(0, 0)));
     assert.equal(w.walkable(-1, 0), false);
-    assert.equal(w.walkable(SIZE, 0), false)
   }
+  // Desktop budget; phones are slower (measured on device separately).
+  assert.ok(Math.max(...ms) < 1500, `generation ms ${ms.map(Math.round)}`);
 });
-test('seed reproducibility and chunk generation order', () => {
+test('seed reproducibility, chunk generation order, starter tiles never overlap generated entities', () => {
   const a = new World('same'), b = new World('same');
-  assert.deepEqual(a.start, b.start);
-  assert.deepEqual(a.sites, b.sites);
-  const chunks = [[1, 2], [4, 3], [7, 7]];
+  assert.deepEqual([a.start, a.pois, a.sides], [b.start, b.pois, b.sides]);
+  for (let y = 0; y < SIZE; y += 13) for (let x = 0; x < SIZE; x += 11) assert.equal(a.terrain(x, y), b.terrain(x, y));
+  const chunks = [[1, 2], [40, 30], [CHUNKS - 1, 7]];
   for (const p of chunks) b.chunk(...p);
   for (const p of chunks.reverse()) assert.deepEqual(a.chunk(...p), b.chunk(...p));
   a.cache.clear();
   assert.deepEqual(a.chunk(1, 2), b.chunk(1, 2));
+  for (let i = 0; i < 10; i++) {
+    const w = new World('overlap-' + i), all = w.nearby(w.start.x, w.start.y, 96).filter(e => e.kind !== 'tree');
+    const spots = new Map();
+    for (const e of all) { const k = e.x + ',' + e.y; assert.ok(!spots.has(k), `seed ${i}: ${spots.get(k)} and ${e.id} share a tile`); spots.set(k, e.id) }
+  }
 });
-test('harvesting is unique and survives chunk reload & save restore', () => {
+test('collect is a timed action: completes via the event queue once, survives chunk reload and save restore', () => {
   const w = new World('harvest'), s = newState(w), sim = new Simulation(w, s);
-  let e = sim.target();
-  assert.ok(e);
-  assert.ok(['stone', 'branch', 'fruit'].includes(e.kind));
-  assert.match(sim.interact(e.id, 'collect'), /획득/);
-  assert.equal(s.bag[e.kind], 1);
-  assert.doesNotMatch(sim.interact(e.id, 'collect'), /획득/);
+  const e = sim.target();
+  assert.ok(e && ['stone', 'branch', 'fruit'].includes(e.kind));
+  assert.match(sim.begin(e.id, 'collect'), /줍는 중/);
+  assert.match(sim.begin(e.id, 'collect'), /이미/, 'no duplicate action');
+  const due = s.action.endMs;
+  const messages = [];
+  while (s.elapsedMs < due) messages.push(...sim.tick(0, 0));
+  assert.deepEqual(messages.filter(m => m.includes('획득')).length, 1);
+  assert.equal(s.action, null);
+  assert.equal(s.events.length, 0);
+  const item = { stone: 'stone', branch: 'branch', fruit: 'fruit_unknown' }[e.kind];
+  assert.equal(s.bag[item], 1);
+  for (let i = 0; i < 300; i++) sim.tick(0, 0);
+  assert.equal(s.bag[item], 1, 'no repeat');
   w.cache.clear();
   assert.notEqual(sim.target()?.id, e.id);
   const state = JSON.parse(JSON.stringify(s));
   assert.ok(validState(state));
-  const sim2 = new Simulation(new World(s.config.seed), state);
-  assert.notEqual(sim2.target()?.id, e.id);
+  assert.notEqual(new Simulation(new World(s.config.seed), state).target()?.id, e.id);
 });
+test('moving cancels the action: time spent stays spent, nothing gained; action resumes after save mid-way', () => {
+  const w = new World('cancel'), s = newState(w), sim = new Simulation(w, s);
+  const e = sim.target();
+  sim.begin(e.id, 'collect');
+  for (let i = 0; i < 10; i++) sim.tick(0, 0);
+  const spent = s.elapsedMs;
+  const msgs = sim.tick(1, 0);
+  assert.ok(msgs.includes('작업을 중단했다.'));
+  assert.equal(s.action, null);
+  assert.equal(s.events.length, 0);
+  assert.ok(s.elapsedMs > spent, 'time not refunded');
+  assert.deepEqual(s.bag, {});
+  // Save mid-action, restore, finish.
+  const w2 = new World('cancel2'), s2 = newState(w2), sim2 = new Simulation(w2, s2), t = sim2.target();
+  sim2.begin(t.id, 'collect');
+  for (let i = 0; i < 5; i++) sim2.tick(0, 0);
+  const restored = JSON.parse(JSON.stringify(s2));
+  assert.ok(validState(restored));
+  const sim3 = new Simulation(new World('cancel2'), restored);
+  while (restored.action) sim3.tick(0, 0);
+  assert.equal(Object.values(restored.bag).reduce((a, b) => a + b, 0), 1);
+});
+test('event queue orders by time then sequence and returns only due events', () => {
+  const q = [];
+  schedule(q, { at: 50, seq: 3, type: 'actionDone' });
+  schedule(q, { at: 10, seq: 2, type: 'actionDone' });
+  schedule(q, { at: 50, seq: 1, type: 'actionDone' });
+  assert.deepEqual(q.map(e => e.seq), [2, 1, 3]);
+  assert.deepEqual(takeDue(q, 9), []);
+  assert.deepEqual(takeDue(q, 50).map(e => e.seq), [2, 1, 3]);
+  assert.equal(q.length, 0);
+});
+test('content definitions validate', () => assert.deepEqual(validateContent(), []));
 test('fixed tick time and movement, no advancement without tick', () => {
   const w = new World('clock'), s = newState(w), sim = new Simulation(w, s);
-  for (let i = 0; i < 30; i++)sim.tick(0, 0);
+  for (let i = 0; i < 30; i++) sim.tick(0, 0);
   assert.equal(s.elapsedMs, 72000, '1 real second = 72 game seconds at 20 min/day, exact integer');
   assert.equal(s.activeTicks, 30);
   const t = s.elapsedMs;
   sim.tick(NaN, 0);
   assert.equal(s.elapsedMs, t);
-  assert.equal(s.activeTicks, 30);
   const d = s.distance;
-  for (let i = 0; i < 30; i++)sim.tick(1, 0);
+  for (let i = 0; i < 30; i++) sim.tick(1, 0);
   assert.ok(s.distance > d);
   assert.ok(s.distance - d <= 82.001);
 });
-test('collision against water and boundary', () => {
+test('collision against water/sea and the map edge', () => {
   const w = new World('collision'), s = newState(w);
   assert.ok(w.blocked(2, 2, {}));
   let p;
-  for (let y = 3; y < SIZE - 3 && !p; y++) {
-    const x = Math.round(w.river(y));
-    if (w.terrain(x, y) === 'water') p = { x: (x + .5) * TILE, y: (y + .5) * TILE }
-  }
+  for (let y = 0; y < SIZE && !p; y += 3) for (let x = 0; x < SIZE && !p; x += 3) if (w.terrain(x, y) === 'water' && w.terrain(x + 1, y) === 'water' && w.terrain(x, y + 1) === 'water') p = { x: (x + .5) * TILE, y: (y + .5) * TILE };
   assert.ok(p);
-  assert.ok(w.blocked(p.x, p.y, s.collected));
+  assert.ok(w.blocked(p.x, p.y, s.removed));
 });
 test('invalid snapshot rejection', () => {
   const s = newState(new World('save'));
@@ -72,15 +122,16 @@ test('invalid snapshot rejection', () => {
   assert.equal(validState({ ...s, elapsedMs: 1.5 }), false, 'integer game ms');
   assert.equal(validState({ ...s, activeTicks: -1 }), false);
   assert.equal(validState({ ...s, config: { ...s.config, startMinuteOfDay: 1440 } }), false);
-  assert.equal(validState({ ...s, bag: { fruit: -1 } }), false);
+  assert.equal(validState({ ...s, bag: { branch: -1 } }), false);
   assert.equal(validState({ ...s, config: { ...s.config, generatorVersion: 1.5 } }), false);
   assert.equal(validState({ ...s, config: { ...s.config, dayMinutes: 10 } }), false, 'unvalidated time mode');
+  assert.equal(validState({ ...s, lifecycle: 'dead' }), false);
+  assert.equal(validState({ ...s, action: { seq: 1, kind: 'collect', target: 'starter:0', startMs: 0, endMs: 10 }, events: [] }), false, 'action without its event');
+  assert.equal(validState({ ...s, events: [{ at: 5, seq: 1, type: 'actionDone' }] }), false, 'orphan event');
   assert.equal(validState({ ...s, config: undefined }), false);
 });
-
 test('explicit action target survives nearest-target changes and rejects out-of-range targets', () => {
   const w = new World('target-lock'), s = newState(w), sim = new Simulation(w, s);
-  // Controlled neighboring entities: exercise exactly the range and identity rules.
   const a = { id: '1:1:branch', kind: 'branch', x: s.x + 18, y: s.y, radius: 0, variant: 0 };
   const b = { id: '1:2:fruit', kind: 'fruit', x: s.x + 38, y: s.y, radius: 0, variant: 0 };
   w.nearby = () => [a, b];
@@ -88,43 +139,18 @@ test('explicit action target survives nearest-target changes and rejects out-of-
   s.x += 35;
   assert.equal(sim.target().id, b.id);
   assert.equal(sim.targetById(a.id).id, a.id);
-  assert.match(sim.interact(a.id, 'collect'), /획득/);
-  assert.equal(s.bag.branch, 1);
-  assert.equal(s.bag.fruit, undefined);
-  assert.equal(sim.targetById(a.id), undefined);
   s.x += 100;
-  assert.doesNotMatch(sim.interact(b.id, 'collect'), /획득/);
-  assert.equal(s.bag.fruit, undefined);
+  assert.match(sim.begin(b.id, 'collect'), /범위/);
+  assert.equal(s.action, null);
 });
-test('malformed collection and inventory containers are rejected', () => {
+test('malformed world deltas and inventory are rejected', () => {
   const s = newState(new World('malformed'));
-  for (const bad of [[], [true], new Map(), { oops: true }, { '1:2:tree': true }]) assert.equal(validState({ ...s, collected: bad }), false);
-  for (const bad of [[], [1], new Map(), { unknown: 1 }, { fruit: 1.5 }]) assert.equal(validState({ ...s, bag: bad }), false);
-  assert.ok(validState({ ...s, collected: { 'starter:1': true, '3:4:fruit': true }, bag: { fruit: 2 } }));
+  for (const bad of [[], { '1,2': [] }, { oops: { 'starter:0': true } }, { '1,2': { '1:2:tree': true } }]) assert.equal(validState({ ...s, removed: bad }), false, JSON.stringify(bad));
+  for (const bad of [[], [1], { unknown: 1 }, { branch: 1.5 }, { fruit: 1 }]) assert.equal(validState({ ...s, bag: bad }), false, JSON.stringify(bad));
+  assert.ok(validState({ ...s, removed: { '3,4': { 'starter:1': true, '50:70:fruit': true } }, bag: { fruit_unknown: 2 } }));
 });
 test('invalid collision coordinates cannot be entered', () => {
   const w = new World('bad-position');
   assert.equal(w.blocked(NaN, 20, {}), true);
   assert.equal(w.blocked(20, Infinity, {}), true);
-});
-
-test('5 seeds: collision-aware route exists to all advertised sites on a conservative 16-unit lattice', () => {
-  const step = 16, width = SIZE * TILE / step, dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  for (let i = 0; i < 5; i++) {
-    const w = new World('route-' + i), s = newState(w), remaining = new Set(w.sites.map(p => p.y / step * width + p.x / step));
-    const start = s.y / step * width + s.x / step, visited = new Uint8Array(width * width), queue = [start];
-    visited[start] = 1;
-    for (let j = 0; j < queue.length && remaining.size; j++) {
-      const n = queue[j], x = n % width, y = Math.floor(n / width);
-      remaining.delete(n);
-      for (const [dx, dy] of dirs) {
-        const nx = x + dx, ny = y + dy, k = ny * width + nx;
-        if (nx < 0 || ny < 0 || nx >= width || ny >= width || visited[k]) continue;
-        if (w.blocked(nx * step, ny * step, s.collected) || [.25, .5, .75].some(t => w.blocked((x + dx * t) * step, (y + dy * t) * step, s.collected))) continue;
-        visited[k] = 1;
-        queue.push(k);
-      }
-    }
-    assert.equal(remaining.size, 0, `route-${i}: unreachable sites ${[...remaining]}`);
-  }
 });

@@ -1,10 +1,15 @@
 import { hash, random } from '../core/rng.js';
 /** Bump when terrain/entity generation output changes for the same seed. Saved runs from another version cannot resume. */
-export const GENERATOR_VERSION = 1;
-export const TILE = 32, CHUNK = 16, SIZE = 128, WORLD = SIZE * TILE;
+export const GENERATOR_VERSION = 2;
+/** 1024 x 1024 tiles (P1 decision 2026-12-05): straight crossing ~8 game h at the 20-minute day. */
+export const TILE = 32, CHUNK = 16, SIZE = 1024, WORLD = SIZE * TILE, CHUNKS = SIZE / CHUNK;
 export type Point = { x: number; y: number };
-export type Terrain = 'forest' | 'clearing' | 'water' | 'ford' | 'mud' | 'rock' | 'ridge';
-export type Kind = 'tree' | 'bush' | 'stone' | 'branch' | 'fruit' | 'camp' | 'water';
+export type Terrain = 'forest' | 'clearing' | 'water' | 'ford' | 'mud' | 'rock' | 'ridge' | 'sea' | 'sand';
+const TERRAINS: Terrain[] = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge', 'sea', 'sand'];
+const T = Object.fromEntries(TERRAINS.map((t, i) => [t, i])) as Record<Terrain, number>;
+const BLOCKING = new Set<number>([T.rock, T.water, T.sea]);
+export type PoiKind = 'camp' | 'ruin' | 'viewpoint';
+export type Kind = 'tree' | 'bush' | 'stone' | 'branch' | 'fruit' | 'water' | PoiKind;
 export type Entity = {
   id: string;
   kind: Kind;
@@ -13,134 +18,292 @@ export type Entity = {
   radius: number;
   variant: number
 };
+export type Poi = Point & { id: string; kind: PoiKind };
+/** World changes kept per chunk (TDD T05 deltas): chunk key -> removed entity ids. */
+export type Removed = Record<string, Record<string, true>>;
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-function noise(seed: string, x: number, y: number, scale: number) {
-  const a = Math.floor(x / scale), b = Math.floor(y / scale);
-  let u = x / scale - a, v = y / scale - b;
-  u = u * u * (3 - 2 * u);
-  v = v * v * (3 - 2 * v);
-  const r = (i: number, j: number) => random(seed, 'macro', scale, i, j);
-  return (r(a, b) * (1 - u) + r(a + 1, b) * u) * (1 - v) + (r(a, b + 1) * (1 - u) + r(a + 1, b + 1) * u) * v;
+export const chunkKeyAt = (x: number, y: number) => `${Math.floor(x / (TILE * CHUNK))},${Math.floor(y / (TILE * CHUNK))}`;
+export const isRemoved = (removed: Removed, e: Entity) => removed[chunkKeyAt(e.x, e.y)]?.[e.id] === true;
+const center = (i: number) => ({ x: (i % SIZE + .5) * TILE, y: (Math.floor(i / SIZE) + .5) * TILE });
+
+/** Value noise with a precomputed lattice: hashing only on lattice points keeps full-map generation fast on phones. */
+function octave(seed: string, domain: string, scale: number) {
+  const n = Math.ceil(SIZE / scale) + 2, lat = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) lat[j * n + i] = random(seed, domain, scale, i, j);
+  return (x: number, y: number) => {
+    const fx = x / scale, fy = y / scale, a = Math.floor(fx), b = Math.floor(fy);
+    let u = fx - a, v = fy - b;
+    u = u * u * (3 - 2 * u);
+    v = v * v * (3 - 2 * v);
+    const k = b * n + a;
+    return (lat[k] * (1 - u) + lat[k + 1] * u) * (1 - v) + (lat[k + n] * (1 - u) + lat[k + n + 1] * u) * v;
+  };
 }
+const SEA = .3, RIDGE = .68, PEAK = .76, EDGE = 110;
+const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+
+/**
+ * Open world generator v2 (P1 M1): finite map bounded by sea and mountain ranges (no invisible walls),
+ * macro elevation/moisture, rivers traced downhill to the sea or a lake with guaranteed fords,
+ * one main connected landmass for the start and points of interest. Same seed + version => same world.
+ */
 export class World {
   readonly cache = new Map<string, Entity[]>();
-  readonly terrainCache = new Map<number, Terrain>();
-  readonly phase: number;
-  readonly bridgeRows: number[];
-  readonly camp: Point;
+  private readonly grid = new Uint8Array(SIZE * SIZE);
+  /** Tiles reachable on foot from the start (main landmass). */
+  private readonly reach = new Uint8Array(SIZE * SIZE);
   readonly start: Point;
-  readonly sites: Point[];
+  readonly pois: Poi[] = [];
+  /** Which edge (top, right, bottom, left) is sea or mountains. */
+  readonly sides: ('sea' | 'mountain')[];
+  private readonly starters: Point[];
   constructor(readonly seed: string) {
-    this.phase = random(seed, 'river') * 6.28;
-    this.bridgeRows = [24, 64, 104].map((y, i) => y + Math.floor(random(seed, 'ford', i) * 9) - 4);
-    let p: Point | undefined;
-    for (let i = 0; i < 500; i++) {
-      const x = 8 + Math.floor(random(seed, 'spawnx', i) * (SIZE - 16)), y = 8 + Math.floor(random(seed, 'spawny', i) * (SIZE - 16));
-      if (this.terrain(x, y) === 'clearing' && this.terrain(x + 1, y) !== 'water') {
-        p = { x: (x + .5) * TILE, y: (y + .5) * TILE };
-        break
+    const S = SIZE, grid = this.grid;
+    this.sides = [0, 1, 2, 3].map(i => random(seed, 'side', i) < .6 ? 'sea' : 'mountain');
+    if (!this.sides.includes('sea')) this.sides[0] = 'sea';
+    const e = new Float32Array(S * S);
+    const o = [256, 128, 64, 32].map(s => octave(seed, 'elev', s)), detail = octave(seed, 'rock', 16);
+    const range = octave(seed, 'range', 128), rangeMask = octave(seed, 'rangeMask', 256);
+    const m1 = octave(seed, 'moist', 128), m2 = octave(seed, 'moist', 32), c1 = octave(seed, 'clear', 64), c2 = octave(seed, 'clear', 16);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      let v = .5 * o[0](x, y) + .25 * o[1](x, y) + .15 * o[2](x, y) + .1 * o[3](x, y);
+      // Interior mountain ranges: ridged noise, only where the large-scale mask allows (not everywhere).
+      const ridge = 1 - Math.abs(2 * range(x, y) - 1), mask = Math.min(1, Math.max(0, (rangeMask(x, y) - .45) * 4));
+      v += .34 * ridge ** 4 * mask;
+      const ds = [y, S - 1 - x, S - 1 - y, x];
+      let hard = 0;
+      for (let k = 0; k < 4; k++) {
+        const sea = this.sides[k] === 'sea';
+        if (ds[k] < 4) hard ||= sea ? -1 : 2; // hard natural boundary: open sea or impassable range
+        else if (ds[k] < EDGE) v += (sea ? -.55 : .5) * (1 - ds[k] / EDGE) ** 2;
       }
+      e[y * S + x] = hard || v;
     }
-    if (!p) {
-      outer: for (let y = 8; y < SIZE - 8; y++)for (let x = 8; x < SIZE - 8; x++)if (this.terrain(x, y) === 'clearing') {
-        p = { x: (x + .5) * TILE, y: (y + .5) * TILE };
-        break outer
-      }
-    }
-    if (!p) throw Error('유효 시작 지점 없음');
-    this.start = p;
-    const candidates = this.reachableSites();
-    if (candidates.length < 2) throw Error('연결된 개활지 부족');
-    this.sites = candidates.slice(0, 4);
-    this.camp = candidates[candidates.length - 1];
-  }
-  river(y: number) {
-    return 64 + Math.sin(y * .071 + this.phase) * 15 + Math.sin(y * .16 + this.phase) * 4;
-  }
-  terrain(x: number, y: number): Terrain {
-    if (x < 1 || y < 1 || x >= SIZE - 1 || y >= SIZE - 1) return 'rock';
-    const key = y * SIZE + x;
-    const hit = this.terrainCache.get(key);
-    if (hit) return hit;
-    const t = this.computeTerrain(x, y);
-    this.terrainCache.set(key, t);
-    return t;
-  }
-  private computeTerrain(x: number, y: number): Terrain {
-    if (x < 1 || y < 1 || x >= SIZE - 1 || y >= SIZE - 1) return 'rock';
-    const d = Math.abs(x - this.river(y));
-    if (d < 2.7) return this.bridgeRows.some(r => Math.abs(y - r) <= 1) ? 'ford' : 'water';
-    if (d < 4.6) return 'mud';
-    const a = noise(this.seed, x, y, 18), b = noise(this.seed, x, y, 7);
-    if (a > .76 && b > .48) return 'ridge';
-    if (a > .67 || b > .83) return 'clearing';
-    if (a < .23 && b < .35) return 'mud';
-    return 'forest';
-  }
-  walkable(x: number, y: number) {
-    return !['rock', 'water'].includes(this.terrain(x, y));
-  }
-  reachableSites() {
-    const sx = Math.floor(this.start.x / TILE), sy = Math.floor(this.start.y / TILE);
-    const visited = new Uint8Array(SIZE * SIZE), queue = [sy * SIZE + sx], sites: Point[] = [];
-    visited[queue[0]] = 1;
+    // Ocean = low ground connected to the map edge; other low ground becomes fresh lakes.
+    const ocean = new Uint8Array(S * S), queue: number[] = [];
+    for (let i = 0; i < S; i++) for (const k of [i, (S - 1) * S + i, i * S, i * S + S - 1]) if (e[k] < SEA && !ocean[k]) { ocean[k] = 1; queue.push(k) }
     for (let q = 0; q < queue.length; q++) {
-      const n = queue[q], x = n % SIZE, y = Math.floor(n / SIZE);
-      if (this.terrain(x, y) === 'clearing' && Math.hypot(x - sx, y - sy) > 12 && random(this.seed, 'site', x, y) < .025) sites.push({ x: (x + .5) * TILE, y: (y + .5) * TILE });
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx, ny = y + dy, i = ny * SIZE + nx;
-        if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE && !visited[i] && this.walkable(nx, ny)) {
-          visited[i] = 1;
-          queue.push(i)
+      const k = queue[q], x = k % S, y = (k - x) / S;
+      for (const [dx, dy] of N8.slice(0, 4)) {
+        const nx = x + dx, ny = y + dy, n = ny * S + nx;
+        if (nx >= 0 && ny >= 0 && nx < S && ny < S && !ocean[n] && e[n] < SEA) { ocean[n] = 1; queue.push(n) }
+      }
+    }
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const k = y * S + x, v = e[k];
+      grid[k] = ocean[k] ? T.sea : v < SEA ? T.water : v >= 2 ? T.rock : v > PEAK ? (detail(x, y) > .42 ? T.rock : T.ridge) : v > RIDGE ? T.ridge
+        : v < .42 && .6 * m1(x, y) + .4 * m2(x, y) > .6 ? T.mud : .6 * c1(x, y) + .4 * c2(x, y) > .66 ? T.clearing : T.forest;
+    }
+    this.carveRivers(e, ocean);
+    // Beaches: low land within 2 tiles of the ocean.
+    for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) {
+      const k = y * S + x;
+      if (e[k] >= SEA + .06 || grid[k] === T.sea || BLOCKING.has(grid[k])) continue;
+      outer: for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (ocean[k + dy * S + dx]) { grid[k] = T.sand; break outer }
+    }
+    this.start = this.pickStart();
+    this.starters = this.starterSpots();
+    this.placePois();
+  }
+  /**
+   * Rivers on the chunk grid. Priority-flood from the ocean gives every land cell a downstream neighbour that
+   * reaches the sea, so rivers run from high ground to the coast and merge into networks; depressions on the way
+   * become lakes. Fords every ~56 tiles keep land connected across rivers.
+   */
+  private carveRivers(e: Float32Array, ocean: Uint8Array) {
+    const S = SIZE, M = CHUNKS, grid = this.grid, seed = this.seed;
+    const me = (c: number) => e[(Math.floor(c / M) * CHUNK + CHUNK / 2) * S + (c % M) * CHUNK + CHUNK / 2];
+    const isSea = (c: number) => ocean[(Math.floor(c / M) * CHUNK + CHUNK / 2) * S + (c % M) * CHUNK + CHUNK / 2] === 1;
+    const filled = new Float32Array(M * M), down = new Int32Array(M * M).fill(-1), done = new Uint8Array(M * M);
+    // Binary min-heap on filled height; ties broken by cell index for determinism.
+    const heap: number[] = [];
+    const less = (a: number, b: number) => filled[a] < filled[b] || (filled[a] === filled[b] && a < b);
+    const push = (c: number) => {
+      heap.push(c);
+      for (let i = heap.length - 1; i > 0;) { const p = (i - 1) >> 1; if (!less(heap[i], heap[p])) break; [heap[i], heap[p]] = [heap[p], heap[i]]; i = p }
+    };
+    const pop = () => {
+      const top = heap[0], last = heap.pop()!;
+      if (heap.length) {
+        heap[0] = last;
+        for (let i = 0; ;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && less(heap[l], heap[m])) m = l; if (r < heap.length && less(heap[r], heap[m])) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m }
+      }
+      return top;
+    };
+    for (let c = 0; c < M * M; c++) if (isSea(c)) { filled[c] = me(c); done[c] = 1; push(c) }
+    while (heap.length) {
+      const c = pop(), cx = c % M, cy = Math.floor(c / M);
+      for (const [dx, dy] of N8) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= M || ny >= M) continue;
+        const n = ny * M + nx;
+        if (done[n]) continue;
+        done[n] = 1;
+        filled[n] = Math.max(me(n), filled[c]);
+        down[n] = c;
+        push(n);
+      }
+    }
+    const cells = Array.from({ length: M * M }, (_, c) => c).sort((a, b) => hash(seed, 'src', a) - hash(seed, 'src', b));
+    const sources: number[] = [], riverCell = new Uint8Array(M * M), lakes: number[] = [];
+    const stamp = (px: number, py: number, r: number, paint: (k: number, d: number) => void) => {
+      for (let y = Math.floor(py - r); y <= Math.ceil(py + r); y++) for (let x = Math.floor(px - r); x <= Math.ceil(px + r); x++) {
+        if (x < 1 || y < 1 || x >= S - 1 || y >= S - 1) continue;
+        const d = Math.hypot(x - px, y - py);
+        if (d <= r) paint(y * S + x, d);
+      }
+    };
+    for (const c of cells) {
+      if (sources.length >= 10) break;
+      const v = me(c);
+      if (v < .6 || isSea(c) || riverCell[c] || sources.some(s => Math.hypot(s % M - c % M, Math.floor(s / M) - Math.floor(c / M)) < 10)) continue;
+      const path = [c];
+      for (let cur = c; down[cur] >= 0 && !isSea(cur) && path.length < 400;) {
+        cur = down[cur];
+        path.push(cur);
+        if (riverCell[cur]) break; // joins an existing river
+      }
+      if (path.length < 8) continue;
+      sources.push(c);
+      for (const p of path) {
+        if (!riverCell[p] && filled[p] - me(p) > .03) lakes.push(p);
+        riverCell[p] = 1;
+      }
+      const pts = path.map((p, i) => ({
+        x: (p % M) * CHUNK + CHUNK / 2 + (i && i < path.length - 1 ? (random(seed, 'rjx', p) - .5) * 10 : 0),
+        y: Math.floor(p / M) * CHUNK + CHUNK / 2 + (i && i < path.length - 1 ? (random(seed, 'rjy', p) - .5) * 10 : 0)
+      }));
+      const total = pts.length - 1;
+      let walked = 0, nextFord = 20 + random(seed, 'ford0', c) * 30;
+      for (let i = 0; i < total; i++) {
+        const a = pts[i], b = pts[i + 1], len = Math.hypot(b.x - a.x, b.y - a.y);
+        for (let t = 0; t < len; t += 1) {
+          const px = a.x + (b.x - a.x) * t / len, py = a.y + (b.y - a.y) * t / len, w = 1.2 + 2.6 * Math.min(1, (i + t / len) / 40);
+          stamp(px, py, w + 2, (k, d) => {
+            if (ocean[k]) return;
+            if (d <= w) { if (grid[k] !== T.ford) grid[k] = T.water } else if (grid[k] !== T.water && grid[k] !== T.ford) grid[k] = T.mud;
+          });
+          if (++walked >= nextFord) {
+            nextFord += 48 + random(seed, 'ford', c, walked) * 16;
+            stamp(px, py, w + 1.5, k => { if (grid[k] === T.water && !ocean[k]) grid[k] = T.ford });
+          }
         }
       }
     }
-    return sites.sort((a, b) => hash(this.seed, 'siteOrder', a.x, a.y) - hash(this.seed, 'siteOrder', b.x, b.y));
+    // Depressions along rivers become lakes (a river flows through them).
+    for (const c of lakes.filter((_, i) => i % 3 === 0).slice(0, 8)) {
+      const px = (c % M) * CHUNK + CHUNK / 2, py = Math.floor(c / M) * CHUNK + CHUNK / 2, r = 6 + random(seed, 'lake', c) * 8, wob = octave(seed, 'lake' + c, 8);
+      stamp(px, py, r + 2.5, (k, d) => {
+        if (ocean[k] || grid[k] === T.ford) return;
+        const edge = r * (.8 + .4 * wob(k % S, Math.floor(k / S)));
+        if (d <= edge) grid[k] = T.water; else if (d <= edge + 2 && grid[k] !== T.water) grid[k] = T.mud;
+      });
+    }
+  }
+  /** Random start on the main landmass (GDD G02 EXP: wake at an arbitrary point), far from the map edge. */
+  private pickStart(): Point {
+    let walkable = 0;
+    for (let k = 0; k < this.grid.length; k++) if (!BLOCKING.has(this.grid[k])) walkable++;
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const x = 140 + Math.floor(random(this.seed, 'startx', attempt) * (SIZE - 280)), y = 140 + Math.floor(random(this.seed, 'starty', attempt) * (SIZE - 280));
+      const t = this.grid[y * SIZE + x];
+      if (t !== T.forest && t !== T.clearing) continue;
+      if (this.flood(y * SIZE + x) >= walkable * .4) return center(y * SIZE + x);
+    }
+    // Explicit failure instead of entering an unplayable world (TDD T05).
+    throw Error('월드 생성 실패: 시작 가능한 큰 육지를 찾지 못함');
+  }
+  private flood(from: number) {
+    const S = SIZE, reach = this.reach, queue = [from];
+    reach.fill(0);
+    reach[from] = 1;
+    for (let q = 0; q < queue.length; q++) {
+      const k = queue[q], x = k % S;
+      for (const n of [k + 1, k - 1, k + S, k - S]) {
+        if (n < 0 || n >= S * S || reach[n] || (n === k + 1 && x === S - 1) || (n === k - 1 && x === 0) || BLOCKING.has(this.grid[n])) continue;
+        reach[n] = 1;
+        queue.push(n);
+      }
+    }
+    return queue.length;
+  }
+  /** Three nearby walkable spots for starting resources (technical-test placement, not balancing). */
+  private starterSpots(): Point[] {
+    const sx = Math.floor(this.start.x / TILE), sy = Math.floor(this.start.y / TILE);
+    return [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]
+      .filter(([dx, dy]) => this.walkable(sx + dx, sy + dy)).slice(0, 3)
+      .map(([dx, dy]) => ({ x: this.start.x + dx * TILE, y: this.start.y + dy * TILE }));
+  }
+  /** About one point of interest per 96x96-tile region, on the main landmass. P1 M1: inspectable landmarks only. */
+  private placePois() {
+    const R = 96, n = Math.ceil(SIZE / R), seed = this.seed;
+    for (let ry = 0; ry < n; ry++) for (let rx = 0; rx < n; rx++) {
+      if (random(seed, 'poiRegion', rx, ry) >= .82) continue;
+      for (let i = 0; i < 40; i++) {
+        const x = rx * R + Math.floor(random(seed, 'poix', rx, ry, i) * R), y = ry * R + Math.floor(random(seed, 'poiy', rx, ry, i) * R);
+        if (x < 2 || y < 2 || x >= SIZE - 2 || y >= SIZE - 2) continue;
+        const k = y * SIZE + x, t = this.grid[k], p = center(k);
+        if (!this.reach[k] || ![T.forest, T.clearing, T.ridge].includes(t) || dist(p, this.start) < 24 * TILE) continue;
+        if (N8.some(([dx, dy]) => [T.water, T.ford].includes(this.grid[k + dy * SIZE + dx]))) continue;
+        const kind: PoiKind = t === T.ridge ? 'viewpoint' : random(seed, 'poiKind', rx, ry) < .4 ? 'camp' : 'ruin';
+        this.pois.push({ id: `poi:${rx}:${ry}`, kind, ...p });
+        break;
+      }
+    }
+  }
+  terrain(x: number, y: number): Terrain {
+    if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return 'rock';
+    return TERRAINS[this.grid[y * SIZE + x]];
+  }
+  walkable(x: number, y: number) {
+    return x >= 0 && y >= 0 && x < SIZE && y < SIZE && !BLOCKING.has(this.grid[y * SIZE + x]);
+  }
+  /** Reachable on foot from the start (main landmass). */
+  reachable(x: number, y: number) {
+    return x >= 0 && y >= 0 && x < SIZE && y < SIZE && this.reach[y * SIZE + x] === 1;
   }
   chunk(cx: number, cy: number): Entity[] {
-    if (cx < 0 || cy < 0 || cx >= SIZE / CHUNK || cy >= SIZE / CHUNK) return [];
+    if (cx < 0 || cy < 0 || cx >= CHUNKS || cy >= CHUNKS) return [];
     const key = `${cx},${cy}`;
     const hit = this.cache.get(key);
     if (hit) return hit;
-    const list: Entity[] = [];
-    for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++)for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
+    const list: Entity[] = [], inChunk = (p: Point) => Math.floor(p.x / (TILE * CHUNK)) === cx && Math.floor(p.y / (TILE * CHUNK)) === cy;
+    const pois = this.pois.filter(p => Math.abs(p.x - (cx + .5) * TILE * CHUNK) < TILE * CHUNK && Math.abs(p.y - (cy + .5) * TILE * CHUNK) < TILE * CHUNK);
+    for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++) for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
       const type = this.terrain(x, y), r = random(this.seed, 'entity', x, y);
       const p = { x: (x + .5) * TILE, y: (y + .5) * TILE };
       let kind: Kind | undefined;
-      if (type === 'forest') kind = r < .27 ? 'tree' : r < .34 ? 'bush' : r < .39 ? 'branch' : r < .42 ? 'fruit' : r < .445 ? 'stone' : undefined; else if (type === 'clearing' || type === 'ridge' || type === 'mud') kind = r < .035 ? 'stone' : r < .07 ? 'branch' : r < .095 ? 'fruit' : undefined;
-      if (dist(p, this.start) < 95 && (kind === 'tree' || kind === 'stone')) kind = undefined;
-      if ((dist(p, this.camp) < 55 || this.sites.some(site => dist(p, site) < 32)) && (kind === 'tree' || kind === 'stone')) kind = undefined;
-      if (dist(p, this.start) < 1) kind = undefined;
+      if (type === 'forest') kind = r < .27 ? 'tree' : r < .34 ? 'bush' : r < .39 ? 'branch' : r < .42 ? 'fruit' : r < .445 ? 'stone' : undefined;
+      else if (type === 'clearing' || type === 'ridge' || type === 'mud') kind = r < .035 ? 'stone' : r < .07 ? 'branch' : r < .095 ? 'fruit' : undefined;
+      else if (type === 'sand') kind = r < .02 ? 'stone' : r < .05 ? 'branch' : undefined;
+      if ((kind === 'tree' || kind === 'stone') && (dist(p, this.start) < 95 || pois.some(o => dist(p, o) < 55))) kind = undefined;
+      // Starter resources and POIs own their tile: no generated entity underneath (fixes v1 overlap).
+      if (dist(p, this.start) < 1 || this.starters.some(s => dist(p, s) < 1) || pois.some(o => dist(p, o) < 1)) kind = undefined;
       if (kind) list.push({ id: `${x}:${y}:${kind}`, kind, ...p, radius: kind === 'tree' ? 9 : kind === 'stone' ? 8 : 0, variant: hash(this.seed, 'visual', x, y) % 4 });
-      if (type === 'mud' && Math.abs(x - this.river(y)) < 3.8 && r < .13) list.push({ id: `${x}:${y}:water`, kind: 'water', ...p, radius: 0, variant: 0 });
+      else if (this.walkable(x, y) && r > .9 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => ['water', 'ford'].includes(this.terrain(x + dx, y + dy))))
+        list.push({ id: `${x}:${y}:water`, kind: 'water', ...p, radius: 0, variant: 0 });
     }
-    // Deterministic nearby resources for the technical test, not final balancing.
-    const offsets = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].filter(([dx, dy]) => this.walkable(Math.floor(this.start.x / TILE) + dx, Math.floor(this.start.y / TILE) + dy));
-    for (const [i, k] of ['branch', 'fruit', 'stone'].entries()) {
-      const [dx, dy] = offsets[i] ?? [0, 0];
-      const p = { x: this.start.x + dx * TILE, y: this.start.y + dy * TILE };
-      if (Math.floor(p.x / (TILE * CHUNK)) === cx && Math.floor(p.y / (TILE * CHUNK)) === cy) list.push({ id: `starter:${i}`, kind: k as Kind, ...p, radius: 0, variant: i });
-    }
-    if (Math.floor(this.camp.x / (TILE * CHUNK)) === cx && Math.floor(this.camp.y / (TILE * CHUNK)) === cy) list.push({ id: 'camp', kind: 'camp', ...this.camp, radius: 0, variant: 0 });
+    this.starters.forEach((s, i) => { if (inChunk(s)) list.push({ id: `starter:${i}`, kind: (['branch', 'fruit', 'stone'] as const)[i], ...s, radius: 0, variant: i }) });
+    for (const o of pois) if (inChunk(o)) list.push({ id: o.id, kind: o.kind, x: o.x, y: o.y, radius: 0, variant: hash(this.seed, 'visual', o.id) % 4 });
     this.cache.set(key, list);
     return list;
   }
   nearby(x: number, y: number, r: number) {
-    const a: Entity[] = [];
-    for (let cy = Math.floor((y - r) / (TILE * CHUNK)); cy <= Math.floor((y + r) / (TILE * CHUNK)); cy++)for (let cx = Math.floor((x - r) / (TILE * CHUNK)); cx <= Math.floor((x + r) / (TILE * CHUNK)); cx++)a.push(...this.chunk(cx, cy));
+    const a: Entity[] = [], span = TILE * CHUNK;
+    for (let cy = Math.floor((y - r) / span); cy <= Math.floor((y + r) / span); cy++) for (let cx = Math.floor((x - r) / span); cx <= Math.floor((x + r) / span); cx++) a.push(...this.chunk(cx, cy));
     return a;
   }
   prune(x: number, y: number) {
     const cx = Math.floor(x / (CHUNK * TILE)), cy = Math.floor(y / (CHUNK * TILE));
     for (const k of this.cache.keys()) {
       const [a, b] = k.split(',').map(Number);
-      if (Math.abs(a - cx) > 2 || Math.abs(b - cy) > 2) this.cache.delete(k)
+      if (Math.abs(a - cx) > 3 || Math.abs(b - cy) > 3) this.cache.delete(k)
     }
   }
-  blocked(x: number, y: number, removed: Record<string, boolean>) {
+  blocked(x: number, y: number, removed: Removed) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return true;
     const r = 6;
     for (const dx of [-r, r]) for (const dy of [-r, r]) if (!this.walkable(Math.floor((x + dx) / TILE), Math.floor((y + dy) / TILE))) return true;
-    return this.nearby(x, y, 24).some(e => e.radius > 0 && !removed[e.id] && Math.hypot(x - e.x, y - e.y) < e.radius + r);
+    return this.nearby(x, y, 24).some(e => e.radius > 0 && !isRemoved(removed, e) && Math.hypot(x - e.x, y - e.y) < e.radius + r);
   }
 }

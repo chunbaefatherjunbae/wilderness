@@ -1,5 +1,6 @@
 import { World, TILE } from '../world/world.js';
-import { Simulation, newState, STEP, LABELS, SUPPORTED_DAY_MINUTES, type State } from '../simulation/simulation.js';
+import { Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type State } from '../simulation/simulation.js';
+import { ENTITIES, ITEMS, type ItemId } from '../content/content.js';
 import { survivalTime, worldClock, type Duration } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
@@ -177,7 +178,7 @@ async function resume(s: State) {
   await new Promise(r => setTimeout(r, 30));
   try {
     const world = new World(s.config.seed);
-    if (world.blocked(s.x, s.y, s.collected)) throw Error('저장 위치가 유효하지 않음');
+    if (world.blocked(s.x, s.y, s.removed)) throw Error('저장 위치가 유효하지 않음');
     sim = new Simulation(world, structuredClone(s));
     play();
   } catch (e) {
@@ -229,8 +230,12 @@ function showPanel(name: string, reason = '') {
     title('가방');
     const entries = Object.entries(s.bag);
     if (!entries.length) paragraph('아직 확보한 물자가 없어.');
-    for (const [k, n] of entries) line(LABELS[k as keyof typeof LABELS], `${n}개`);
-    paragraph('P0: 채집 및 보존 검증용. 수납·사용·제작은 P1 이후.', true);
+    for (const [k, n] of entries) line(ITEMS[k as ItemId].label, `${n}개`);
+    if (entries.length) {
+      const mass = entries.reduce((a, [k, n]) => a + ITEMS[k as ItemId].massG * (n ?? 0), 0), volume = entries.reduce((a, [k, n]) => a + ITEMS[k as ItemId].volumeMl * (n ?? 0), 0);
+      line('합계 (임시 수치)', `${(mass / 1000).toFixed(1)} kg · ${(volume / 1000).toFixed(1)} L`);
+    }
+    paragraph('수납 한계·사용·제작은 이후 단계에서 추가돼.', true);
     buttons(button('닫기', play, true));
   } else if (name === 'journal') {
     title('생존 현황');
@@ -242,13 +247,13 @@ function showPanel(name: string, reason = '') {
     buttons(button('닫기', play, true));
   } else if (name === 'actions') {
     const e = sim.targetById(reason);
-    title(e ? LABELS[e.kind] : '대상 없음');
+    title(e ? ENTITIES[e.kind].label : '대상 없음');
     if (e) {
       const id = e.id;
       buttons(button('조사하기', () => {
         play();
         doAction(id, 'inspect')
-      }), ...(['branch', 'fruit', 'stone'].includes(e.kind) ? [button('줍기', () => {
+      }), ...(ENTITIES[e.kind].collect ? [button('줍기', () => {
         play();
         doAction(id, 'collect')
       }, true)] : []));
@@ -266,15 +271,19 @@ async function returnHome() {
 }
 function doAction(id: string, kind?: 'collect' | 'inspect') {
   if (!running() || !sim) return;
+  if (sim.state.action && !kind) {
+    // The action button doubles as cancel while work is running (GDD G09).
+    toast(sim.cancel());
+    updateHud();
+    return
+  }
   const e = sim.targetById(id);
   if (!e) {
     toast('대상이 바뀌었어.');
     return
   }
-  const a = kind || (['branch', 'fruit', 'stone'].includes(e.kind) ? 'collect' : 'inspect');
-  toast(sim.interact(id, a));
+  toast(sim.begin(id, kind || (ENTITIES[e.kind].collect ? 'collect' : 'inspect')));
   updateHud();
-  if (a === 'collect') void save();
 }
 function updateHud() {
   if (!sim) return;
@@ -282,14 +291,17 @@ function updateHud() {
   el('day').textContent = `DAY ${pad(clock.day)}`;
   el('time').textContent = `${pad(clock.hour)}:${pad(clock.minute)}`;
   const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
-  el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '강', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대' })[t];
+  el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t];
   el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
   const e = actionPointer !== null ? sim.targetById(actionTarget) : sim.target();
   const target = el('target');
   target.hidden = !e;
-  target.textContent = e ? LABELS[e.kind] : '';
-  action.disabled = !e && actionPointer === null;
-  action.textContent = e ? (['branch', 'fruit', 'stone'].includes(e.kind) ? '줍기' : '조사') : '행동';
+  target.textContent = e ? ENTITIES[e.kind].label : '';
+  const busy = !!s.action;
+  action.disabled = !e && actionPointer === null && !busy;
+  action.textContent = busy ? '중단' : e ? (ENTITIES[e.kind].collect ? '줍기' : '조사') : '행동';
+  action.classList.toggle('busy', busy);
+  action.style.setProperty('--p', String(sim.progress()));
 }
 function joyMove(e: PointerEvent) {
   const r = joystick.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, max = r.width * .33, len = Math.hypot(dx, dy);
@@ -323,7 +335,14 @@ function cancelAction(e: PointerEvent) {
   actionTarget = '';
 }
 action.onpointerdown = e => {
-  if (!running() || actionPointer !== null || !sim?.target()) return;
+  if (!running() || actionPointer !== null || !sim) return;
+  if (sim.state.action) {
+    e.preventDefault();
+    toast(sim.cancel());
+    updateHud();
+    return
+  }
+  if (!sim.target()) return;
   e.preventDefault();
   actionPointer = e.pointerId;
   action.setPointerCapture(e.pointerId);
@@ -413,11 +432,17 @@ function frame(now: number) {
     } else {
       acc += Math.min(dt, .1);
       let x = position.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = position.y + (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+      let gained = false;
       while (acc >= STEP) {
         prev = { x: sim.state.x, y: sim.state.y };
-        sim.tick(x, y);
+        for (const m of sim.tick(x, y)) {
+          toast(m);
+          gained ||= m.endsWith('획득');
+        }
         acc -= STEP
       }
+      if (gained) void save();
+      if (sim.state.action) action.style.setProperty('--p', String(sim.progress()));
       const t = acc / STEP, s = sim.state;
       const at = { x: prev.x + (s.x - prev.x) * t, y: prev.y + (s.y - prev.y) * t };
       const frameInfo = renderer.draw(sim, Math.hypot(x, y) > .05, now, actionPointer !== null ? actionTarget : undefined, at);
@@ -426,7 +451,9 @@ function frame(now: number) {
       // Label follows the highlighted entity on screen (also when the camera is clamped at the world edge).
       if (frameInfo.target) {
         const p = toScreen(frameInfo.view, frameInfo.origin, frameInfo.target.x, frameInfo.target.y);
-        targetLabel.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y + 18)}px) translateX(-50%)`;
+        // Below the target, or above it when the target is above the character, so the label never covers them.
+        const above = frameInfo.target.y < at.y;
+        targetLabel.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(above ? p.y - 30 : p.y + 18)}px) translate(-50%, ${above ? '-100%' : '0'})`;
       }
       if (now - lastHud > 120) {
         updateHud();
@@ -448,7 +475,6 @@ async function init() {
     const result = await readSave(db);
     if (result.status === 'ok') {
       loaded = result.current;
-      if (result.notice === 'migrated') saveNotice = '이전 형식 저장을 변환해 불러왔어. 원본은 첫 저장 때 별도 보관돼.';
       if (result.notice === 'recovered') saveNotice = '최근 저장이 손상되어 직전 정상 저장을 불러왔어. 손상본은 첫 저장 때 별도 보관돼.';
     } else if (result.status === 'unreadable') saveIssue = result.reason;
     saveQueue = new SaveQueue(loaded?.revision ?? null, (state, expected) => writeSave(db!, state, expected));
