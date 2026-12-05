@@ -18,7 +18,7 @@ let sim, db, loaded, saveQueue, mode = 'home', storageError = '', position = { x
 /** Shown on home until the next successful save archives the old record: unreadable reason or load notice. */
 let saveIssue = '', saveNotice = '';
 /** A newer service worker finished installing and waits (TDD T09: applied only from home, after saves). */
-let updateWorker = null, applyingUpdate = false;
+let updateWorker = null, applyingUpdate = false, registration, version = '';
 /** Device preferences, kept outside the save (not part of any run). */
 const pref = (k) => {
     try {
@@ -178,7 +178,9 @@ function home() {
     buttons(...bs);
     paragraph(storageError || (!saveQueue ? '저장소 연결 중…' : offlineReady ? '오프라인 캐시 준비 완료' : '오프라인 캐시는 HTTP localhost 또는 HTTPS에서 준비.'), true);
     panel.lastElementChild.id = 'offlineNote';
-    paragraph('키보드: WASD / 방향키 · E 행동 · Esc 정지', true);
+    paragraph(keysNote(), true);
+    panel.lastElementChild.id = 'keysNote';
+    checkUpdate();
     if (updateWorker) {
         paragraph('새 버전이 준비됐어. 적용하면 화면을 다시 불러와. 저장된 회차는 그대로야.', true);
         buttons(button('새 버전 적용', applyUpdate, true));
@@ -219,8 +221,19 @@ function applyUpdate() {
     applyingUpdate = true;
     updateWorker.postMessage('apply');
 }
+/**
+ * Ask the server for a newer worker. A home-screen app resumed from the background does not reload, so the browser's
+ * own check (on navigation) never runs: check on home and whenever the app comes back to the front.
+ */
+const keysNote = () => `키보드: WASD / 방향키 · E 행동 · Esc 정지${version ? ` · 버전 ${version}` : ''}`;
+function checkUpdate() {
+    if (registration && !document.hidden)
+        registration.update().catch(() => { });
+}
 /** Watch a registration for a waiting worker; only an update (a page already controlled) counts. */
 function watchUpdates(reg) {
+    registration = reg;
+    document.addEventListener('visibilitychange', checkUpdate);
     const found = () => {
         if (reg.waiting && navigator.serviceWorker.controller) {
             updateWorker = reg.waiting;
@@ -871,6 +884,10 @@ async function init() {
             watchUpdates(reg);
             await navigator.serviceWorker.ready;
             offlineReady = true;
+            version = (await caches.keys()).find(k => k.startsWith('wilderness-'))?.slice('wilderness-'.length, 'wilderness-'.length + 6) ?? '';
+            // Update the line in place: re-rendering home would drop a half-typed seed or a press in progress.
+            if (mode === 'home' && el('keysNote'))
+                el('keysNote').textContent = keysNote();
             if (mode === 'home' && el('offlineNote'))
                 el('offlineNote').textContent = '오프라인 캐시 준비 완료';
         }
