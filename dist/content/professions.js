@@ -12,6 +12,51 @@ export const KNOWLEDGE_LABEL = {
     terrain: '지형 판독', botany: '식물 식별', zoology: '동물 흔적·위험 징후', diagnosis: '증상 진단', carpentry: '목공',
     cookery: '조리·보존', aquatic: '수생생물 식별', tracking: '추적', radio: '무전 사용'
 };
+export const ATTRIBUTE_LABEL = { STR: '근력', END: '지구력', AGI: '민첩성', DEX: '손재주', PER: '관찰력', CON: '체질', WIL: '정신력' };
+/** What each attribute changes in this build (shown on the allocation screen; rules in simulation/body). */
+export const ATTRIBUTE_NOTE = {
+    STR: '지치지 않고 들 수 있는 무게와 최대 무게', END: '걸을 때 목마름·배고픔·피로가 쌓이는 속도', AGI: '험한 땅에서 넘어질 확률',
+    DEX: '제작과 응급처치에 걸리는 시간', PER: '열매를 알아볼 수 있을 때 확신하는 정도', CON: '탈수·굶주림·탈진·병으로 몸이 상하는 속도', WIL: '쉬거나 잘 때 피로가 풀리는 속도'
+};
+export const ATTRIBUTES = Object.keys(ATTRIBUTE_LABEL);
+/** [임시] P2-M1 proposal: base 5, range 1..10, 6 free points (lowering one frees points for another), ±5% per point. */
+export const ATTR = { base: 5, min: 1, max: 10, free: 6, step: .05 };
+export const baseAttributes = () => Object.fromEntries(ATTRIBUTES.map(a => [a, ATTR.base]));
+export const attributePointsLeft = (a) => ATTRIBUTES.length * ATTR.base + ATTR.free - ATTRIBUTES.reduce((n, k) => n + a[k], 0);
+/** Chosen value plus the profession's bonus, never above the range. */
+export const finalAttribute = (professionId, chosen, a) => Math.min(ATTR.max, chosen[a] + (PROFESSIONS[professionId].attributeBonus[a] ?? 0));
+/** Skills with a rule in this build: free points are offered only here (no UI that does nothing). */
+export const EFFECTIVE_SKILLS = ['survival', 'navigation', 'medical', 'forage', 'crafting', 'building'];
+export const SKILL_NOTE = {
+    survival: '넘어질 확률이 줄고 모닥불을 빨리 만든다', navigation: '기초: 내 위치 · 숙련: 구조 지점 방향', medical: '응급처치가 빠르고 잘 듣는다',
+    forage: '열매를 빨리 딴다', crafting: '뗀석기를 빨리 만든다', building: '쉼터를 빨리 짓는다'
+};
+export const skillPointsLeft = (professionId, skills) => PROFESSIONS[professionId].freeSkillPoints
+    - Object.keys(SKILL_LABEL).reduce((n, k) => n + Math.max(0, (skills[k] ?? 0) - (PROFESSIONS[professionId].skills[k] ?? 0)), 0);
+const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+/**
+ * Why a character allocation is invalid, '' when valid (UI and save validation share it). `attributes` are the chosen
+ * values before the profession bonus; `skills` are final levels: profession defaults plus free points, which raise a
+ * skill to FREE_SKILL_CAP at most and never lower a profession skill. Unspent points are allowed (they are lost).
+ */
+export function allocationProblem(professionId, attributes, skills) {
+    const p = PROFESSIONS[professionId];
+    if (!plain(attributes) || Object.keys(attributes).length !== ATTRIBUTES.length
+        || !ATTRIBUTES.every(a => Number.isInteger(attributes[a]) && attributes[a] >= ATTR.min && attributes[a] <= ATTR.max))
+        return '능력치 범위';
+    if (attributePointsLeft(attributes) < 0)
+        return '능력치 점수 초과';
+    if (!plain(skills) || Object.entries(skills).some(([k, v]) => !Object.hasOwn(SKILL_LABEL, k) || !Number.isInteger(v) || v < 1 || v > SKILL_MAX))
+        return '숙련 범위';
+    for (const k of Object.keys(SKILL_LABEL)) {
+        const base = p.skills[k] ?? 0, v = skills[k] ?? 0;
+        if (v < base)
+            return '직업 숙련보다 낮음';
+        if (v > base && v > FREE_SKILL_CAP)
+            return '자유 숙련 상한';
+    }
+    return skillPointsLeft(professionId, skills) < 0 ? '숙련 점수 초과' : '';
+}
 /** Scenarios this build actually runs (AIR/MIL: ROADMAP P4). */
 export const IMPLEMENTED_SCENARIOS = ['EXP'];
 export const PROFESSIONS = {

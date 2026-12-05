@@ -13,10 +13,11 @@ export async function startRun(page, seed = 'harvest') {
   await expect(page.locator('#hud')).toBeVisible();
   await waitSaved(page);
 }
-/** On the profession screen: optionally pick one by label, then start. */
+/** On the profession screen: optionally pick one by label, then start with the default allocation. */
 export async function chooseProfession(page, label) {
   if (label) await page.getByRole('button', { name: label, exact: true }).click();
-  await page.getByRole('button', { name: '이 직업으로 시작', exact: true }).click();
+  await page.getByRole('button', { name: '다음: 능력 배분', exact: true }).click();
+  await page.getByRole('button', { name: '이 능력으로 시작', exact: true }).click();
 }
 /** Items in the bag (starting gear is random per run, so tests compare against this). */
 export const itemCount = async page => Number(await page.locator('#count').innerText());

@@ -32,6 +32,33 @@ test('new run: choose a profession; only the three playable ones are listed; the
   await expect(page.locator('#panel')).toContainText(/직업\s*식물학자/);
 });
 
+test('allocation: points move between attributes and into skills; the saved run keeps them', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: '새 탐사', exact: true }).click();
+  await page.getByRole('button', { name: '탐사대 의료진', exact: true }).click();
+  await page.getByRole('button', { name: '다음: 능력 배분', exact: true }).click();
+  await expect(page.locator('#pointsLeft')).toHaveText(/능력치 남은 점수 6 · 숙련 남은 점수 2/);
+  const plus = page.getByRole('button', { name: '올리기' }), minus = page.getByRole('button', { name: '낮추기' });
+  await expect(minus).toBeEnabled(); // base 5 can go down to 1
+  for (let i = 0; i < 5; i++) await plus.click(); // STR 10
+  await expect(plus).toBeDisabled();
+  await page.getByRole('button', { name: '민첩성 5', exact: true }).click();
+  for (let i = 0; i < 4; i++) await minus.click(); // AGI 1 frees 4
+  await page.getByRole('button', { name: '지구력 5', exact: true }).click();
+  for (let i = 0; i < 5; i++) await plus.click(); // END 10 (1 + 4 points)
+  await expect(page.locator('#pointsLeft')).toHaveText(/능력치 남은 점수 0/);
+  await expect(plus).toBeDisabled();
+  await page.getByRole('button', { name: '채집 없음', exact: true }).click();
+  await plus.click();
+  await plus.click();
+  await expect(plus).toBeDisabled(); // free points stop at level 2
+  await expect(page.locator('#pointsLeft')).toHaveText(/숙련 남은 점수 0/);
+  await page.getByRole('button', { name: '이 능력으로 시작', exact: true }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect.poll(async () => (await idb(page, 'get', 'active'))?.current.config.attributes).toEqual({ STR: 10, END: 10, AGI: 1, DEX: 5, PER: 5, CON: 5, WIL: 5 });
+  expect((await idb(page, 'get', 'active')).current.config.skills).toEqual({ medical: 3, survival: 1, forage: 2 });
+});
+
 test('medic sees a diagnosis and can treat from the bag; a guide only feels the symptoms', async ({ page }) => {
   const s = newState(world, 'e2e-medic', 'medic');
   s.body = { ...s.body, sick: 10 * H };

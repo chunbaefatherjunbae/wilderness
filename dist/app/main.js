@@ -2,7 +2,7 @@ import { World, TILE } from '../world/world.js';
 import { COMPRESSED, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
 import { symptoms } from '../simulation/body.js';
 import { CARRY, ENTITIES, ITEMS, RECIPES, TAG_LABEL } from '../content/content.js';
-import { KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, playableProfessions } from '../content/professions.js';
+import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, skillPointsLeft } from '../content/professions.js';
 import { clockAt, playTimeMs, survivalTime, worldClock } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
@@ -213,7 +213,61 @@ function chooseProfession(seed, id = 'guide') {
         add(`가지고 있을 수 있는 물건: ${gear.join(', ')} (도주 중 잃어버렸을 수 있어)`);
     wrap.append(list, info);
     panel.append(wrap);
-    buttons(button('취소', home), button('이 직업으로 시작', () => void startNew(seed, id), true));
+    buttons(button('취소', home), button('다음: 능력 배분', () => allocate(seed, id, baseAttributes(), { ...p.skills }), true));
+}
+/**
+ * Free attribute and skill points (P2-M1). One compact grid of chips plus a single −/+ pair for the selected chip,
+ * so the whole screen fits a 375 px landscape height without scrolling. Only skills with rules in this build appear.
+ */
+function allocate(seed, id, chosen, skills, pick = 'attr:STR') {
+    beginPanel('allocate');
+    panel.classList.add('wide');
+    const p = PROFESSIONS[id], aLeft = attributePointsLeft(chosen), sLeft = skillPointsLeft(id, skills);
+    title(`능력 배분 · ${p.label}`);
+    paragraph(`능력치 남은 점수 ${aLeft}` + (p.freeSkillPoints ? ` · 숙련 남은 점수 ${sLeft}` : '') + ' (남은 점수는 시작하면 사라져)', true);
+    panel.lastElementChild.id = 'pointsLeft';
+    const again = (next = pick) => allocate(seed, id, chosen, skills, next);
+    const chips = (entries) => {
+        const d = document.createElement('div');
+        d.className = 'chips';
+        for (const [key, text] of entries) {
+            const b = button(text, () => again(key), key === pick);
+            b.setAttribute('aria-pressed', String(key === pick));
+            d.append(b);
+        }
+        panel.append(d);
+    };
+    chips(ATTRIBUTES.map(a => [`attr:${a}`, `${ATTRIBUTE_LABEL[a]} ${finalAttribute(id, chosen, a)}`]));
+    if (p.freeSkillPoints)
+        chips(EFFECTIVE_SKILLS.map(k => [`skill:${k}`, `${SKILL_LABEL[k]} ${LEVEL_LABEL[skills[k] ?? 0] || '없음'}`]));
+    const [kind, key] = pick.split(':');
+    let note, dec = null, inc = null;
+    if (kind === 'attr') {
+        const a = key, v = chosen[a];
+        note = `${ATTRIBUTE_LABEL[a]}: ${ATTRIBUTE_NOTE[a]} (한 칸당 약 ${ATTR.step * 100}%, 임시 수치)`;
+        if (v > ATTR.min)
+            dec = () => { chosen[a] = v - 1; again(); };
+        if (v < ATTR.max && aLeft > 0)
+            inc = () => { chosen[a] = v + 1; again(); };
+    }
+    else {
+        const k = key, v = skills[k] ?? 0, base = p.skills[k] ?? 0;
+        note = `${SKILL_LABEL[k]}: ${SKILL_NOTE[k]} (자유 점수로는 ${LEVEL_LABEL[FREE_SKILL_CAP]}까지)`;
+        if (v > base)
+            dec = () => { if (v - 1)
+                skills[k] = v - 1;
+            else
+                delete skills[k]; again(); };
+        if (v < FREE_SKILL_CAP && sLeft > 0)
+            inc = () => { skills[k] = v + 1; again(); };
+    }
+    paragraph(note, true);
+    const minus = button('−', () => dec?.()), plus = button('+', () => inc?.());
+    minus.disabled = !dec;
+    plus.disabled = !inc;
+    minus.setAttribute('aria-label', '낮추기');
+    plus.setAttribute('aria-label', '올리기');
+    buttons(button('뒤로', () => chooseProfession(seed, id)), minus, plus, button('이 능력으로 시작', () => void startNew(seed, id, { attributes: chosen, skills }), true));
 }
 function applyUpdate() {
     if (!updateWorker || mode !== 'home' || saveQueue?.busy)
@@ -285,14 +339,14 @@ async function save() {
         return false;
     }
 }
-async function startNew(seed, professionId) {
+async function startNew(seed, professionId, character) {
     beginPanel('loading');
     title('정글 생성 중');
     paragraph('시드를 바탕으로 지형과 시작 지점을 계산하고 있어.');
     await new Promise(r => setTimeout(r, 30));
     try {
         const world = new World(seed);
-        sim = new Simulation(world, newState(world, undefined, professionId));
+        sim = new Simulation(world, newState(world, undefined, professionId, character));
         if (await save())
             play();
     }
@@ -415,7 +469,7 @@ function showPanel(name, reason = '') {
                 showPanel('bag');
             }));
         line('무게 · 부피 (임시 수치)', `${(l.massG / 1000).toFixed(1)} kg · ${(l.volumeMl / 1000).toFixed(1)} / ${(CARRY.volumeMl / 1000).toFixed(1)} L`);
-        if (l.massG > CARRY.comfortG)
+        if (l.massG > sim.limits().comfortG)
             paragraph('짐이 무거워 느려지고 쉽게 지쳐.', true);
         buttons(button('제작', () => showPanel('craft')), button('닫기', play, true));
     }

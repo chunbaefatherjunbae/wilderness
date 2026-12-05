@@ -8,20 +8,20 @@ export function load(bag) {
     }
     return { massG, volumeMl };
 }
-export const overloaded = (bag) => load(bag).massG > CARRY.comfortG;
+export const overloaded = (bag, lim = CARRY) => load(bag).massG > lim.comfortG;
 /** Why `n` more of `item` cannot be carried, or '' when it fits. */
-export function noRoom(bag, item, n = 1) {
+export function noRoom(bag, item, n = 1, lim = CARRY) {
     const l = load(bag), d = ITEMS[item];
-    if (l.volumeMl + d.volumeMl * n > CARRY.volumeMl)
+    if (l.volumeMl + d.volumeMl * n > lim.volumeMl)
         return '더 넣을 공간이 없다.';
-    if (l.massG + d.massG * n > CARRY.maxG)
+    if (l.massG + d.massG * n > lim.maxG)
         return '너무 무거워 더 들 수 없다.';
     return '';
 }
 /** How many of `item` still fit (for picking up part of a pile). */
-export function room(bag, item) {
+export function room(bag, item, lim = CARRY) {
     const l = load(bag), d = ITEMS[item];
-    return Math.max(0, Math.min(Math.floor((CARRY.volumeMl - l.volumeMl) / d.volumeMl), Math.floor((CARRY.maxG - l.massG) / d.massG)));
+    return Math.max(0, Math.min(Math.floor((lim.volumeMl - l.volumeMl) / d.volumeMl), Math.floor((lim.maxG - l.massG) / d.massG)));
 }
 export function add(bag, item, n) {
     bag[item] = (bag[item] ?? 0) + n;

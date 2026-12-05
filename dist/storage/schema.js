@@ -1,7 +1,7 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
 import { ITEMS, RECIPES } from '../content/content.js';
-import { PROFESSIONS, SKILL_LABEL, SKILL_MAX } from '../content/professions.js';
+import { PROFESSIONS, allocationProblem } from '../content/professions.js';
 import { validBody } from '../simulation/body.js';
 import { validMap } from '../simulation/map.js';
 import { chunkKeyAt } from '../world/world.js';
@@ -17,9 +17,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v8: P1 M5 - character in the run config (scenario, profession, skills), body.sick, poison events, treat action,
  *     two fruit species (generator v3).
  * v9: P1 M5b - explored map, body.sprain.
- * v4-v8 were short-lived P1 development builds: archived with an explanation, not migrated.
+ * v10: P2 M1 - attributes and free skill points in the run config (rules v8).
+ * v4-v9 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 function record(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 }
@@ -33,7 +34,7 @@ function validConfig(c) {
         && positiveInt(k.generatorVersion) && positiveInt(k.rulesVersion) && positiveInt(k.contentVersion)
         && SUPPORTED_DAY_MINUTES.includes(k.dayMinutes) && nonNegativeInt(k.startMinuteOfDay) && k.startMinuteOfDay < 1440
         && typeof k.professionId === 'string' && Object.hasOwn(PROFESSIONS, k.professionId) && k.scenarioId === PROFESSIONS[k.professionId].scenario
-        && record(k.skills) && Object.entries(k.skills).every(([id, v]) => Object.hasOwn(SKILL_LABEL, id) && Number.isInteger(v) && v >= 1 && v <= SKILL_MAX);
+        && allocationProblem(k.professionId, k.attributes, k.skills) === '';
 }
 const ENTITY_ID = /^(starter:[0-2]|\d+:\d+:(branch|fruit_red|fruit_yellow|stone))$/;
 function validRemoved(r) {
@@ -145,7 +146,7 @@ export function parseRecord(raw) {
         return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
     if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3))
         return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-    if (typeof version === 'number' && version >= 4 && version <= 8)
+    if (typeof version === 'number' && version >= 4 && version <= 9)
         return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
     if (version !== SCHEMA_VERSION)
         return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };

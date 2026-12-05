@@ -1,6 +1,8 @@
 // Carrying rules (GDD G06), pure. Mass and volume come from item data; limits are [임시] content values.
 import { CARRY, ITEMS, type ItemId } from '../content/content.js';
 export type Bag = Partial<Record<ItemId, number>>;
+/** Carry limits; the character's strength scales the mass limits (Simulation.limits). */
+export type Limits = typeof CARRY;
 export function load(bag: Bag) {
   let massG = 0, volumeMl = 0;
   for (const [k, n] of Object.entries(bag)) {
@@ -9,18 +11,18 @@ export function load(bag: Bag) {
   }
   return { massG, volumeMl };
 }
-export const overloaded = (bag: Bag) => load(bag).massG > CARRY.comfortG;
+export const overloaded = (bag: Bag, lim: Limits = CARRY) => load(bag).massG > lim.comfortG;
 /** Why `n` more of `item` cannot be carried, or '' when it fits. */
-export function noRoom(bag: Bag, item: ItemId, n = 1): string {
+export function noRoom(bag: Bag, item: ItemId, n = 1, lim: Limits = CARRY): string {
   const l = load(bag), d = ITEMS[item];
-  if (l.volumeMl + d.volumeMl * n > CARRY.volumeMl) return '더 넣을 공간이 없다.';
-  if (l.massG + d.massG * n > CARRY.maxG) return '너무 무거워 더 들 수 없다.';
+  if (l.volumeMl + d.volumeMl * n > lim.volumeMl) return '더 넣을 공간이 없다.';
+  if (l.massG + d.massG * n > lim.maxG) return '너무 무거워 더 들 수 없다.';
   return '';
 }
 /** How many of `item` still fit (for picking up part of a pile). */
-export function room(bag: Bag, item: ItemId): number {
+export function room(bag: Bag, item: ItemId, lim: Limits = CARRY): number {
   const l = load(bag), d = ITEMS[item];
-  return Math.max(0, Math.min(Math.floor((CARRY.volumeMl - l.volumeMl) / d.volumeMl), Math.floor((CARRY.maxG - l.massG) / d.massG)));
+  return Math.max(0, Math.min(Math.floor((lim.volumeMl - l.volumeMl) / d.volumeMl), Math.floor((lim.maxG - l.massG) / d.massG)));
 }
 export function add(bag: Bag, item: ItemId, n: number) {
   bag[item] = (bag[item] ?? 0) + n;
