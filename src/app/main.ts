@@ -6,6 +6,7 @@ import { KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, playableProfess
 import { clockAt, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
+import { drawMap } from '../presentation/mapView.js';
 import { openStore, readSave, writeSave } from '../storage/indexedDb.js';
 import { SaveQueue } from '../storage/saveQueue.js';
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -396,7 +397,16 @@ function showPanel(name: string, reason = '') {
       line('구조 철수', formatClock(s, s.rescue.closeMs));
     }
     line('시드', s.config.seed);
-    buttons(button('닫기', play, true));
+    buttons(button('지도', () => showPanel('map')), button('닫기', play, true));
+  } else if (name === 'map') {
+    title('지도');
+    const c = document.createElement('canvas');
+    c.id = 'map';
+    c.setAttribute('aria-label', '탐색한 지역 지도');
+    panel.append(c);
+    drawMap(c, sim);
+    paragraph(`걸어 다닌 곳과 높은 곳에서 본 곳만 그려져.${sim.knowsPosition() ? '' : ' 지도에서 지금 위치를 확신할 수 없어.'}`, true);
+    buttons(button('현황', () => showPanel('journal')), button('닫기', play, true));
   } else if (name === 'rest') {
     title('쉬기');
     paragraph('쉬거나 자는 동안 시간이 빠르게 흘러. 갈증·허기가 심해지거나 구조 통보가 오면 깨어나고, 행동 버튼으로 언제든 멈출 수 있어.', true);
@@ -630,7 +640,7 @@ el('journal').onclick = () => {
 const moveKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sim && !storageError) {
-    if (mode === 'play') pauseFor('일시정지'); else if (['pause', 'settings', 'bag', 'craft', 'journal', 'actions', 'notice', 'rest', 'dev'].includes(mode)) play();
+    if (mode === 'play') pauseFor('일시정지'); else if (['pause', 'settings', 'bag', 'craft', 'journal', 'actions', 'notice', 'rest', 'dev', 'map'].includes(mode)) play();
     return
   }
   if (!running() || e.target instanceof HTMLInputElement) return;

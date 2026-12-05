@@ -34,6 +34,11 @@ test('panels: every button is fully visible without scrolling', async ({ page, v
   await page.getByRole('button', { name: '탐사대 의료진', exact: true }).click();
   await check('profession');
   await startRun(page);
+  await page.locator('#journal').click();
+  await page.getByRole('button', { name: '지도', exact: true }).click();
+  await check('map');
+  await expect.soft(page.locator('#map'), 'map canvas inside the viewport').toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: '닫기' }).click();
   for (const [open, name, close] of [['#journal', 'status', '닫기'], ['#bag', 'bag', '닫기']]) {
     await page.locator(open).click();
     await check(name);

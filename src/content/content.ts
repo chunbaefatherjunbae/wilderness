@@ -71,6 +71,11 @@ export const RESCUE_CONFIRM_MS = 600_000;
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /** [임시] First aid: 20 game min; cuts the remaining illness by 25% + 10% per medical level (expert 55%), never cures. */
 export const TREAT = { durationMs: 1_200_000, base: .25, perLevel: .1 };
+/**
+ * [임시] Tripping (GDD G05 basic injury): rolled once per game minute of walking on rough ground (mud, ridge, ford);
+ * 0.1% by day, 0.5% in the dark (night away from a lit fire); outdoor survival cuts it 20% per level. 24 h sprain each.
+ */
+export const TRIP = { day: .001, dark: .005, perSurvival: .2, sprainMs: 24 * 3_600_000, terrains: ['mud', 'ridge', 'ford'] as readonly string[], nightFrom: 19, nightTo: 6 };
 /** [임시] Each skill level shortens the matching work by 10% (expert -30%). */
 export const SKILL_TIME_STEP = .1;
 /** Object particle by final consonant (을/를) for Hangul labels. */

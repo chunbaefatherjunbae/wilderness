@@ -1,10 +1,11 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { ENTITIES, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, obj } from '../content/content.js';
+import { ENTITIES, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, TRIP, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, worsened } from './body.js';
 import { schedule, takeDue } from '../core/events.js';
 import { PROFESSIONS } from '../content/professions.js';
+import { VIEWPOINT_REVEAL, WALK_REVEAL, cellOf, emptyMap, reveal } from './map.js';
 /** Fixed simulation step: 30 steps per real second while the game runs. */
 export const STEPS_PER_SECOND = 30, STEP = 1 / STEPS_PER_SECOND;
 /** Integer game milliseconds advanced per step: 86,400,000 ms / (dayMinutes * 60 s * 30 steps). */
@@ -14,8 +15,8 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. */
-export const RULES_VERSION = 6;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. */
+export const RULES_VERSION = 7;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. */
 export const CONTENT_VERSION = 5;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -56,10 +57,10 @@ export function newState(world, runId, professionId = 'guide') {
     const openMs = RESCUE_WAIT_MS, closeMs = openMs + RESCUE_WINDOW_MS;
     // Window open/close are queued once at start (seq 1, 2): the close beats any action completing at the same ms.
     const events = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
-    const config = newConfig(world.seed, runId, professionId);
+    const config = newConfig(world.seed, runId, professionId), c = cellOf(world.start.x, world.start.y);
     return {
         config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START },
-        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag: startingGear(config), action: null, events, nextSeq: 3, revision: 0, facing: 4
+        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag: startingGear(config), action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
     };
 }
 export class Simulation {
@@ -100,8 +101,38 @@ export class Simulation {
             s.facing = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
         }
         s.activeTicks++;
+        const minute = Math.floor(s.elapsedMs / 60_000);
         messages.push(...this.step(this.msPerStep, !moving ? 'idle' : overloaded(s.bag) ? 'haul' : 'walk'));
+        if (moving && s.lifecycle === 'active') {
+            const c = cellOf(s.x, s.y), key = c.cy * 1024 + c.cx;
+            if (key !== this.cell) {
+                this.cell = key;
+                s.map = reveal(s.map, c.cx, c.cy, WALK_REVEAL);
+            }
+            if (Math.floor(s.elapsedMs / 60_000) !== minute)
+                messages.push(...this.trip());
+        }
         return messages;
+    }
+    /** Last map cell revealed by walking (not saved: revealing is idempotent). */
+    cell = -1;
+    /** Dark: night hours and no lit campfire nearby (TRIP). */
+    dark() {
+        const s = this.state, hour = Math.floor((s.config.startMinuteOfDay + Math.floor(s.elapsedMs / 60_000)) % 1440 / 60);
+        if (hour >= TRIP.nightTo && hour < TRIP.nightFrom)
+            return false;
+        return !this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => p.kind === 'campfire' && this.lit(p));
+    }
+    /** One roll per walked game minute on rough ground (run RNG keyed by the minute: same run, same result). */
+    trip() {
+        const s = this.state;
+        if (!TRIP.terrains.includes(this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE))))
+            return [];
+        const p = (this.dark() ? TRIP.dark : TRIP.day) * Math.max(0, 1 - TRIP.perSurvival * this.skill('survival'));
+        if (random(s.config.seed, s.config.runId, 'trip', Math.floor(s.elapsedMs / 60_000)) >= p)
+            return [];
+        s.body = { ...s.body, sprain: Math.min(MAX.sprain, s.body.sprain + TRIP.sprainMs) };
+        return ['발을 헛디뎌 발목을 삐었다.'];
     }
     /**
      * Compressed time for rest/sleep (TDD T03): spends up to `budgetMs` game ms in steps of at most one game minute,
@@ -226,11 +257,12 @@ export class Simulation {
         if (a.kind === 'treat') {
             if (!s.bag.first_aid_kit)
                 return ['응급처치 키트가 없다.'];
-            if (!s.body.sick)
+            if (!s.body.sick && !s.body.sprain)
                 return ['이미 증상이 가라앉았다.'];
             take(s.bag, 'first_aid_kit', 1);
-            // Treatment shortens illness, never cures outright (GDD G05); skill raises the effect.
-            s.body = { ...s.body, sick: Math.round(s.body.sick * (1 - TREAT.base - TREAT.perLevel * this.skill('medical'))) };
+            // Treatment shortens illness and injury, never cures outright (GDD G05); skill raises the effect.
+            const keep = 1 - TREAT.base - TREAT.perLevel * this.skill('medical');
+            s.body = { ...s.body, sick: Math.round(s.body.sick * keep), sprain: Math.round(s.body.sprain * keep) };
             return ['응급처치를 마쳤다. 증상이 조금 나아질 것 같다.'];
         }
         const e = this.entity(a.target);
@@ -286,10 +318,15 @@ export class Simulation {
     }
     /** Medical diagnosis of the current illness, for characters with the knowledge (others only feel the symptoms). */
     diagnosis() {
-        const sick = this.state.body.sick;
-        if (!sick || !this.knows('diagnosis'))
+        const { sick, sprain } = this.state.body;
+        if (!this.knows('diagnosis'))
             return '';
-        return `먹은 것 때문에 탈이 났다. 약 ${Math.ceil(sick / 3_600_000)}시간 뒤 가라앉을 것 같다.`;
+        return [sick ? `먹은 것 때문에 탈이 났다. 약 ${Math.ceil(sick / 3_600_000)}시간 뒤 가라앉을 것 같다.` : '',
+            sprain ? `발목 염좌다. 쉬면 약 ${Math.ceil(sprain / 3_600_000)}시간이면 낫고, 걸으면 더디게 낫는다.` : ''].filter(Boolean).join(' ');
+    }
+    /** Can the character place themself on their own map (GDD G08: equipment/knowledge rule)? */
+    knowsPosition() {
+        return !!this.state.bag.compass || this.knows('terrain') || this.skill('navigation') >= 1;
     }
     /**
      * Rescue-site guidance beyond the terrain clue (GDD G02: equipment and skill expand it): direction with a compass or
@@ -319,7 +356,7 @@ export class Simulation {
         s.dev = true;
         for (let left = ms; left > 0 && s.lifecycle === 'active' && s.rescue.phase === phase;) {
             if (keepBody)
-                s.body = { ...MAX, sick: 0 };
+                s.body = { ...MAX, sick: 0, sprain: 0 };
             const chunk = Math.min(CHUNK_MS, left);
             left -= chunk;
             messages.push(...this.step(chunk, 'idle'));
@@ -350,7 +387,7 @@ export class Simulation {
         if (this.state.lifecycle !== 'active')
             return '';
         this.state.dev = true;
-        this.state.body = { ...MAX, sick: 0 };
+        this.state.body = { ...MAX, sick: 0, sprain: 0 };
         return '몸 상태를 회복했어.';
     }
     /** Developer: add `n` of an item, never past the carrying limits. */
@@ -423,7 +460,7 @@ export class Simulation {
         if (kind === 'treat') {
             if (!s.bag.first_aid_kit)
                 return '응급처치 키트가 없다.';
-            if (!s.body.sick)
+            if (!s.body.sick && !s.body.sprain)
                 return '지금은 치료할 증상이 없다.';
             return this.start('treat', '', this.skilled(TREAT.durationMs, 'medical'), '응급처치 중…');
         }
@@ -440,6 +477,11 @@ export class Simulation {
         if (!e)
             return '대상이 범위를 벗어났다.';
         const def = ENTITIES[e.kind];
+        if (kind === 'inspect' && e.kind === 'viewpoint') {
+            const c = cellOf(e.x, e.y), before = s.map;
+            s.map = reveal(s.map, c.cx, c.cy, VIEWPOINT_REVEAL);
+            return before === s.map ? `${def.inspect} 이미 살펴본 곳이다.` : '높은 곳에 올라 주변 지형을 살펴 지도에 그렸다.';
+        }
         if (kind === 'inspect')
             return this.describe(e.id) || [def.inspect, def.collect ? this.foodNote(def.collect.item) : ''].filter(Boolean).join(' ');
         if (kind === 'drink')

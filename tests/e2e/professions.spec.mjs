@@ -65,3 +65,18 @@ test('botanist bag shows what the fruit is (or that they are unsure)', async ({ 
   const sim = new Simulation(world, s);
   for (const k of ['fruit_red', 'fruit_yellow']) await expect(page.locator('#panel')).toContainText(sim.foodNote(k));
 });
+
+test('map: the journal opens the explored map; position mark depends on the character', async ({ page }) => {
+  const s = newState(world, 'e2e-map', 'botanist');
+  s.bag = {};
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await page.locator('#journal').click();
+  await page.getByRole('button', { name: '지도', exact: true }).click();
+  await expect(page.locator('#map')).toBeVisible();
+  await expect(page.locator('#panel')).toContainText('지도에서 지금 위치를 확신할 수 없어.');
+  // Explored cells are drawn (some pixel is not the unexplored colour).
+  expect(await page.locator('#map').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i] !== 14 || d[i + 1] !== 22 || d[i + 2] !== 17) return true; return false; })).toBe(true);
+  await page.getByRole('button', { name: '현황', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '생존 현황' })).toBeVisible();
+});

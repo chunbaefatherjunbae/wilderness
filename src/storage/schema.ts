@@ -3,6 +3,7 @@ import { GENERATOR_VERSION, WORLD } from '../world/world.js';
 import { ITEMS, RECIPES, type ItemId } from '../content/content.js';
 import { PROFESSIONS, SKILL_LABEL, SKILL_MAX } from '../content/professions.js';
 import { validBody } from '../simulation/body.js';
+import { validMap } from '../simulation/map.js';
 import { chunkKeyAt } from '../world/world.js';
 import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPORTED_DAY_MINUTES, type ActionState, type RunConfig, type State } from '../simulation/simulation.js';
 
@@ -16,9 +17,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v7: P1 M4 - placed piles/facilities per chunk, craft/pickup/stoke actions, sharp stone.
  * v8: P1 M5 - character in the run config (scenario, profession, skills), body.sick, poison events, treat action,
  *     two fruit species (generator v3).
- * v4-v7 were short-lived P1 development builds: archived with an explanation, not migrated.
+ * v9: P1 M5b - explored map, body.sprain.
+ * v4-v8 were short-lived P1 development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 export type SaveRecord = { schemaVersion: typeof SCHEMA_VERSION; current: State; previous?: State };
 export type Loaded =
   | { status: 'empty' }
@@ -117,7 +119,7 @@ export function validState(v: unknown): v is State {
   return [s.x, s.y, s.distance].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.distance >= 0
     && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
     && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
-    && (s.dev === undefined || s.dev === true) && validPlaced(s) && validBody(s.body) && (s.lifecycle === 'ended' || s.body.health > 0)
+    && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && (s.lifecycle === 'ended' || s.body.health > 0)
     && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action) && validRescue(s) && validOutcome(s) && validEvents(s) && s.events.every(e => e.seq < s.nextSeq);
 }
 /** A valid state this build can actually resume: same generator/rules/content as the running code. */
@@ -131,7 +133,7 @@ export function parseRecord(raw: unknown): Loaded {
   const version = raw.schemaVersion;
   if (typeof version === 'number' && version > SCHEMA_VERSION) return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
   if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3)) return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-  if (typeof version === 'number' && version >= 4 && version <= 7) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
+  if (typeof version === 'number' && version >= 4 && version <= 8) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
   if (version !== SCHEMA_VERSION) return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };
   const candidates = [raw.current, raw.previous].map(s => validState(s) ? s : undefined);
   const [current, previous] = candidates.map(s => s && compatible(s) ? s : undefined);

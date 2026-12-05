@@ -92,7 +92,7 @@ test('portrait viewport turns the game to landscape; time runs and the joystick 
   await page.setViewportSize({ width: viewport.height, height: viewport.width });
   await expect(page.locator('html')).toHaveClass(/turn/);
   // Turned game is still a landscape box, and the backing store follows it (no stretched world).
-  await expect.poll(() => page.locator('canvas').evaluate(c => c.clientWidth > c.clientHeight && Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .02)).toBe(true);
+  await expect.poll(() => page.locator('#world').evaluate(c => c.clientWidth > c.clientHeight && Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .02)).toBe(true);
   const t = await page.locator('#time').innerText();
   await expect.poll(() => page.locator('#time').innerText(), { timeout: 3000 }).not.toBe(t);
   const drag = async () => {
@@ -122,7 +122,7 @@ test('portrait viewport turns the game to landscape; time runs and the joystick 
   expect(m.dx).toBeLessThan(-5);
   await page.setViewportSize(viewport);
   await expect(page.locator('html')).not.toHaveClass(/turn/);
-  await expect.poll(() => page.locator('canvas').evaluate(c => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .02)).toBe(true);
+  await expect.poll(() => page.locator('#world').evaluate(c => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < .02)).toBe(true);
 });
 
 test('menus freeze game time', async ({ page }) => {

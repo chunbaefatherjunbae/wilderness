@@ -13,11 +13,13 @@ export type Body = {
   health: number;
   /** Illness left (food poisoning), game ms; 0 = well. Drains water, costs health and blocks recovery while > 0. */
   sick: number;
+  /** Sprained ankle left to heal, game ms; 0 = sound. Slows walking; heals at half speed while walking. */
+  sprain: number;
 };
 export type Mode = 'idle' | 'walk' | 'haul' | 'rest' | 'sleep';
-export const MAX: Body = { water: 72 * H, energy: 240 * H, fatigue: 20 * H, health: 72 * H, sick: 48 * H };
+export const MAX: Body = { water: 72 * H, energy: 240 * H, fatigue: 20 * H, health: 72 * H, sick: 48 * H, sprain: 72 * H };
 /** [임시] Start of an EXP run: woke up after fleeing the camp — already thirsty and hungry (first goal: find water). */
-export const START: Body = { water: 40 * H, energy: 160 * H, fatigue: 6 * H, health: 64 * H, sick: 0 };
+export const START: Body = { water: 40 * H, energy: 160 * H, fatigue: 6 * H, health: 64 * H, sick: 0, sprain: 0 };
 /** Drain multipliers per mode (negative fatigue = recovery). */
 const RATE: Record<Mode, { water: number; energy: number; fatigue: number }> = {
   idle: { water: 1, energy: 1, fatigue: 1 },
@@ -44,7 +46,7 @@ export function critical(b: Body): Cause | null {
 export function drain(b: Body, ms: number, mode: Mode, quality = 1): Body {
   const r = RATE[mode], q = mode === 'rest' || mode === 'sleep' ? quality : 1; // shelter/fire improve rest only
   const ill = b.sick > 0;
-  const next = { water: clamp(b.water - ms * (r.water + (ill ? SICK_WATER : 0)), MAX.water), energy: clamp(b.energy - ms * r.energy, MAX.energy), fatigue: clamp(b.fatigue + ms * r.fatigue * (r.fatigue < 0 ? q : 1), MAX.fatigue), health: b.health, sick: clamp(b.sick - ms, MAX.sick) };
+  const next = { water: clamp(b.water - ms * (r.water + (ill ? SICK_WATER : 0)), MAX.water), energy: clamp(b.energy - ms * r.energy, MAX.energy), fatigue: clamp(b.fatigue + ms * r.fatigue * (r.fatigue < 0 ? q : 1), MAX.fatigue), health: b.health, sick: clamp(b.sick - ms, MAX.sick), sprain: clamp(b.sprain - ms * (mode === 'walk' || mode === 'haul' ? .5 : 1), MAX.sprain) };
   const damage = (next.water === 0 ? DAMAGE.water : 0) + (next.energy === 0 ? DAMAGE.energy : 0) + (next.fatigue >= MAX.fatigue ? DAMAGE.fatigue : 0) + (ill ? DAMAGE.sick : 0);
   // Slow recovery only when reasonably fed and watered (twice as fast asleep).
   const recover = !damage && next.water > MAX.water * .3 && next.energy > MAX.energy * .3 ? (mode === 'sleep' ? 2 : mode === 'rest' ? 1.5 : 1) : 0;
@@ -58,6 +60,7 @@ export function speedFactor(b: Body) {
   if (b.water < MAX.water * .1) f *= .8;
   if (b.energy < MAX.energy * .1) f *= .8;
   if (b.health < MAX.health * .2) f *= .7;
+  if (b.sprain > 0) f *= .7;
   return Math.max(.4, f);
 }
 /** Symptom levels 0 (none) .. 3 (critical) per system. The UI turns these into words, never numbers. */
@@ -66,6 +69,7 @@ export function levels(b: Body) {
   return {
     // First on equal levels: an acute illness is the news the player must not miss in the 2-symptom HUD.
     sick: b.sick > 24 * H ? 2 : b.sick > 0 ? 1 : 0,
+    sprain: b.sprain > 36 * H ? 2 : b.sprain > 0 ? 1 : 0,
     water: low(b.water, MAX.water),
     // Hunger shows earlier than the reserve runs out: the body asks for food long before starvation.
     energy: b.energy < MAX.energy * .15 ? 3 : b.energy < MAX.energy * .4 ? 2 : b.energy < MAX.energy * .7 ? 1 : 0,
@@ -76,6 +80,7 @@ export function levels(b: Body) {
 export type Levels = ReturnType<typeof levels>;
 const WORDS: Record<keyof Levels, string[]> = {
   sick: ['', '배가 아프고 메스껍다', '구토와 복통이 심하다', ''],
+  sprain: ['', '발목이 아프다', '발목이 붓고 심하게 아프다', ''],
   water: ['', '목이 마르다', '심한 갈증', '탈수로 어지럽다'],
   energy: ['', '배가 고프다', '허기로 힘이 빠진다', '기력이 바닥났다'],
   fatigue: ['', '피곤하다', '몹시 졸리다', '탈진 직전'],
