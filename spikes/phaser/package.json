@@ -1,0 +1,15 @@
+{
+  "name": "wilderness-spike-phaser",
+  "private": true,
+  "type": "module",
+  "description": "P0 step 5 time-boxed spike: Phaser 3.90 vs 4.2 vs current Canvas renderer. Not shipped.",
+  "scripts": {
+    "build": "vite build",
+    "bench": "vite build && node bench.mjs"
+  },
+  "devDependencies": {
+    "phaser3": "npm:phaser@3.90.0",
+    "phaser4": "npm:phaser@4.2.1",
+    "vite": "8.4.1"
+  }
+}

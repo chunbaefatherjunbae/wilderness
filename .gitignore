@@ -3,3 +3,4 @@ node_modules/
 preview.png
 test-results/
 playwright-report/
+spikes/*/dist/
