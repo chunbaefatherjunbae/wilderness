@@ -11,7 +11,11 @@ export const ITEMS = {
     compass: { id: 'compass', label: '나침반', massG: 60, volumeMl: 50, tags: ['compass'] },
     knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
     field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
-    first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] }
+    first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] },
+    // [임시] P2-M4 water: one bottle in three states. Filling and boiling swap the item; drinking returns the empty bottle.
+    bottle: { id: 'bottle', label: '빈 물병', massG: 150, volumeMl: 1100, tags: ['container'] },
+    bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle' },
+    bottle_boiled: { id: 'bottle_boiled', label: '물병(끓인 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle' }
 };
 /** [임시] Carrying (GDD G06): volume is a hard limit (no room = refused), mass over `comfortG` is overload, over `maxG` refused. */
 export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };
@@ -37,7 +41,7 @@ export const ENTITIES = {
     branch: { label: '나뭇가지', inspect: '지면에 떨어진 마른 가지다.', collect: { item: 'branch', durationMs: 60_000 } },
     fruit_red: { label: '붉은 열매', inspect: '붉은 열매가 달린 덤불이다.', collect: { item: 'fruit_red', durationMs: 90_000, skill: 'forage' } },
     fruit_yellow: { label: '노란 열매', inspect: '노란 열매가 달린 덤불이다.', collect: { item: 'fruit_yellow', durationMs: 90_000, skill: 'forage' } },
-    // [임시] One drink restores 24 h of water reserve. Untreated-water risk arrives with M5.
+    // [임시] One drink restores 24 h of water reserve; untreated water may make you ill (WATER_RISK).
     water: { label: '물가', inspect: '물이 고이거나 흐르는 곳이다. 수질은 확인되지 않았다.', drink: { waterMs: 86_400_000, durationMs: 120_000 } },
     camp: { label: '버려진 야영지', inspect: '오래전에 사람이 머문 흔적이 있다.' },
     ruin: { label: '오래된 구조물', inspect: '무너진 돌 구조물이다. 누가 만들었는지는 알 수 없다.' },
@@ -53,6 +57,11 @@ export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
 export const RESCUE_CONFIRM_MS = 600_000;
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
+/**
+ * [임시] Untreated water (GDD G05, P2-M4): each drink from a source or a raw bottle rolls 15%, outdoor survival -25% per
+ * level; onset 6-24 game h later, 12 h of illness (the food-poisoning illness). Boiling at a lit fire makes it safe.
+ */
+export const WATER_RISK = { chance: .15, perSurvival: .25, onsetMinMs: 6 * 3_600_000, onsetMaxMs: 24 * 3_600_000, sickMs: 12 * 3_600_000, fillMs: 60_000, boilMs: 900_000 };
 /** [임시] First aid: 20 game min; cuts the remaining illness by 25% + 10% per medical level (expert 55%), never cures. */
 export const TREAT = { durationMs: 1_200_000, base: .25, perLevel: .1 };
 /**

@@ -1,6 +1,6 @@
 // Game-time event queue (TDD T03): ordered by (at, seq); seq is a saved counter, so order never depends on frames.
-/** 'poison': delayed food-poisoning onset (GDD G05), queued when the meal completes. */
-export type GameEvent = { at: number; seq: number; type: 'actionDone' | 'rescueOpen' | 'rescueClose' | 'poison' };
+/** 'poison' / 'waterborne': delayed illness onset (GDD G05), queued when the meal or drink completes. */
+export type GameEvent = { at: number; seq: number; type: 'actionDone' | 'rescueOpen' | 'rescueClose' | 'poison' | 'waterborne' };
 export function schedule(queue: GameEvent[], event: GameEvent) {
   let i = queue.length;
   while (i > 0 && (queue[i - 1].at > event.at || (queue[i - 1].at === event.at && queue[i - 1].seq > event.seq))) i--;

@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { CARRY, ENTITIES, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, TRIP, obj } from '../content/content.js';
+import { CARRY, ENTITIES, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). */
-export const RULES_VERSION = 10;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. */
-export const CONTENT_VERSION = 5;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. */
+export const RULES_VERSION = 11;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). */
+export const CONTENT_VERSION = 6;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -202,6 +202,10 @@ export class Simulation {
             s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + Math.round(POISON.sickMs * this.trait('sickMs'))) };
             return ['배가 아프고 메스껍다.'];
         }
+        if (event.type === 'waterborne') {
+            s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + Math.round(WATER_RISK.sickMs * this.trait('sickMs'))) };
+            return ['배가 꾸르륵거리고 속이 뒤틀린다.'];
+        }
         if (event.type === 'rescueClose') {
             if (r.phase !== 'window')
                 return [];
@@ -223,10 +227,15 @@ export class Simulation {
             // Consumed only on completion (G09: cancelling keeps the item).
             if (!food || !s.bag[a.target])
                 return ['먹을 것이 없다.'];
-            s.bag[a.target] -= 1;
-            if (!s.bag[a.target])
-                delete s.bag[a.target];
+            const def = ITEMS[a.target];
+            take(s.bag, def.id, 1);
+            if (def.returns)
+                add(s.bag, def.returns, 1);
             s.body = { ...s.body, energy: Math.min(MAX.energy, s.body.energy + food.energyMs), water: Math.min(MAX.water, s.body.water + food.waterMs) };
+            if (food.raw)
+                this.waterRisk(a.seq);
+            if (!food.energyMs)
+                return [`${obj(def.label.replace(/^물병\((.*)\)$/, '$1'))} 마셨다.`];
             if (a.target === this.toxicFruit()) {
                 // Decided now and queued (saved), never re-rolled: onset time from the run RNG keyed by this meal's seq.
                 const span = POISON.onsetMaxMs - POISON.onsetMinMs, at = s.elapsedMs + POISON.onsetMinMs + Math.floor(random(s.config.seed, s.config.runId, 'poison', a.seq) * span / 60_000) * 60_000;
@@ -239,6 +248,7 @@ export class Simulation {
             if (!drink)
                 return ['물가가 멀어졌다.'];
             s.body = { ...s.body, water: Math.min(MAX.water, s.body.water + drink.waterMs) };
+            this.waterRisk(a.seq);
             return ['물을 마셨다.'];
         }
         if (a.kind === 'pickup') {
@@ -268,6 +278,25 @@ export class Simulation {
         }
         if (a.kind === 'craft')
             return [this.finishCraft(a.target)];
+        if (a.kind === 'fill') {
+            if (!s.bag.bottle)
+                return ['빈 물병이 없다.'];
+            if (!this.waterNear())
+                return ['물가가 멀어졌다.'];
+            take(s.bag, 'bottle', 1);
+            add(s.bag, 'bottle_raw', 1);
+            return ['물병에 물을 담았다. 끓이지 않으면 탈이 날 수 있다.'];
+        }
+        if (a.kind === 'boil') {
+            const fire = this.placedNear(s.x, s.y, 52).find(p => p.id === a.target);
+            if (!s.bag.bottle_raw)
+                return ['끓일 물이 없다.'];
+            if (!fire || !this.lit(fire))
+                return ['불이 꺼져 물을 끓이지 못했다.'];
+            take(s.bag, 'bottle_raw', 1);
+            add(s.bag, 'bottle_boiled', 1);
+            return ['물을 끓였다. 이제 안심하고 마실 수 있다.'];
+        }
         if (a.kind === 'treat') {
             if (!s.bag.first_aid_kit)
                 return ['응급처치 키트가 없다.'];
@@ -317,6 +346,23 @@ export class Simulation {
     }
     less(a) {
         return 1 - ATTR.step * (this.attr(a) - ATTR.base);
+    }
+    /** Untreated water: decided now from the run RNG keyed by this drink's seq and queued (saved), never re-rolled. */
+    waterRisk(seq) {
+        const s = this.state, p = WATER_RISK.chance * Math.max(0, 1 - WATER_RISK.perSurvival * this.skill('survival'));
+        if (random(s.config.seed, s.config.runId, 'water', seq) >= p)
+            return;
+        const span = WATER_RISK.onsetMaxMs - WATER_RISK.onsetMinMs;
+        schedule(s.events, { at: s.elapsedMs + WATER_RISK.onsetMinMs + Math.floor(random(s.config.seed, s.config.runId, 'waterOnset', seq) * span / 60_000) * 60_000, seq: s.nextSeq++, type: 'waterborne' });
+    }
+    /** A drinkable source within reach (same reach as targets). */
+    waterNear() {
+        return this.targets().some(e => !!ENTITIES[e.kind].drink);
+    }
+    /** A lit campfire within reach, for boiling. */
+    fireNear() {
+        const s = this.state;
+        return this.placedNear(s.x, s.y, 52).find(p => p.kind === 'campfire' && this.lit(p));
     }
     /** [임시] Knapping a sharp stone may cut the holding hand: 15%, crafting -20%/level, dexterity ±5%/point. */
     knapCut(id) {
@@ -502,11 +548,22 @@ export class Simulation {
         const s = this.state;
         if (s.lifecycle !== 'active')
             return '';
+        if (kind === 'fill') {
+            if (!s.bag.bottle)
+                return '빈 물병이 없다.';
+            return this.waterNear() ? this.start('fill', 'bottle', WATER_RISK.fillMs, '물병에 물을 담는 중…') : '물가 가까이에서 담을 수 있다.';
+        }
+        if (kind === 'boil') {
+            const fire = this.fireNear();
+            if (!s.bag.bottle_raw)
+                return '끓일 물이 없다.';
+            return fire ? this.start('boil', fire.id, WATER_RISK.boilMs, '물을 끓이는 중…') : '불이 붙은 모닥불 가까이에서 끓일 수 있다.';
+        }
         if (kind === 'eat') {
             const item = ITEMS[arg];
             if (!item?.food || !s.bag[arg])
                 return '먹을 것이 없다.';
-            return this.start('eat', item.id, item.food.durationMs, `${item.label} 먹는 중…`);
+            return this.start('eat', item.id, item.food.durationMs, item.food.energyMs ? `${item.label} 먹는 중…` : '물을 마시는 중…');
         }
         if (kind === 'craft') {
             const r = RECIPES[arg], why = r ? this.craftProblem(r.id) : '';

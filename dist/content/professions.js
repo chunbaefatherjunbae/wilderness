@@ -63,12 +63,12 @@ export const PROFESSIONS = {
     guide: {
         id: 'guide', label: '탐사 가이드', summary: '야외 활동과 길 찾기에 익숙하다. 구조 지점의 방향과 거리를 가늠한다.', scenario: 'EXP',
         skills: { survival: 3, navigation: 3, swimming: 1 }, knowledge: ['terrain'], freeSkillPoints: 1, attributeBonus: {}, playable: true,
-        gear: [{ label: '나침반', item: 'compass', chance: .7 }, { label: '나이프', item: 'knife', chance: .6 }, { label: '로프', chance: .5 }]
+        gear: [{ label: '나침반', item: 'compass', chance: .7 }, { label: '나이프', item: 'knife', chance: .6 }, { label: '물병', item: 'bottle', chance: .6 }, { label: '로프', chance: .5 }]
     },
     botanist: {
         id: 'botanist', label: '식물학자', summary: '식물을 알아보고 채집이 빠르다. 다만 모든 식물을 확신하지는 못한다.', scenario: 'EXP',
         skills: { forage: 3, cooking: 1, medical: 1 }, knowledge: ['botany'], freeSkillPoints: 2, attributeBonus: {}, playable: true,
-        gear: [{ label: '식물 도감', item: 'field_guide', chance: .6 }, { label: '채집 도구', chance: .6 }]
+        gear: [{ label: '식물 도감', item: 'field_guide', chance: .6 }, { label: '물병', item: 'bottle', chance: .5 }, { label: '채집 도구', chance: .6 }]
     },
     zoologist: {
         id: 'zoologist', label: '동물학자', summary: '동물의 종류와 흔적, 위험 징후를 읽는다.', scenario: 'EXP',
@@ -78,7 +78,7 @@ export const PROFESSIONS = {
     medic: {
         id: 'medic', label: '탐사대 의료진', summary: '증상의 원인과 경과를 알아보고 응급처치를 잘한다.', scenario: 'EXP',
         skills: { medical: 3, survival: 1 }, knowledge: ['diagnosis'], freeSkillPoints: 2, attributeBonus: {}, playable: true,
-        gear: [{ label: '응급처치 키트', item: 'first_aid_kit', chance: .7 }, { label: '의료용품', chance: .5 }]
+        gear: [{ label: '응급처치 키트', item: 'first_aid_kit', chance: .7 }, { label: '물병', item: 'bottle', chance: .5 }, { label: '의료용품', chance: .5 }]
     },
     carpenter: {
         id: 'carpenter', label: '목수', summary: '도구와 구조물을 잘 만든다.', scenario: 'AIR',

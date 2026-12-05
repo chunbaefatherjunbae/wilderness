@@ -22,9 +22,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v10: P2 M1 - attributes and free skill points in the run config (rules v8).
  * v11: P2 M2 - traits in the run config (rules v9).
  * v12: P2 M3 - injuries by body part (state.injuries); body.sprain removed (rules v10).
- * v4-v11 were short-lived development builds: archived with an explanation, not migrated.
+ * v13: P2 M4 - bottles (raw/boiled water), fill/boil actions, waterborne illness events (rules v11, content v6).
+ * v4-v12 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 function record(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 }
@@ -48,7 +49,7 @@ const RESCUE_ID = /^rescue:\d+:\d+$/;
 /** Events are sorted (at, seq); exactly one actionDone per running action; rescue events match the rescue phase. */
 function validEvents(s) {
     const ev = s.events;
-    if (!ev.every(e => record(e) && nonNegativeInt(e.at) && positiveInt(e.seq) && ['actionDone', 'rescueOpen', 'rescueClose', 'poison'].includes(e.type)))
+    if (!ev.every(e => record(e) && nonNegativeInt(e.at) && positiveInt(e.seq) && ['actionDone', 'rescueOpen', 'rescueClose', 'poison', 'waterborne'].includes(e.type)))
         return false;
     const list = s.events;
     if (list.some((e, i) => i > 0 && (list[i - 1].at > e.at || (list[i - 1].at === e.at && list[i - 1].seq >= e.seq))))
@@ -82,6 +83,8 @@ function validAction(a) {
         case 'stoke': return /^campfire:\d+$/.test(x.target);
         case 'craft': return x.target in RECIPES;
         case 'treat': return x.target === '';
+        case 'fill': return x.target === 'bottle';
+        case 'boil': return /^campfire:\d+$/.test(x.target);
         default: return false;
     }
 }
@@ -150,7 +153,7 @@ export function parseRecord(raw) {
         return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
     if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3))
         return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-    if (typeof version === 'number' && version >= 4 && version <= 11)
+    if (typeof version === 'number' && version >= 4 && version <= 12)
         return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
     if (version !== SCHEMA_VERSION)
         return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };

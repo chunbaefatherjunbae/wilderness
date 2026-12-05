@@ -477,7 +477,7 @@ function showPanel(name, reason = '') {
         paragraph(`${formatClock(s, s.elapsedMs)} · ${s.rescue.phase === 'waiting' ? `구조 통보 ${formatClock(s, s.rescue.openMs)}` : `구조 철수 ${formatClock(s, s.rescue.closeMs)}`}`, true);
         const skip = (ms, keep = false) => () => devDone(sim.devSkip(ms, keep));
         buttons(button('+1시간', skip(HOUR_MS)), button('+6시간', skip(6 * HOUR_MS)), button('+1일', skip(24 * HOUR_MS)));
-        buttons(s.rescue.phase === 'waiting' ? button('구조 통보까지', skip(s.rescue.openMs - s.elapsedMs, true)) : button('구조 지점으로', () => devDone([sim.devToSite()])), button('몸 회복', () => devDone([sim.devHeal()])), button('물자 받기', () => devDone(['branch', 'stone', 'fruit_red', 'fruit_yellow'].map(k => sim.devGive(k, 4)))));
+        buttons(s.rescue.phase === 'waiting' ? button('구조 통보까지', skip(s.rescue.openMs - s.elapsedMs, true)) : button('구조 지점으로', () => devDone([sim.devToSite()])), button('몸 회복', () => devDone([sim.devHeal()])), button('물자 받기', () => devDone(['branch', 'stone', 'fruit_red', 'fruit_yellow'].map(k => sim.devGive(k, 4)).concat(s.bag.bottle || s.bag.bottle_raw || s.bag.bottle_boiled ? [] : [sim.devGive('bottle', 1)]))));
         paragraph('시간 건너뛰기는 실제 규칙대로 몸이 소모돼(사망 가능). \'구조 통보까지\'만 몸을 유지해.', true);
         buttons(button('돌아가기', () => showPanel('pause'), true));
     }
@@ -492,8 +492,16 @@ function showPanel(name, reason = '') {
                 toast(sim.beginSelf(kind, k));
             updateHud();
         });
+        // Item actions offered only where they can work now (fill at water, boil at a lit fire).
+        const uses = (k) => [
+            ...(ITEMS[k].food ? [act('eat', ITEMS[k].food.energyMs ? '먹기' : '마시기', k)] : []),
+            ...(k === 'first_aid_kit' && (s.body.sick || s.injuries.length) ? [act('treat', '치료', k)] : []),
+            ...(k === 'bottle' && sim.waterNear() ? [act('fill', '물 담기', k)] : []),
+            ...(k === 'bottle_raw' && sim.fireNear() ? [act('boil', '끓이기', k)] : [])
+        ];
+        const note = (k) => sim.foodNote(k) || (k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : '');
         for (const [k, n] of entries)
-            row(`${ITEMS[k].label} ${n}개`, sim.foodNote(k), ...(ITEMS[k].food ? [act('eat', '먹기', k)] : k === 'first_aid_kit' && (s.body.sick || s.injuries.length) ? [act('treat', '치료', k)] : []), button('1개 내려놓기', () => {
+            row(`${ITEMS[k].label} ${n}개`, note(k), ...uses(k), button('1개 내려놓기', () => {
                 if (sim)
                     toast(sim.drop(k, 1));
                 showPanel('bag');

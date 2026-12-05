@@ -40,6 +40,7 @@
 2. **P2-M1(능력치·자유 숙련 배분) 1차 구현 완료(2026-12-06)**, 사용자 지시("묻지 말고 쭉")에 따라 기본안 적용, 수치 전부 [임시]. 데이터·검증 `src/content/professions.ts`(`ATTR`, `allocationProblem`), 효과 `simulation.ts`(`attr/more/less/limits`)·`body.ts`(`Traits`), 화면 `main.ts` `allocate()`. SCHEMA 10, RULES 8(v9 저장은 이전 개발 회차로 보관). 현황 패널에는 높이 한계로 능력치를 표시하지 않음.
    - **P2-M2 특성 1차 구현 완료(2026-12-06)**: `src/content/traits.ts`(점수 교환, `traitProblem`), 효과 `Simulation.trait()`, 화면 `main.ts` `chooseTraits()`. SCHEMA 11, RULES 9.
    - **P2-M3 부위별 부상 1차 구현 완료(2026-12-06)**: `src/simulation/injury.ts`(순수 규칙), `State.injuries`, 원인은 넘어짐·뗀석기 제작. `body.sprain` 제거. SCHEMA 12, RULES 10.
+   - **P2-M4 1차(물) 구현(2026-12-06)**: 오염 위험 `WATER_RISK`, 물병 3상태 아이템, `fill`/`boil` 행동, `waterborne` 이벤트. SCHEMA 13, RULES 11, CONTENT 6. WebKit E2E는 이 Mac 환경 문제로 미검증(직전 커밋도 같은 실패: `<html> intercepts pointer events`) — 다음 작업 전 WebKit 재실행 필요.
    - 이후 P2 순서 제안: M3 부위별 부상, M4 식품·물·장비 속성(끓이기, 신선도, 착용 칸/배낭), M5 속성 제작·원래 야영지, M6 장비/능력 기반 인지.
 3. 그래픽: **Redshrike 환경 + 직접 픽셀 제작 B안의 1차 적용(2026-12-06)**. 로컬 기본 빌드는 숲, 숲 경계, 나무·수풀·돌과 탐사대원 8방향 정지·보행을 표시한다. Immunity v1.1은 시각 기준이며 배포 파일에는 Redshrike CC BY 3.0 환경을 사용한다. 재현과 크레딧은 `art/direction/README.md`. iPhone 14 실기기 검토와 나머지 환경·자원 자산 제작이 남아 있다.
 4. 하드코어 모드(구조 지점 화면 표시 없음): 나중에 옵션으로(GDD G02 기록).

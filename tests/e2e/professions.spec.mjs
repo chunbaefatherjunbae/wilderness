@@ -137,3 +137,20 @@ test('injury: a bleeding cut leads the symptoms; first aid stops the bleeding an
   await expect(page.locator('#symptoms')).toContainText('오른손에 상처가 쓰라리다');
   await expect.poll(async () => (await idb(page, 'get', 'active')).current.injuries[0].bleedMs).toBe(0);
 });
+
+test('water bottle: drink from the bag returns the empty bottle; fill is offered only near water', async ({ page }) => {
+  const s = newState(world, 'e2e-water', 'guide');
+  s.bag = { bottle_raw: 1 };
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await page.locator('#bag').click();
+  await expect(page.locator('#panel')).toContainText('끓이지 않은 물');
+  await expect(page.locator('#panel .row').filter({ hasText: '물병(떠 온 물)' }).getByRole('button', { name: '끓이기' })).toHaveCount(0); // no lit fire here
+  await page.locator('#panel .row').filter({ hasText: '물병(떠 온 물)' }).getByRole('button', { name: '마시기', exact: true }).click();
+  await expect(page.locator('#toast')).toHaveText('떠 온 물을 마셨다.', { timeout: 30_000 });
+  await expect.poll(async () => (await idb(page, 'get', 'active')).current.bag).toEqual({ bottle: 1 });
+  await page.locator('#bag').click();
+  await expect(page.locator('#panel .row').filter({ hasText: '빈 물병' })).toBeVisible();
+  const nearWater = await page.evaluate(() => false); // the e2e start spot is not at water: no fill button
+  if (!nearWater) await expect(page.getByRole('button', { name: '물 담기' })).toHaveCount(0);
+});
