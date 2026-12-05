@@ -1,5 +1,6 @@
 import { World, TILE } from '../world/world.js';
-import { Simulation, newState, STEP, LABELS, type State } from '../simulation/simulation.js';
+import { Simulation, newState, STEP, LABELS, SUPPORTED_DAY_MINUTES, type State } from '../simulation/simulation.js';
+import { survivalTime, worldClock, type Duration } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { openStore, readSave, writeSave } from '../storage/indexedDb.js';
 import { SaveQueue } from '../storage/saveQueue.js';
@@ -9,6 +10,10 @@ let sim: Simulation | undefined, db: IDBDatabase | undefined, loaded: State | un
 /** Shown on home until the next successful save archives the old record: unreadable reason or load notice. */
 let saveIssue = '', saveNotice = '';
 const renderer = new Renderer(el<HTMLCanvasElement>('world'));
+const pad = (n: number) => String(n).padStart(2, '0');
+const formatDuration = (d: Duration) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
+// Only validated modes are offered (ROADMAP P1); the rest wait for the P0 movement/distance decision.
+const TIME_MODE_NOTE = '회차 시작 시 고정되며 진행 중에는 바꿀 수 없어. 다른 배율은 이동·거리 모델 검증 후 제공.';
 function resetInput() {
   keys.clear();
   position = { x: 0, y: 0 };
@@ -97,6 +102,7 @@ function home() {
   input.maxLength = 80;
   input.placeholder = '비워두면 새 정글 생성';
   panel.append(input);
+  line('시간 배율', SUPPORTED_DAY_MINUTES.map(m => `하루 ${m}분`).join(' / '));
   const newBtn = button('새 탐사', () => {
     if (loaded && !confirm('현재 기술 테스트 회차를 새 월드로 교체할까?')) return;
     if (!loaded && saveIssue && !confirm('읽을 수 없는 저장을 별도 보관하고 새 탐사를 시작할까?')) return;
@@ -191,9 +197,14 @@ function showPanel(name: string, reason = '') {
   if (name === 'pause') {
     title('일시정지');
     paragraph(reason || '게임 시간은 정지되어 있어.');
-    buttons(button('계속하기', play, true), button('메인으로', () => {
+    buttons(button('계속하기', play, true), button('설정', () => showPanel('settings')), button('메인으로', () => {
       void returnHome()
     }));
+  } else if (name === 'settings') {
+    title('설정');
+    line('시간 배율 (이 회차)', `하루 ${s.config.dayMinutes}분`);
+    paragraph(TIME_MODE_NOTE, true);
+    buttons(button('돌아가기', () => showPanel('pause'), true));
   } else if (name === 'bag') {
     title('가방');
     const entries = Object.entries(s.bag);
@@ -202,12 +213,11 @@ function showPanel(name: string, reason = '') {
     paragraph('P0: 채집 및 보존 검증용. 수납·사용·제작은 P1 이후.', true);
     buttons(button('닫기', play, true));
   } else if (name === 'journal') {
-    title('탐사 현황');
+    title('생존 현황');
     line('시드', s.config.seed);
-    line('게임 경과', `${Math.floor((s.seconds - 28800) / 60)}분`);
+    line('생존 시간', formatDuration(survivalTime(s)));
     line('확보한 물자', `${Object.values(s.bag).reduce((a, b) => a + b, 0)}개`);
     line('이동 거리(테스트 단위)', `${Math.floor(s.distance)} u`);
-    line('시간 설정', `${s.config.dayMinutes}분 / 하루`);
     paragraph('실제 거리 환산과 생리·구조 규칙은 아직 적용하지 않았어.', true);
     buttons(button('닫기', play, true));
   } else if (name === 'actions') {
@@ -248,9 +258,9 @@ function doAction(id: string, kind?: 'collect' | 'inspect') {
 }
 function updateHud() {
   if (!sim) return;
-  const s = sim.state, day = Math.floor(s.seconds / 86400) + 1, hour = Math.floor(s.seconds / 3600) % 24, min = Math.floor(s.seconds / 60) % 60;
-  el('day').textContent = `DAY ${String(day).padStart(2, '0')}`;
-  el('time').textContent = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+  const s = sim.state, clock = worldClock(s);
+  el('day').textContent = `DAY ${pad(clock.day)}`;
+  el('time').textContent = `${pad(clock.hour)}:${pad(clock.minute)}`;
   const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
   el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '강', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대' })[t];
   el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
@@ -337,7 +347,7 @@ el('journal').onclick = () => {
 const moveKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sim && !storageError) {
-    if (mode === 'play') pauseFor('일시정지'); else if (['pause', 'bag', 'journal', 'actions'].includes(mode)) play();
+    if (mode === 'play') pauseFor('일시정지'); else if (['pause', 'settings', 'bag', 'journal', 'actions'].includes(mode)) play();
     return
   }
   if (!running() || e.target instanceof HTMLInputElement) return;

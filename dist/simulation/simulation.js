@@ -1,5 +1,13 @@
 import { GENERATOR_VERSION, TILE, dist } from '../world/world.js';
-export const STEP = 1 / 30;
+/** Fixed simulation step: 30 steps per real second while the game runs. */
+export const STEPS_PER_SECOND = 30, STEP = 1 / STEPS_PER_SECOND;
+/** Integer game milliseconds advanced per step: 86,400,000 ms / (dayMinutes * 60 s * 30 steps). */
+export function gameMsPerStep(dayMinutes) {
+    const ms = 86_400_000 / (dayMinutes * 60 * STEPS_PER_SECOND);
+    if (!Number.isInteger(ms))
+        throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
+    return ms;
+}
 /** Bump when action/physiology/time rules change results for the same inputs. */
 export const RULES_VERSION = 1;
 /** Bump when item/entity definitions (kinds, ids, labels' meaning) change. */
@@ -11,26 +19,28 @@ export function newRunId() {
     return Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 }
 export function newConfig(seed, runId = newRunId()) {
-    return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20 };
+    return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60 };
 }
 export function newState(world, runId) {
-    return { config: newConfig(world.seed, runId), ...world.start, seconds: 8 * 3600, distance: 0, collected: {}, bag: {}, revision: 0, facing: 4 };
+    return { config: newConfig(world.seed, runId), ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, collected: {}, bag: {}, revision: 0, facing: 4 };
 }
 export const LABELS = { tree: '나무', bush: '수풀', stone: '돌', branch: '나뭇가지', fruit: '미확인 열매', camp: '버려진 야영지', water: '강물' };
 export class Simulation {
     world;
     state;
-    gameSecondsPerRealSecond;
+    msPerStep;
     constructor(world, state) {
         this.world = world;
         this.state = state;
         if (world.seed !== state.config.seed)
             throw Error('월드 시드와 회차 설정 불일치');
-        this.gameSecondsPerRealSecond = 1440 / state.config.dayMinutes;
+        this.msPerStep = gameMsPerStep(state.config.dayMinutes);
     }
-    tick(dx, dy, dt = STEP) {
-        if (![dx, dy, dt].every(Number.isFinite) || dt <= 0 || dt > .1)
+    /** Advance exactly one fixed step. Callers accumulate real time; never call while paused. */
+    tick(dx, dy) {
+        if (!Number.isFinite(dx) || !Number.isFinite(dy))
             return;
+        const dt = STEP;
         const len = Math.hypot(dx, dy);
         if (len > 1) {
             dx /= len;
@@ -48,7 +58,8 @@ export class Simulation {
             s.distance += Math.hypot(s.x - ox, s.y - oy);
             s.facing = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
         }
-        s.seconds += dt * this.gameSecondsPerRealSecond;
+        s.elapsedMs += this.msPerStep;
+        s.activeTicks++;
     }
     targets() {
         const s = this.state;

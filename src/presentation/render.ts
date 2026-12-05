@@ -1,6 +1,7 @@
 import { TILE, SIZE, WORLD, type Entity, type Terrain } from '../world/world.js';
 import { random } from '../core/rng.js';
 import type { Simulation } from '../simulation/simulation.js';
+import { worldClock } from '../simulation/time.js';
 const tileColors: Record<Terrain, string[]> = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'] };
 function bitmap(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
   const a = document.createElement('canvas');
@@ -187,7 +188,7 @@ export class Renderer {
       } else c.drawImage(im, Math.round(e.x - 24), Math.round(e.y - 30));
     }
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
-    const hour = (s.seconds / 3600) % 24;
+    const hour = worldClock(s).hourOfDay;
     const night = hour < 6 || hour >= 19;
     const gradient = c.createRadialGradient((s.x - ox) * zoom, (s.y - oy) * zoom, night ? 35 : 90, (s.x - ox) * zoom, (s.y - oy) * zoom, Math.max(w, h) * .67);
     gradient.addColorStop(0, night ? 'rgba(7,15,25,.22)' : 'rgba(14,23,16,0)');

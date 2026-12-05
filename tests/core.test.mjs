@@ -43,12 +43,12 @@ test('harvesting is unique and survives chunk reload & save restore', () => {
 test('fixed tick time and movement, no advancement without tick', () => {
   const w = new World('clock'), s = newState(w), sim = new Simulation(w, s);
   for (let i = 0; i < 30; i++)sim.tick(0, 0);
-  assert.ok(Math.abs(s.seconds - 28872) < 1e-6);
-  const t = s.seconds;
-  sim.tick(0, 0, 100);
-  assert.equal(s.seconds, t);
+  assert.equal(s.elapsedMs, 72000, '1 real second = 72 game seconds at 20 min/day, exact integer');
+  assert.equal(s.activeTicks, 30);
+  const t = s.elapsedMs;
   sim.tick(NaN, 0);
-  assert.equal(s.seconds, t);
+  assert.equal(s.elapsedMs, t);
+  assert.equal(s.activeTicks, 30);
   const d = s.distance;
   for (let i = 0; i < 30; i++)sim.tick(1, 0);
   assert.ok(s.distance > d);
@@ -68,7 +68,10 @@ test('collision against water and boundary', () => {
 test('invalid snapshot rejection', () => {
   const s = newState(new World('save'));
   assert.ok(validState(s));
-  assert.equal(validState({ ...s, seconds: NaN }), false);
+  assert.equal(validState({ ...s, elapsedMs: NaN }), false);
+  assert.equal(validState({ ...s, elapsedMs: 1.5 }), false, 'integer game ms');
+  assert.equal(validState({ ...s, activeTicks: -1 }), false);
+  assert.equal(validState({ ...s, config: { ...s.config, startMinuteOfDay: 1440 } }), false);
   assert.equal(validState({ ...s, bag: { fruit: -1 } }), false);
   assert.equal(validState({ ...s, config: { ...s.config, generatorVersion: 1.5 } }), false);
   assert.equal(validState({ ...s, config: { ...s.config, dayMinutes: 10 } }), false, 'unvalidated time mode');
