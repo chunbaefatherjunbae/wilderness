@@ -36,6 +36,9 @@ test('panels: every button is fully visible without scrolling', async ({ page, v
   await page.getByRole('button', { name: '다음: 능력 배분', exact: true }).click();
   await page.getByRole('button', { name: '야외 생존 기초', exact: true }).click();
   await check('allocate');
+  await page.getByRole('button', { name: '다음: 특성', exact: true }).click();
+  await page.getByRole('button', { name: '깊은 잠 −1', exact: true }).click();
+  await check('traits');
   await startRun(page);
   await page.locator('#journal').click();
   await page.getByRole('button', { name: '지도', exact: true }).click();

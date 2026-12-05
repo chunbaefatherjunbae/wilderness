@@ -53,10 +53,23 @@ test('allocation: points move between attributes and into skills; the saved run 
   await plus.click();
   await expect(plus).toBeDisabled(); // free points stop at level 2
   await expect(page.locator('#pointsLeft')).toHaveText(/숙련 남은 점수 0/);
-  await page.getByRole('button', { name: '이 능력으로 시작', exact: true }).click();
+  await page.getByRole('button', { name: '다음: 특성', exact: true }).click();
+  // Traits: a strength alone cannot start; a flaw pays for it; a same-group trait replaces the other.
+  const start = page.getByRole('button', { name: '이 캐릭터로 시작', exact: true });
+  await page.getByRole('button', { name: '깊은 잠 −1', exact: true }).click();
+  await expect(start).toBeDisabled();
+  await page.getByRole('button', { name: '땀이 많음 +1', exact: true }).click();
+  await expect(start).toBeEnabled();
+  await page.getByRole('button', { name: '얕은 잠 +1', exact: true }).click();
+  await expect(page.getByRole('button', { name: '깊은 잠 −1', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: '얕은 잠 +1', exact: true }).click(); // off again
+  await page.getByRole('button', { name: '깊은 잠 −1', exact: true }).click();
+  await expect(page.locator('#traitPoints')).toHaveText(/특성 점수 0 · 2\/4개/);
+  await start.click();
   await expect(page.locator('#hud')).toBeVisible();
   await expect.poll(async () => (await idb(page, 'get', 'active'))?.current.config.attributes).toEqual({ STR: 10, END: 10, AGI: 1, DEX: 5, PER: 5, CON: 5, WIL: 5 });
   expect((await idb(page, 'get', 'active')).current.config.skills).toEqual({ medical: 3, survival: 1, forage: 2 });
+  expect((await idb(page, 'get', 'active')).current.config.traits).toEqual(['heavy_sweater', 'deep_sleeper']);
 });
 
 test('medic sees a diagnosis and can treat from the bag; a guide only feels the symptoms', async ({ page }) => {

@@ -2,6 +2,7 @@
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
 import { ITEMS, RECIPES, type ItemId } from '../content/content.js';
 import { PROFESSIONS, allocationProblem } from '../content/professions.js';
+import { traitProblem } from '../content/traits.js';
 import { validBody } from '../simulation/body.js';
 import { validMap } from '../simulation/map.js';
 import { chunkKeyAt } from '../world/world.js';
@@ -19,9 +20,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  *     two fruit species (generator v3).
  * v9: P1 M5b - explored map, body.sprain.
  * v10: P2 M1 - attributes and free skill points in the run config (rules v8).
- * v4-v9 were short-lived development builds: archived with an explanation, not migrated.
+ * v11: P2 M2 - traits in the run config (rules v9).
+ * v4-v10 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 export type SaveRecord = { schemaVersion: typeof SCHEMA_VERSION; current: State; previous?: State };
 export type Loaded =
   | { status: 'empty' }
@@ -42,7 +44,7 @@ function validConfig(c: unknown): c is RunConfig {
     && positiveInt(k.generatorVersion) && positiveInt(k.rulesVersion) && positiveInt(k.contentVersion)
     && (SUPPORTED_DAY_MINUTES as readonly number[]).includes(k.dayMinutes) && nonNegativeInt(k.startMinuteOfDay) && k.startMinuteOfDay < 1440
     && typeof k.professionId === 'string' && Object.hasOwn(PROFESSIONS, k.professionId) && k.scenarioId === PROFESSIONS[k.professionId].scenario
-    && allocationProblem(k.professionId, k.attributes, k.skills) === '';
+    && allocationProblem(k.professionId, k.attributes, k.skills) === '' && traitProblem(k.traits) === '';
 }
 const ENTITY_ID = /^(starter:[0-2]|\d+:\d+:(branch|fruit_red|fruit_yellow|stone))$/;
 function validRemoved(r: unknown) {
@@ -134,7 +136,7 @@ export function parseRecord(raw: unknown): Loaded {
   const version = raw.schemaVersion;
   if (typeof version === 'number' && version > SCHEMA_VERSION) return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
   if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3)) return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-  if (typeof version === 'number' && version >= 4 && version <= 9) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
+  if (typeof version === 'number' && version >= 4 && version <= 10) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
   if (version !== SCHEMA_VERSION) return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };
   const candidates = [raw.current, raw.previous].map(s => validState(s) ? s : undefined);
   const [current, previous] = candidates.map(s => s && compatible(s) ? s : undefined);

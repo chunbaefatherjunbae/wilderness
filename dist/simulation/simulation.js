@@ -5,6 +5,7 @@ import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, worsened } from './body.js';
 import { schedule, takeDue } from '../core/events.js';
 import { ATTR, PROFESSIONS, allocationProblem, baseAttributes, finalAttribute } from '../content/professions.js';
+import { TRAITS, traitProblem } from '../content/traits.js';
 import { VIEWPOINT_REVEAL, WALK_REVEAL, cellOf, emptyMap, reveal } from './map.js';
 /** Fixed simulation step: 30 steps per real second while the game runs. */
 export const STEPS_PER_SECOND = 30, STEP = 1 / STEPS_PER_SECOND;
@@ -15,8 +16,8 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. */
-export const RULES_VERSION = 8;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. */
+export const RULES_VERSION = 9;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. */
 export const CONTENT_VERSION = 5;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -38,10 +39,10 @@ export function newRunId() {
 }
 export function newConfig(seed, runId = newRunId(), professionId = 'guide', character) {
     const p = PROFESSIONS[professionId], c = character ?? { attributes: baseAttributes(), skills: p.skills };
-    const why = allocationProblem(professionId, c.attributes, c.skills);
+    const why = allocationProblem(professionId, c.attributes, c.skills) || traitProblem(c.traits ?? []);
     if (why)
         throw Error('캐릭터 배분 오류: ' + why);
-    return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60, scenarioId: p.scenario, professionId, skills: { ...c.skills }, attributes: { ...c.attributes } };
+    return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60, scenarioId: p.scenario, professionId, skills: { ...c.skills }, attributes: { ...c.attributes }, traits: [...(c.traits ?? [])] };
 }
 /**
  * Starting gear (spec §6): one roll per candidate on the run's game RNG (seed + runId + index), so the result never
@@ -131,7 +132,7 @@ export class Simulation {
         const s = this.state;
         if (!TRIP.terrains.includes(this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE))))
             return [];
-        const p = (this.dark() ? TRIP.dark : TRIP.day) * Math.max(0, 1 - TRIP.perSurvival * this.skill('survival')) * this.less('AGI');
+        const p = (this.dark() ? TRIP.dark : TRIP.day) * Math.max(0, 1 - TRIP.perSurvival * this.skill('survival')) * this.less('AGI') * this.trait('trip') * (this.dark() ? this.trait('tripDark') : 1);
         if (random(s.config.seed, s.config.runId, 'trip', Math.floor(s.elapsedMs / 60_000)) >= p)
             return [];
         s.body = { ...s.body, sprain: Math.min(MAX.sprain, s.body.sprain + TRIP.sprainMs) };
@@ -157,7 +158,7 @@ export class Simulation {
     step(ms, mode) {
         const s = this.state, messages = [], before = levels(s.body);
         s.elapsedMs += ms;
-        s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') });
+        s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover'), water: this.trait('water'), energy: this.trait('energy') });
         if (s.body.health === 0)
             return [this.end('dead', DEATH_CAUSE[critical(s.body) ?? 'water'])];
         const worse = worsened(before, levels(s.body));
@@ -188,7 +189,7 @@ export class Simulation {
         }
         if (event.type === 'poison') {
             // Delayed onset (GDD G05): stacks with earlier meals up to the cap. Danger wakes a sleeper via step().
-            s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + POISON.sickMs) };
+            s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + Math.round(POISON.sickMs * this.trait('sickMs'))) };
             return ['배가 아프고 메스껍다.'];
         }
         if (event.type === 'rescueClose') {
@@ -303,6 +304,10 @@ export class Simulation {
     }
     less(a) {
         return 1 - ATTR.step * (this.attr(a) - ATTR.base);
+    }
+    /** Product of the character's trait multipliers for one rule hook (1 when no trait touches it). */
+    trait(e) {
+        return this.state.config.traits.reduce((f, id) => f * (TRAITS[id].effect[e] ?? 1), 1);
     }
     /** Carry limits for this character: strength scales the mass limits, not the bag volume. */
     limits() {

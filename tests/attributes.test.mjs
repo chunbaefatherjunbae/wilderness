@@ -6,7 +6,7 @@ import { World } from '../dist/world/world.js';
 import { Simulation, newState, newConfig } from '../dist/simulation/simulation.js';
 import { ATTR, allocationProblem, attributePointsLeft, baseAttributes, skillPointsLeft } from '../dist/content/professions.js';
 import { CARRY } from '../dist/content/content.js';
-import { drain, START } from '../dist/simulation/body.js';
+import { drain, NEUTRAL, START } from '../dist/simulation/body.js';
 import { validState } from '../dist/storage/schema.js';
 
 const world = new World('attributes');
@@ -58,13 +58,13 @@ test('STR scales the mass limits, not the bag volume', () => {
 
 test('END slows walking drain only; CON slows damage; WIL speeds rest', () => {
   const H = 3_600_000;
-  const walk = drain(START, H, 'walk'), fit = drain(START, H, 'walk', 1, { move: .8, damage: 1, recover: 1 });
+  const walk = drain(START, H, 'walk'), fit = drain(START, H, 'walk', 1, { ...NEUTRAL, move: .8, damage: 1, recover: 1 });
   assert.ok(START.water - fit.water < START.water - walk.water);
-  assert.deepEqual(drain(START, H, 'idle', 1, { move: .8, damage: 1, recover: 1 }), drain(START, H, 'idle'));
+  assert.deepEqual(drain(START, H, 'idle', 1, { ...NEUTRAL, move: .8, damage: 1, recover: 1 }), drain(START, H, 'idle'));
   const dry = { ...START, water: 0 };
-  assert.ok(drain(dry, H, 'idle', 1, { move: 1, damage: .8, recover: 1 }).health > drain(dry, H, 'idle').health);
+  assert.ok(drain(dry, H, 'idle', 1, { ...NEUTRAL, move: 1, damage: .8, recover: 1 }).health > drain(dry, H, 'idle').health);
   const tired = { ...START, fatigue: 15 * H };
-  assert.ok(drain(tired, H, 'rest', 1, { move: 1, damage: 1, recover: 1.2 }).fatigue < drain(tired, H, 'rest').fatigue);
+  assert.ok(drain(tired, H, 'rest', 1, { ...NEUTRAL, move: 1, damage: 1, recover: 1.2 }).fatigue < drain(tired, H, 'rest').fatigue);
   // Through the simulation: a high-END character loses less water over the same walk.
   const walked = a => { const { s, sim } = run(a); for (let i = 0; i < 300; i++) sim.tick(1, 0); return s.body.water; };
   assert.ok(walked(attrs({ END: 10, STR: 4 })) > walked(baseAttributes()));

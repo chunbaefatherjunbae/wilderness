@@ -2,6 +2,7 @@ import { World, TILE } from '../world/world.js';
 import { COMPRESSED, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
 import { symptoms } from '../simulation/body.js';
 import { CARRY, ENTITIES, ITEMS, RECIPES, TAG_LABEL } from '../content/content.js';
+import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, skillPointsLeft } from '../content/professions.js';
 import { clockAt, playTimeMs, survivalTime, worldClock } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
@@ -267,7 +268,37 @@ function allocate(seed, id, chosen, skills, pick = 'attr:STR') {
     plus.disabled = !inc;
     minus.setAttribute('aria-label', '낮추기');
     plus.setAttribute('aria-label', '올리기');
-    buttons(button('뒤로', () => chooseProfession(seed, id)), minus, plus, button('이 능력으로 시작', () => void startNew(seed, id, { attributes: chosen, skills }), true));
+    buttons(button('뒤로', () => chooseProfession(seed, id)), minus, plus, button('다음: 특성', () => chooseTraits(seed, id, chosen, skills, []), true));
+}
+/**
+ * Traits (P2-M2): tap toggles a trait; one of the same group replaces the other. Flaws give points, strengths spend
+ * them; start stays disabled until the list is valid (traitProblem), with the reason shown.
+ */
+function chooseTraits(seed, id, chosen, skills, traits, last) {
+    beginPanel('traits');
+    panel.classList.add('wide');
+    title(`특성 · ${PROFESSIONS[id].label}`);
+    const why = traitProblem(traits);
+    paragraph(`특성 점수 ${traitPoints(traits)} · ${traits.length}/${TRAIT_MAX}개 (단점으로 얻은 점수를 장점에 써. 고르지 않아도 돼)`, true);
+    panel.lastElementChild.id = 'traitPoints';
+    const d = document.createElement('div');
+    d.className = 'chips traits';
+    for (const t of TRAIT_IDS.map(k => TRAITS[k])) {
+        const on = traits.includes(t.id);
+        const b = button(`${t.label} ${t.cost > 0 ? `−${t.cost}` : `+${-t.cost}`}`, () => {
+            const next = on ? traits.filter(x => x !== t.id) : [...traits.filter(x => !t.group || TRAITS[x].group !== t.group), t.id];
+            chooseTraits(seed, id, chosen, skills, next.length > TRAIT_MAX ? traits : next, t.id);
+        }, on);
+        b.setAttribute('aria-pressed', String(on));
+        d.append(b);
+    }
+    panel.append(d);
+    paragraph(last ? `${TRAITS[last].label}: ${TRAITS[last].note} (임시 수치)` : '장점은 점수를 쓰고(−), 단점은 점수를 준다(+).', true);
+    if (why)
+        paragraph(why, true);
+    const start = button('이 캐릭터로 시작', () => void startNew(seed, id, { attributes: chosen, skills, traits }), true);
+    start.disabled = !!why;
+    buttons(button('뒤로', () => allocate(seed, id, chosen, skills)), start);
 }
 function applyUpdate() {
     if (!updateWorker || mode !== 'home' || saveQueue?.busy)
