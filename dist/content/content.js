@@ -30,6 +30,7 @@ export const ITEMS = {
     cordage: { id: 'cordage', label: '노끈', massG: 120, volumeMl: 150, tags: ['cord'] },
     // [임시] P2-M6 gear perception: lights the dark like a fire while its battery lasts (FLASHLIGHT, State.battery).
     flashlight: { id: 'flashlight', label: '손전등', massG: 200, volumeMl: 200, tags: ['light'] },
+    matches: { id: 'matches', label: '성냥', massG: 2, volumeMl: 5, tags: ['ignite'] },
     rope: { id: 'rope', label: '로프', massG: 500, volumeMl: 800, tags: ['cord'] },
     forage_kit: { id: 'forage_kit', label: '채집 도구', massG: 400, volumeMl: 600, tags: ['forage_tool'] },
     bandage: { id: 'bandage', label: '붕대', massG: 30, volumeMl: 60, tags: ['medical'] },
@@ -81,10 +82,12 @@ export const ENTITIES = {
 };
 /** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */
 export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
+/** [임시] Lighting a fire: a match (1 min, always) or a bow drill with a cord (30 min, 35% + 15% per survival level, nothing used up on failure). */
+export const IGNITE = { matchMs: 60_000, drillMs: 1_800_000, drillBase: .35, drillPerSurvival: .15 };
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
 /** [임시] Searching the expedition camp once (P2-M5): 30 game min; each item rolled once per run (seed + runId). */
-export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }, { item: 'gloves', chance: .5 }, { item: 'boots', chance: .4 }, { item: 'flashlight', chance: .4 }] };
+export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }, { item: 'gloves', chance: .5 }, { item: 'boots', chance: .4 }, { item: 'flashlight', chance: .4 }, { item: 'matches', chance: .6, n: 8 }] };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**

@@ -35,7 +35,7 @@ test('drop one item from the bag, see it in the world, pick it back up', async (
 
 test('craft: blocked recipes say why; a campfire gets built where the player stands', async ({ page }, info) => {
   const s = newState(world, 'e2e-craft');
-  s.bag = { branch: 6, stone: 3 };
+  s.bag = { branch: 6, stone: 3, matches: 1 };
   await seedActive(page, record(s));
   await resumeRun(page);
   await page.locator('#bag').click();
@@ -46,6 +46,10 @@ test('craft: blocked recipes say why; a campfire gets built where the player sta
   await expect(page.locator('#action')).toHaveText('중단');
   // 20 game minutes ≈ 17 s real at the 20-minute day.
   await expect(page.locator('#toast')).toHaveText('모닥불을 만들었다.', { timeout: 25_000 });
+  // Built fires are laid, not lit (rules v26): light it with the match.
+  await expect(page.locator('#action')).toHaveText('불 붙이기');
+  await page.locator('#action').click();
+  await expect(page.locator('#toast')).toHaveText('불이 붙었다.', { timeout: 10_000 });
   await expect(page.locator('#action')).toHaveText('땔감 넣기');
   await page.screenshot({ path: info.outputPath('campfire.png') });
   await expect.poll(async () => (await piles(page)).map(p => p.kind)).toEqual(['campfire']);

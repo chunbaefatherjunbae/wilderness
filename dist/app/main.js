@@ -45,7 +45,7 @@ const formatClock = (s, ms) => {
     return `DAY ${pad(c.day)} ${pad(c.hour)}:${pad(c.minute)}`;
 };
 const OUTCOME_TITLE = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
-const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', search: '뒤지기', inspect: '조사' };
+const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', ignite: '불 붙이기', search: '뒤지기', inspect: '조사' };
 /** Button word for the default action: cutting a bush reads as cutting, not picking up. */
 const actionLabel = (e) => sim.primary(e) === 'collect' && ENTITIES[e.kind].collect?.tool ? '베기' : ACTION_LABEL[sim.primary(e)];
 /** Compressed time while resting/sleeping: game ms per real ms (8 game hours in about 6 real seconds). */

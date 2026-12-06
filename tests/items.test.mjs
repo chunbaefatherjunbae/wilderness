@@ -100,8 +100,14 @@ test('campfire burns out in game time, stoking extends it (capped), and fire/she
   finish(sim, s);
   const fire = Object.values(s.placed).flat()[0];
   assert.equal(fire.kind, 'campfire');
-  assert.ok(sim.lit(fire));
+  assert.ok(!sim.lit(fire) && fire.ready, 'built fires are laid, not lit (rules v26)');
   assert.equal(s.bag.branch, 4);
+  assert.equal(sim.primary(sim.targetById(fire.id)), 'inspect', 'nothing to light it with');
+  s.bag.matches = 1;
+  assert.equal(sim.primary(sim.targetById(fire.id)), 'ignite');
+  sim.begin(fire.id, 'ignite');
+  finish(sim, s);
+  assert.ok(sim.lit(fire) && !fire.ready && !s.bag.matches);
   assert.equal(sim.primary(sim.targetById(fire.id)), 'stoke');
   sim.begin(fire.id, 'stoke');
   finish(sim, s);

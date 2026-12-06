@@ -31,9 +31,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v18: P2 worn gear - state.worn by body slot (rules v19, content v12).
  * v19: P2 M6 2nd - state.battery (flashlight; rules v22, content v15).
  * v20: state.regrowAt (fruit regrowth; rules v23, content v16).
- * v4-v19 were short-lived development builds: archived with an explanation, not migrated.
+ * v21: campfire.ready (laid, never lit), matches (rules v26, content v17).
+ * v4-v20 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 20;
+export const SCHEMA_VERSION = 21;
 export type SaveRecord = { schemaVersion: typeof SCHEMA_VERSION; current: State; previous?: State };
 export type Loaded =
   | { status: 'empty' }
@@ -87,7 +88,7 @@ function validAction(a: unknown) {
     case 'eat': return x.target in ITEMS && !!ITEMS[x.target as ItemId].food;
     case 'rest': case 'sleep': return x.target === '' && Number.isInteger(hours) && hours >= 1 && hours <= 12;
     case 'pickup': return /^pile:\d+$/.test(x.target);
-    case 'stoke': return /^campfire:\d+$/.test(x.target);
+    case 'stoke': case 'ignite': return /^campfire:\d+$/.test(x.target);
     case 'craft': return x.target in RECIPES;
     case 'treat': case 'bandage': return x.target === '';
     case 'fill': return x.target === 'bottle';
@@ -124,7 +125,7 @@ function validPlaced(s: State) {
       const x = p.x as number, y = p.y as number, m = /^(pile|campfire|shelter|bed):(\d+)$/.exec(p.id);
       if (!m || m[1] !== p.kind || Number(m[2]) >= s.nextSeq || ![x, y].every(Number.isFinite) || x < 0 || y < 0 || x >= WORLD || y >= WORLD || chunkKeyAt(x, y) !== key) return false;
       if (p.kind === 'pile' && !(typeof p.item === 'string' && p.item in ITEMS && positiveInt(p.n) && validAges(p.ages, ITEMS[p.item as ItemId], p.n as number, s.elapsedMs))) return false;
-      if (p.kind === 'campfire' && !nonNegativeInt(p.fuelUntilMs)) return false;
+      if (p.kind === 'campfire' && !(nonNegativeInt(p.fuelUntilMs) && (p.ready === undefined || p.ready === true))) return false;
     }
   }
   return true;
@@ -159,7 +160,7 @@ export function parseRecord(raw: unknown): Loaded {
   const version = raw.schemaVersion;
   if (typeof version === 'number' && version > SCHEMA_VERSION) return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
   if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3)) return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-  if (typeof version === 'number' && version >= 4 && version <= 19) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
+  if (typeof version === 'number' && version >= 4 && version <= 20) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
   if (version !== SCHEMA_VERSION) return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };
   const candidates = [raw.current, raw.previous].map(s => validState(s) ? s : undefined);
   const [current, previous] = candidates.map(s => s && compatible(s) ? s : undefined);

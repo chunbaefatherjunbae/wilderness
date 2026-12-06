@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. */
-export const RULES_VERSION = 25;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. */
-export const CONTENT_VERSION = 16;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). */
+export const RULES_VERSION = 26;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. */
+export const CONTENT_VERSION = 17;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -353,8 +353,25 @@ export class Simulation {
             for (const [id, n] of fuel)
                 this.lose(id, n);
             const f = FACILITIES.campfire;
-            p.fuelUntilMs = Math.min(Math.max(p.fuelUntilMs, s.elapsedMs) + f.stokeMs, s.elapsedMs + f.maxFuelMs);
+            if (!this.lit(p))
+                return ['불이 꺼져 있다. 먼저 불을 붙여야 한다.'];
+            p.fuelUntilMs = Math.min(p.fuelUntilMs + f.stokeMs, s.elapsedMs + f.maxFuelMs);
             return ['불에 땔감을 넣었다.'];
+        }
+        if (a.kind === 'ignite') {
+            const p = this.placedById(a.target), why = p?.kind === 'campfire' ? this.cannotIgnite(p) : '대상이 사라졌다.';
+            if (why || p?.kind !== 'campfire')
+                return [why || '대상이 사라졌다.'];
+            if (s.bag.matches)
+                this.lose('matches', 1);
+            else if (random(s.config.seed, s.config.runId, 'ignite', a.seq) >= this.drillChance())
+                return ['활비비를 돌렸지만 불씨가 살지 않았다.'];
+            if (!p.ready)
+                for (const [id, n] of pickInputs(s.bag, [{ tag: 'fuel', n: 1 }]))
+                    this.lose(id, n);
+            p.fuelUntilMs = s.elapsedMs + (p.ready ? FACILITIES.campfire.burnMs : FACILITIES.campfire.stokeMs);
+            delete p.ready;
+            return ['불이 붙었다.'];
         }
         if (a.kind === 'craft')
             return [this.finishCraft(a.target)];
@@ -366,11 +383,11 @@ export class Simulation {
             BASECAMP.loot.forEach((l, i) => {
                 if (random(s.config.seed, s.config.runId, 'camp', i) >= l.chance)
                     return;
-                const k = Math.min(1, room(s.bag, l.item, this.limits()));
+                const n = l.n ?? 1, k = Math.min(n, room(s.bag, l.item, this.limits()));
                 if (k)
-                    this.gain(l.item, 1);
-                else
-                    this.put(l.item, 1); // no room: left at your feet, never lost
+                    this.gain(l.item, k);
+                if (n > k)
+                    this.put(l.item, n - k); // no room: left at your feet, never lost
                 found.push(ITEMS[l.item].label);
             });
             return [found.length ? `야영지를 뒤져 찾았다: ${found.join(', ')}.` : '쓸 만한 것이 남아 있지 않았다.'];
@@ -807,9 +824,21 @@ export class Simulation {
                 return '주울 수 없다.';
             return room(s.bag, p.item, this.limits()) ? this.start('pickup', p.id, PICKUP_MS, `${ITEMS[p.item].label} 줍는 중…`) : noRoom(s.bag, p.item, 1, this.limits());
         }
+        if (kind === 'ignite') {
+            const p = this.placedById(e.id);
+            if (p?.kind !== 'campfire')
+                return '불을 피울 곳이 아니다.';
+            const why = this.cannotIgnite(p);
+            if (why)
+                return why;
+            return s.bag.matches ? this.start('ignite', p.id, IGNITE.matchMs, '성냥으로 불을 붙이는 중…') : this.start('ignite', p.id, IGNITE.drillMs, '활비비로 불씨를 만드는 중…');
+        }
         if (kind === 'stoke') {
             if (e.kind !== 'campfire')
                 return '불이 없다.';
+            const fire = this.placedById(e.id);
+            if (fire?.kind === 'campfire' && !this.lit(fire))
+                return '불이 꺼져 있다. 먼저 불을 붙여야 한다.';
             return pickInputs(s.bag, [{ tag: 'fuel', n: 1 }]) ? this.start('stoke', e.id, STOKE_MS, '땔감을 넣는 중…') : '땔감이 없다.';
         }
         if (!def.collect)
@@ -867,7 +896,7 @@ export class Simulation {
             return `${obj(r.label)} 만들었다.` + this.knapCut(id) + worn;
         }
         const kind = r.make.facility, seq = s.nextSeq++, at = this.placeSpot();
-        this.addPlaced(kind === 'campfire' ? { id: `campfire:${seq}`, kind, ...at, fuelUntilMs: s.elapsedMs + FACILITIES.campfire.burnMs } : { id: `${kind}:${seq}`, kind, ...at });
+        this.addPlaced(kind === 'campfire' ? { id: `campfire:${seq}`, kind, ...at, fuelUntilMs: s.elapsedMs, ready: true } : { id: `${kind}:${seq}`, kind, ...at });
         return `${obj(r.label)} 만들었다.` + worn;
     }
     /** Drop `n` of `item` from the bag where the player stands (instant, GDD G06: stays in the world). */
@@ -983,7 +1012,25 @@ export class Simulation {
         if (p.kind !== 'campfire')
             return ENTITIES[p.kind].inspect;
         const left = p.fuelUntilMs - this.state.elapsedMs;
-        return left <= 0 ? '불이 꺼져 있다. 땔감을 넣으면 다시 피울 수 있다.' : left < 2 * HOUR ? '불이 약해지고 있다.' : '불이 잘 타고 있다.';
+        if (left > 0)
+            return left < 2 * HOUR ? '불이 약해지고 있다.' : '불이 잘 타고 있다.';
+        const how = this.state.bag.matches ? '성냥으로 붙일 수 있다.' : hasTool(this.state.bag, 'cord') ? `성냥이 없어 활비비로 불씨를 만들어야 한다(성공 ${Math.round(this.drillChance() * 100)}% 정도).` : '불을 붙일 성냥이나 활비비에 쓸 끈이 없다.';
+        return (p.ready ? '장작을 쌓아 두었다. ' : '불이 꺼져 있다. 땔감 하나를 넣고 다시 붙여야 한다. ') + how;
+    }
+    /** Why this fire cannot be lit now ('' if it can): already burning, no fuel for a dead fire, nothing to light it with. */
+    cannotIgnite(p) {
+        const bag = this.state.bag;
+        if (this.lit(p))
+            return '이미 타고 있다.';
+        if (!p.ready && !pickInputs(bag, [{ tag: 'fuel', n: 1 }]))
+            return '다시 피울 땔감이 없다.';
+        if (!bag.matches && !hasTool(bag, 'cord'))
+            return '불을 붙일 성냥이나 활비비에 쓸 끈이 없다.';
+        return '';
+    }
+    /** Bow drill success chance: outdoor survival helps. */
+    drillChance() {
+        return Math.min(1, IGNITE.drillBase + IGNITE.drillPerSurvival * this.skill('survival'));
     }
     load() {
         return load(this.state.bag);
@@ -1010,8 +1057,12 @@ export class Simulation {
             return 'pickup';
         if (e.kind === 'basecamp')
             return this.state.campLooted ? 'inspect' : 'search';
-        if (e.kind === 'campfire')
+        if (e.kind === 'campfire') {
+            const p = this.placedById(e.id);
+            if (p?.kind === 'campfire' && !this.lit(p))
+                return this.cannotIgnite(p) ? 'inspect' : 'ignite';
             return pickInputs(this.state.bag, [{ tag: 'fuel', n: 1 }]) ? 'stoke' : 'inspect';
+        }
         return ENTITIES[e.kind].collect ? 'collect' : ENTITIES[e.kind].drink ? 'drink' : 'inspect';
     }
     targets() {
