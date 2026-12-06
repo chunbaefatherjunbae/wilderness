@@ -935,7 +935,7 @@ function siteGuide(view: Parameters<typeof toScreen>[0], origin: Parameters<type
  * Owner request 2026-12-06: things that make a sound are also marked where they are (a ripple and a word on screen, an
  * arrow at the screen edge when off screen), so play with the sound off still hears them. Pulses repeat per source.
  */
-const CUE: Record<Cue, { everyMs: number; word: string }> = { boar: { everyMs: 2600, word: '그르릉' }, charge: { everyMs: 750, word: '꾸에엑!' }, mate: { everyMs: 7000, word: '으으…' } };
+const CUE: Record<Cue, { everyMs: number; word: string }> = { boar: { everyMs: 2600, word: '그르릉' }, charge: { everyMs: 750, word: '꾸에엑!' }, mate: { everyMs: 7000, word: '으으…' }, mosquito: { everyMs: 5000, word: '앵앵' } };
 let cueNext: Record<string, number> = {}, nextStep = 0, nextCrackle = 0, lastSeq = -1, lastHurt = -1, lastRun = '';
 /** One-shot at the start of each action (presentation only). */
 const ACTION_FX: Partial<Record<string, Parameters<Sound['fx']>[0]>> = { collect: 'rustle', pickup: 'rustle', search: 'rustle', hunt: 'rustle', craft: 'knock', bandage: 'rustle', treat: 'rustle', aid: 'rustle', fish: 'splash', clam: 'rustle', climb: 'rustle', fill: 'splash', drink: 'gulp', eat: 'gulp', stoke: 'knock', ignite: 'knock', dry: 'knock', boil: 'knock' };

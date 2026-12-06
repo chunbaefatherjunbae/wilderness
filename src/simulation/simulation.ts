@@ -531,8 +531,9 @@ export class Simulation {
    * it also reads with the sound off). Boars grunt within twice the alert range or while alert/charging; the living
    * mate groans within MATE.hearTiles.
    */
-  sounds(): { id: string; kind: 'boar' | 'charge' | 'mate'; x: number; y: number }[] {
-    const s = this.state, out: { id: string; kind: 'boar' | 'charge' | 'mate'; x: number; y: number }[] = [];
+  sounds(): { id: string; kind: 'boar' | 'charge' | 'mate' | 'mosquito'; x: number; y: number }[] {
+    const s = this.state, out: { id: string; kind: 'boar' | 'charge' | 'mate' | 'mosquito'; x: number; y: number }[] = [];
+    if (this.mosquitoes()) out.push({ id: 'mosquito', kind: 'mosquito', x: s.x + 20, y: s.y - 24 }); // right by the ear
     for (const a of s.animals) if (a.mode === 'charge' || a.mode === 'alert' || (a.mode === 'wander' && dist(s, a) <= BOAR.alertTiles * 2 * TILE)) out.push({ id: a.id, kind: a.mode === 'charge' ? 'charge' : 'boar', x: a.x, y: a.y });
     const m = this.mateSpot();
     if (m && (s.mate === 'unheard' || s.mate === 'heard') && dist(s, m) <= MATE.hearTiles * TILE) out.push({ id: 'mate', kind: 'mate', x: m.x, y: m.y });

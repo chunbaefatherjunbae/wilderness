@@ -508,6 +508,8 @@ export class Simulation {
      */
     sounds() {
         const s = this.state, out = [];
+        if (this.mosquitoes())
+            out.push({ id: 'mosquito', kind: 'mosquito', x: s.x + 20, y: s.y - 24 }); // right by the ear
         for (const a of s.animals)
             if (a.mode === 'charge' || a.mode === 'alert' || (a.mode === 'wander' && dist(s, a) <= BOAR.alertTiles * 2 * TILE))
                 out.push({ id: a.id, kind: a.mode === 'charge' ? 'charge' : 'boar', x: a.x, y: a.y });

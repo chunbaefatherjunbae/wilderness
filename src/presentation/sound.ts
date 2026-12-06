@@ -1,6 +1,6 @@
 // Synthesised sound (WebAudio, no sample files: nothing to license). Presentation only: it reads the simulation and never
 // changes it. Silent until the first touch (browsers block audio before a gesture) and while the game is not running.
-export type Cue = 'boar' | 'charge' | 'mate';
+export type Cue = 'boar' | 'charge' | 'mate' | 'mosquito';
 
 export class Sound {
   private ctx?: AudioContext;
@@ -81,6 +81,9 @@ export class Sound {
       lp.frequency.value = 1400; g.gain.value = .6 * near;
       for (let i = 0; i < 3; i++) voice('sawtooth', 130, 80, i * .14, .12, .6);
       voice('square', 900, 420, .42, .25, .25);
+    } else if (kind === 'mosquito') { // a thin whine that wavers
+      lp.frequency.value = 4000; g.gain.value = .12 * near;
+      voice('sawtooth', 620, 560, 0, .5, .5); voice('sawtooth', 580, 640, .5, .5, .4);
     } else { // a long falling human groan
       lp.frequency.value = 700; g.gain.value = .45 * near;
       voice('triangle', 230, 160, 0, 1.3, .7);
