@@ -18,7 +18,6 @@ for (const [k, v] of Object.entries(anchors)) if (v.anchor) anchorOf[k.split('/'
 // Owner character pack A-v3 (2026-12-06): one look per profession (8 dirs x idle/2 walk), explorer action poses, the companion.
 const chars = new URL('../source/owner_chars_a3/', import.meta.url);
 for (const [k, v] of Object.entries(JSON.parse(await readFile(new URL('anchors.json', chars), 'utf8')).assets)) {
-  if (k.startsWith('companion/move/')) continue; // the mate never walks (yet)
   const name = 'c3_' + k.split('/').pop().replace('.png', '');
   images[name] = (await readFile(new URL(k, chars))).toString('base64');
   anchorOf[name] = v.anchor;
@@ -101,7 +100,6 @@ try {
     add('animal:boar', src.cook_boar, [16, 18]);
     for (const side of ['left', 'right']) {
       add(`mate:down:${side}`, src[`c3_companion_lie_${side}`], A(`c3_companion_lie_${side}`));
-      add(`mate:sit:${side}`, src[`c3_companion_sit_${side}`], A(`c3_companion_sit_${side}`));
     }
     // Effects (translucent RGBA): anchored at their centre unless noted.
     const mid = img => [Math.floor(img.width / 2), Math.floor(img.height / 2)];
@@ -116,6 +114,8 @@ try {
     for (const [job, file] of [['guide'], ['botanist'], ['zoologist'], ['medic'], ['carpenter'], ['cook'], ['fisher', 'fisherman'], ['hunter'], ['athlete'], ['unemployed'], ['soldier']].map(([j, f]) => [j, f ?? j]))
       ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'].forEach((dir, d) =>
         [['idle', 'idle'], ['0', 'walk_01'], ['1', 'walk_02']].forEach(([pose, f]) => add(`job:${job}:${d}:${pose}`, src[`c3_${file}_${f}_${dir}`], A(`c3_${file}_${f}_${dir}`))));
+    ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'].forEach((dir, d) =>
+      [['idle', 'idle'], ['0', 'walk_01'], ['1', 'walk_02']].forEach(([pose, f]) => add(`mate:${d}:${pose}`, src[`c3_companion_${f}_${dir}`], A(`c3_companion_${f}_${dir}`))));
     for (const act of ['gather', 'fish', 'rest', 'sleep', 'injured', 'drink', 'carry_walk']) for (const side of ['left', 'right']) for (const n of [0, 1])
       add(`act:${act}:${side}:${n}`, src[`c3_explorer_${act}_0${n + 1}_${side}`], A(`c3_explorer_${act}_0${n + 1}_${side}`));
     const used = cy + rowH;

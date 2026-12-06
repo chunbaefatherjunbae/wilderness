@@ -185,7 +185,7 @@ export const MONKEY = { chance: .15 };
  * Tended with a bandage or a first aid kit, they share what they know of the land (map) and their supplies; unfound
  * for `lastsMs` they die, and their belongings can be taken once.
  */
-export const MATE = { minTiles: 100, maxTiles: 180, hearTiles: 20, lastsMs: 96 * 3_600_000, aidMs: 1_200_000, revealCells: 12, gift: [{ item: 'matches', n: 4 }, { item: 'fruit_red_dried', n: 2 }], belongings: [{ item: 'bottle', n: 1 }, { item: 'bandage', n: 1 }, { item: 'matches', n: 3 }] };
+export const MATE = { followTiles: 1.6, followSpeed: 1.05, followLeapTiles: 10, minTiles: 100, maxTiles: 180, hearTiles: 20, lastsMs: 96 * 3_600_000, aidMs: 1_200_000, revealCells: 12, gift: [{ item: 'matches', n: 4 }, { item: 'fruit_red_dried', n: 2 }], belongings: [{ item: 'bottle', n: 1 }, { item: 'bandage', n: 1 }, { item: 'matches', n: 3 }] };
 export const SNAKE = { chance: .02, night: 2, gloves: .5, sickMs: 6 * 3_600_000 };
 /** [임시] Fords swell in a storm and stay too deep to wade into until this long after it. */
 export const FLOOD = { afterMs: 3 * 3_600_000 };

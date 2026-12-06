@@ -64,3 +64,33 @@ test('unfound for MATE.lastsMs the mate dies; their belongings can be taken once
   assert.equal(sim.primary(e), 'inspect');
   assert.ok(validState(s));
 });
+
+test('a tended mate follows the explorer, stops short, catches up when stuck far behind; saved and validated', async () => {
+  const { validState } = await import('../dist/storage/schema.js');
+  const { TILE } = await import('../dist/world/world.js');
+  const { Simulation, newState } = await import('../dist/simulation/simulation.js');
+  const { World } = await import('../dist/world/world.js');
+  const w = new World('follow'), s = newState(w, 'follow-1', 'medic'), sim = new Simulation(w, s);
+  const m = sim.mateSpot();
+  s.mate = 'helped'; s.mateAt = { ...m };
+  s.x = m.x + 6 * TILE; s.y = m.y;
+  s.body = { ...s.body, water: 60 * 3_600_000, energy: 200 * 3_600_000, fatigue: 0 };
+  const before = Math.hypot(s.x - s.mateAt.x, s.y - s.mateAt.y);
+  for (let i = 0; i < 90; i++) sim.tick(0, 0);
+  const after = Math.hypot(s.x - s.mateAt.x, s.y - s.mateAt.y);
+  assert.ok(after < before, `${before} -> ${after}`);
+  assert.ok(after >= 1.5 * TILE - 1);
+  assert.deepEqual(sim.mateSpot(), s.mateAt);
+  assert.ok(validState(JSON.parse(JSON.stringify(s))));
+  assert.equal(validState({ ...s, mateAt: { x: -5, y: 0 } }), false);
+});
+
+test('a following mate is never the action target', async () => {
+  const { Simulation, newState } = await import('../dist/simulation/simulation.js');
+  const { World, TILE } = await import('../dist/world/world.js');
+  const w = new World('follow'), s = newState(w, 'follow-2', 'medic'), sim = new Simulation(w, s);
+  const m = sim.mateSpot();
+  s.x = m.x + TILE; s.y = m.y;
+  s.mate = 'helped'; s.mateAt = { ...m };
+  assert.notEqual(sim.target()?.id, 'mate');
+});

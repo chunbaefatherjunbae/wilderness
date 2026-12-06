@@ -175,7 +175,7 @@ export function validState(v: unknown): v is State {
     && record(s.regrowAt) && Object.entries(s.regrowAt).every(([k, at]) => { const [chunk, id] = k.split('|'); return nonNegativeInt(at) && at > s.elapsedMs && s.removed[chunk]?.[id] === true && /:fruit_(red|yellow)$|^starter:1$/.test(id); })
     && record(s.worn) && Object.entries(s.worn).every(([slot, k]) => Object.hasOwn(SLOT_LABEL, slot) && typeof k === 'string' && k in ITEMS && ITEMS[k as ItemId].wear === slot)
     && record(s.ages) && Object.keys(s.ages).every(k => k in ITEMS && k in s.bag) && (Object.keys(ITEMS) as ItemId[]).every(k => !s.bag[k] && !(k in s.ages) || validAges(s.ages[k], ITEMS[k], s.bag[k] ?? 0, s.elapsedMs))
-    && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && validInjuries(s.injuries) && typeof s.campLooted === 'boolean' && typeof s.campNoticed === 'boolean' && ['unheard', 'heard', 'helped', 'dead', 'looted'].includes(s.mate) && (s.lifecycle === 'ended' || s.body.health > 0)
+    && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && validInjuries(s.injuries) && typeof s.campLooted === 'boolean' && typeof s.campNoticed === 'boolean' && ['unheard', 'heard', 'helped', 'dead', 'looted'].includes(s.mate) && (s.mateAt === undefined || (record(s.mateAt) && [s.mateAt.x, s.mateAt.y].every(v => Number.isFinite(v) && v >= 0 && v < WORLD))) && (s.lifecycle === 'ended' || s.body.health > 0)
     && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action) && validRescue(s) && validOutcome(s) && validEvents(s) && s.events.every(e => e.seq < s.nextSeq);
 }
 /** A valid state this build can actually resume: same generator/rules/content as the running code. */

@@ -19,7 +19,7 @@ export function gameMsPerStep(dayMinutes) {
     return ms;
 }
 /** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. */
-export const RULES_VERSION = 50;
+export const RULES_VERSION = 51;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. */
 export const CONTENT_VERSION = 32;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -118,6 +118,7 @@ export class Simulation {
             dy /= len;
         }
         const s = this.state, moving = len > .05;
+        this.follow(dt);
         if (moving) {
             // Moving cancels the running action (GDD G09: input release/cancel stops work immediately).
             if (s.action)
@@ -195,6 +196,29 @@ export class Simulation {
                 if (home && dist(s, home) > BOAR.calmTiles * TILE)
                     s.animals.push({ id, kind: 'boar', ...home, hx: home.x, hy: home.y, mode: 'wander', dir: 0, untilMs: s.elapsedMs });
             }
+    }
+    /**
+     * [임시] The tended mate walks after the explorer (a little faster, so it catches up) and stops two tiles short.
+     * shortcut: no path finding; when stuck far behind (> MATE.followLeapTiles) it steps out of the trees onto the explorer's
+     * spot, so it never gets lost. Upgrade to path finding if that shows.
+     */
+    follow(dt) {
+        const s = this.state, m = s.mate === 'helped' ? s.mateAt : undefined;
+        if (!m)
+            return;
+        const d = dist(s, m);
+        if (d <= MATE.followTiles * TILE)
+            return;
+        const dir = Math.atan2(s.y - m.y, s.x - m.x), step = WALK_SPEED * MATE.followSpeed * dt, x = m.x + Math.cos(dir) * step, y = m.y + Math.sin(dir) * step;
+        const ox = m.x, oy = m.y;
+        if (!this.stopped(m, x, m.y))
+            m.x = x;
+        if (!this.stopped(m, m.x, y))
+            m.y = y;
+        if (m.x === ox && m.y === oy && d > MATE.followLeapTiles * TILE) {
+            m.x = s.x;
+            m.y = s.y;
+        } // the explorer's own spot is always walkable
     }
     moveAnimal(a, dir, len) {
         const x = a.x + Math.cos(dir) * len, y = a.y + Math.sin(dir) * len;
@@ -441,6 +465,8 @@ export class Simulation {
     /** Indirect cue (GDD G07): smoke from the attacked camp, noticed once when close enough; perception widens it. */
     /** Where the injured mate lies: fixed by the world seed (reachable forest or clearing, MATE.min..maxTiles from the start). */
     mateSpot() {
+        if (this.state.mate === 'helped' && this.state.mateAt)
+            return this.state.mateAt;
         if (this.mateAt !== undefined)
             return this.mateAt ?? undefined;
         this.mateAt = null;
@@ -742,6 +768,7 @@ export class Simulation {
             this.lose(used, 1);
             s.mate = 'helped';
             const m = this.mateSpot(), c = cellOf(m.x, m.y);
+            s.mateAt = { ...m };
             s.map = reveal(s.map, c.cx, c.cy, MATE.revealCells);
             return [`동료의 상처를 돌봤다. 동료가 이 일대의 지형과 물길을 알려 주어 지도에 그렸다. 가진 것을 나눠 주었다: ${this.hand(MATE.gift).join(', ')}.`];
         }
@@ -1560,7 +1587,7 @@ export class Simulation {
     /** Run-state description for placed things (inspect), words not numbers. */
     describe(id) {
         if (id === 'mate')
-            return ({ unheard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, heard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, helped: '상처를 돌봐 준 동료가 기운을 차리고 쉬고 있다. 구조가 오면 함께 나갈 것이다.', dead: '늦었다. 동료는 이미 숨져 있다. 소지품이 곁에 남아 있다.', looted: '숨진 동료다. 소지품은 이미 챙겼다.' })[this.state.mate];
+            return ({ unheard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, heard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, helped: '상처를 돌봐 준 동료가 기운을 차리고 뒤따라 걷는다. 구조가 오면 함께 나갈 것이다.', dead: '늦었다. 동료는 이미 숨져 있다. 소지품이 곁에 남아 있다.', looted: '숨진 동료다. 소지품은 이미 챙겼다.' })[this.state.mate];
         const p = this.placedById(id);
         if (!p)
             return '';
@@ -1646,7 +1673,7 @@ export class Simulation {
         const s = this.state, site = s.rescue.phase === 'window' ? this.site() : undefined;
         const r = this.reach(), list = this.world.nearby(s.x, s.y, r + 24).filter(e => !isRemoved(s.removed, e) && dist(s, e) < r && e.kind !== 'tree' && e.kind !== 'palm' && (!SMALL_THINGS.includes(e.kind) || this.sees(e.x, e.y)) && (e.kind !== 'bush' || hasTool(s.bag, 'cutting'))); // bushes only matter with a blade
         const m = this.mateSpot();
-        if (m && dist(s, m) < r)
+        if (m && dist(s, m) < r && s.mate !== 'helped')
             list.push({ id: 'mate', kind: 'mate', x: m.x, y: m.y, radius: 0, variant: 0 });
         for (const a of s.animals)
             if (dist(s, a) < r)

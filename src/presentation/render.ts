@@ -303,6 +303,8 @@ export class Renderer {
   private animals = new Map<string, Phaser.GameObjects.Image>();
   private mate?: Phaser.GameObjects.Image;
   private readonly fx = new Map<string, Phaser.GameObjects.Image>();
+  private mateLast?: { x: number; y: number };
+  private mateDir = 2;
   private readonly shade = document.createElement('div');
   /** Darkens what the explorer is not facing (visual only; perception rules are unchanged). */
   private readonly cone = document.createElement('div');
@@ -542,7 +544,11 @@ export class Renderer {
       const mate = sim.mateSpot();
       if (mate) {
         // The expedition mate: lying down (sitting up once tended), greyed when dead. Without the atlas art, the explorer figure turned on its side.
-        const up = s.mate === 'helped', pose = `${up ? 'mate:sit' : 'mate:down'}:${s.x < mate.x ? 'left' : 'right'}`; // faces the explorer
+        // Tended: up on its feet, walking after the explorer (8 directions); otherwise lying, facing the explorer.
+        const moved = this.mateLast ? Math.hypot(mate.x - this.mateLast.x, mate.y - this.mateLast.y) : 0;
+        if (moved > .2) this.mateDir = (Math.round(Math.atan2(mate.y - this.mateLast!.y, mate.x - this.mateLast!.x) / (Math.PI / 4)) + 8) % 8;
+        this.mateLast = { ...mate };
+        const up = s.mate === 'helped', pose = up ? `mate:${this.mateDir}:${moved > .2 ? Math.floor(frame / 130) % 2 : 'idle'}` : `mate:down:${s.x < mate.x ? 'left' : 'right'}`;
         const im = this.mate ??= this.scene!.add.image(0, 0, WOODLAND);
         if (this.woodland?.has(pose)) im.setTexture(WOODLAND, pose).setOrigin(im.frame.pivotX, im.frame.pivotY).setAngle(0);
         else {
