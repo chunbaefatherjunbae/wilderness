@@ -446,7 +446,7 @@ export class World {
                 if (kind === 'fruit')
                     kind = random(this.seed, 'fruitSpecies', x, y) < .5 ? 'fruit_red' : 'fruit_yellow';
                 if (kind)
-                    list.push({ id: `${x}:${y}:${kind}`, kind, ...p, radius: kind === 'tree' ? 9 : kind === 'stone' ? 8 : 0, variant: hash(this.seed, 'visual', x, y) % 4 });
+                    list.push({ id: `${x}:${y}:${kind}`, kind, ...p, radius: kind === 'tree' ? 9 : 0 /* a pick-up stone is ankle-high: it never blocks */, variant: hash(this.seed, 'visual', x, y) % 4 });
                 else if (this.walkable(x, y) && r > .9 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => ['water', 'ford'].includes(this.terrain(x + dx, y + dy))))
                     list.push({ id: `${x}:${y}:water`, kind: 'water', ...p, radius: 0, variant: 0 });
             }

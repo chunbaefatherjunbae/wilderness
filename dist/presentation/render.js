@@ -226,6 +226,8 @@ const TILE_COLUMNS = TERRAINS.length * VARIANTS;
 const edgeIndex = (terrain, mask) => TILE_COLUMNS + EDGE_TERRAINS.indexOf(terrain) * 15 + mask - 1;
 // The 24×36 explorer is drawn at 2× (whole pixels stay crisp) so it reads larger than bushes and props (user review 2026-12-06).
 const PERSON_SCALE = 2;
+// Scale baseline (2026-12-06): 2x trees (explorer pixel size) bury the floor at the current tree density; kept 1x until density is decided.
+const TREE_SCALE = 1;
 const PILOT_FLOOR = 'tile:forest:0', PILOT_TREE = 'entity:tree0', PILOT_PERSON = 'person:2:0';
 function ringBitmap() {
     return bitmap(36, 20, c => {
@@ -390,10 +392,11 @@ export class Renderer {
             if (!pilot && !art && !scene.textures.exists(key))
                 scene.textures.addCanvas(key, sprite(e));
             const tree = e.kind === 'tree';
-            const ax = art ? art.pivotX * art.width : tree ? 36 : 24;
-            const ay = art ? art.pivotY * art.height : tree ? 57 : 30;
+            const k = tree ? TREE_SCALE : 1;
+            const ax = (art ? art.pivotX * art.width : tree ? 36 : 24) * k;
+            const ay = (art ? art.pivotY * art.height : tree ? 57 : 30) * k;
             const image = scene.add.image(Math.round(e.x - ax), Math.round(e.y - ay), art ? WOODLAND : pilot ? PILOT : key, art ? artKey : pilot ? key : undefined);
-            ims.set(e.id, image.setOrigin(0).setDepth(e.y).setVisible(!isRemoved(removed, e)));
+            ims.set(e.id, image.setOrigin(0).setScale(k).setDepth(e.y).setVisible(!isRemoved(removed, e)));
         }
         this.loaded.set(cy * CHUNKS + cx, { key: `${cx},${cy}`, map, ims });
     }
@@ -417,7 +420,7 @@ export class Renderer {
             this.faded = [];
             heavy = true;
         }
-        const span = TILE * CHUNK, pad = 72; // sprites reach up to 57 px above / 36 px beside their anchor
+        const span = TILE * CHUNK, pad = 72 * TREE_SCALE; // tree sprites reach up to 57 px above / 36 px beside their anchor, times TREE_SCALE
         const range = (m) => ({
             x0: Math.max(0, Math.floor((origin.x - pad - m) / span)), x1: Math.min(CHUNKS - 1, Math.floor((origin.x + this.view.worldWidth + pad + m) / span)),
             y0: Math.max(0, Math.floor((origin.y - pad - m) / span)), y1: Math.min(CHUNKS - 1, Math.floor((origin.y + this.view.worldHeight + pad + m) / span))
@@ -466,15 +469,15 @@ export class Renderer {
                     im.setAlpha(1);
             this.faded = [];
             // Canopy hiding the character is made see-through (ART_GUIDE A03 layer 4).
-            for (const e of world.nearby(p.x, p.y, this.woodland ? 80 : 64)) {
+            for (const e of world.nearby(p.x, p.y, 80 * TREE_SCALE)) {
                 if (e.kind !== 'tree')
                     continue;
                 const im = this.image(e);
                 if (!im)
                     continue;
                 const hidesPlayer = im.texture.key === WOODLAND
-                    ? p.x + 8 > im.x && p.x - 8 < im.x + im.width && p.y > im.y && p.y < e.y + 3
-                    : Math.abs(e.x - p.x) < 30 && p.y > e.y - 47 && p.y < e.y + 3;
+                    ? p.x + 8 > im.x && p.x - 8 < im.x + im.displayWidth && p.y > im.y && p.y < e.y + 3
+                    : Math.abs(e.x - p.x) < 30 * TREE_SCALE && p.y > e.y - 47 * TREE_SCALE && p.y < e.y + 3;
                 if (hidesPlayer)
                     this.faded.push(im.setAlpha(.35));
             }
