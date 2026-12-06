@@ -246,6 +246,9 @@ test('difficulty: presets change start water, drain and threats; old runs withou
   assert.equal(easy.s.body.water, DIFFICULTY.easy.startWaterH * H);
   assert.equal(hard.s.body.water, 16 * H);
   assert.equal(normal.s.body.water, START.water);
+  assert.deepEqual(hard.s.injuries.map(i => i.kind), ['bruise'], 'hard starts with a bruised leg');
+  assert.ok(/^leg[LR]$/.test(hard.s.injuries[0].part));
+  assert.deepEqual([easy.s.injuries, normal.s.injuries], [[], []]);
   for (const x of [easy, hard, normal]) x.s.body = { ...x.s.body, water: 12 * H };
   assert.ok(easy.sim.hoursLeft().water > normal.sim.hoursLeft().water && normal.sim.hoursLeft().water > hard.sim.hoursLeft().water);
   assert.ok(validState(hard.s));

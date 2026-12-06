@@ -651,3 +651,4 @@
 - 모기 열병: `MOSQUITO`, `Simulation.mosquitoes()/nearTerrain()`, 사건 `fever`(저장 검증 목록에 추가), 해 질 녘 알림, 진단 문구 '몸에 탈이 났다'. RULES 56. `tests/mosquito.test.mjs`, 도감 E2E 0/19.
 - 야자 오르기·조개 캐기를 쉬기 창에서 행동 버튼으로 옮김(대상이 없을 때 `spot()`), 쉬기 창엔 밀물 때 다음 썰물 안내만. E2E 'by a palm…'. 테스트 173, E2E 116 통과.
 - 폭풍 파도 `Simulation.surge()`: 폭우 시작 때 해변(`shore(x,y)`) 더미 제거. RULES 57. 테스트 174.
+- 극한 시작 다리 멍 `DIFFICULTY.hard.startBruise`(G11 초기 부상). RULES 58. GDD 도감 19항목.
