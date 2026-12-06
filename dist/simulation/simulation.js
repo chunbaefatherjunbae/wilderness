@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, WET, BOAR, LEECH, COOK_MS, FLOOD, RAIN_CATCH, CHILL, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, WET, BOAR, LEECH, COOK_MS, FLOOD, MONKEY, RAIN_CATCH, CHILL, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. */
-export const RULES_VERSION = 34;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. */
-export const CONTENT_VERSION = 25;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. */
+export const RULES_VERSION = 35;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. */
+export const CONTENT_VERSION = 26;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -418,6 +418,8 @@ export class Simulation {
         const sky = this.weather();
         s.elapsedMs += ms;
         messages.push(...this.rain(sky, ms));
+        if (Math.floor(s.elapsedMs / 3_600_000) !== Math.floor((s.elapsedMs - ms) / 3_600_000))
+            messages.push(...this.monkeys());
         for (const [key, at] of Object.entries(s.regrowAt))
             if (at <= s.elapsedMs) {
                 const [chunk, id] = key.split('|');
@@ -1209,6 +1211,24 @@ export class Simulation {
         if (bad)
             return bad === list.length ? '상했다. 먹으면 탈이 날 수 있다.' : `${bad}개 상함. 먹을 때는 싱싱한 것부터 먹는다.`;
         return `약 ${Math.ceil((list[0] + ms - this.state.elapsedMs) / 3_600_000)}시간 뒤 상하기 시작한다.`;
+    }
+    /** [임시] Monkeys raid food left on the ground: each game hour, one roll per unguarded food pile (run RNG); one unit goes. */
+    monkeys() {
+        const s = this.state, hour = Math.floor(s.elapsedMs / 3_600_000), out = [];
+        for (const p of Object.values(s.placed).flat()) {
+            if (p.kind !== 'pile' || !ITEMS[p.item].tags.includes('food'))
+                continue;
+            if (this.placedNear(p.x, p.y, FACILITIES.cache.radiusTiles * TILE).some(c => c.kind === 'cache'))
+                continue;
+            if (random(s.config.seed, s.config.runId, 'monkey', p.id, hour) >= MONKEY.chance)
+                continue;
+            p.n--;
+            p.ages?.pop(); // the freshest goes
+            if (!p.n)
+                this.removePlaced(p);
+            out.push(`${dist(s, p) < 10 * TILE ? '원숭이 무리가 내려놓은' : '원숭이들이 두고 온'} ${ITEMS[p.item].label} 하나를 채 갔다. 보관함 곁에 두면 안전하다.`);
+        }
+        return out;
     }
     addPlaced(p) {
         (this.state.placed[chunkKeyAt(p.x, p.y)] ??= []).push(p);

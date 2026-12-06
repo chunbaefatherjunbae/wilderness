@@ -172,6 +172,11 @@ case 'bush':
         for (let i = 0; i < 6; i++) p(i % 2 ? '#6e563a' : '#8b7755', 7, 20 + i * 2, 34, 2);
         p('#557245', 9, 19, 30, 3);
         p('#3e5d38', 12, 22, 22, 2);
+        break; case 'cache':
+        p('#22301f', 8, 32, 32, 4);
+        p('#6e563a', 10, 18, 28, 14);
+        for (let i = 0; i < 4; i++) p('#8b7755', 10, 19 + i * 4, 28, 2);
+        p('#c9b98f', 22, 18, 3, 14); // cord
         break; case 'rescue':
         // Signal marker: pole with an orange panel and a stone ring (readable from a distance, ART_GUIDE contrast).
         p('#2b362a', 8, 31, 32, 5);

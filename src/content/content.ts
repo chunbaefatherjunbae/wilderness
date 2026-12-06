@@ -63,7 +63,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 };
 /** [임시] Carrying (GDD G06): volume is a hard limit (no room = refused), mass over `comfortG` is overload, over `maxG` refused. */
 export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };
-export type FacilityKind = 'campfire' | 'shelter' | 'bed';
+export type FacilityKind = 'campfire' | 'shelter' | 'bed' | 'cache';
 /**
  * [임시] Facilities improve rest/sleep nearby (sleep quality multiplies fatigue and health recovery).
  * A campfire burns `burnMs` when built and `stokeMs` per added wood, up to `maxFuelMs` ahead.
@@ -72,9 +72,11 @@ export const FACILITIES = {
   campfire: { label: '모닥불', radiusTiles: 3, sleepQuality: 1.2, burnMs: 6 * 3_600_000, stokeMs: 2 * 3_600_000, maxFuelMs: 12 * 3_600_000 },
   shelter: { label: '간이 쉼터', radiusTiles: 1, sleepQuality: 1.4 },
   // [임시] P2 camp facility: a raised bed of branches keeps you off the wet ground.
-  bed: { label: '나뭇가지 잠자리', radiusTiles: 1, sleepQuality: 1.2 }
+  bed: { label: '나뭇가지 잠자리', radiusTiles: 1, sleepQuality: 1.2 },
+  // [임시] P3 animals 2nd: piles within radiusTiles of a cache are safe from monkeys (no inventory of its own).
+  cache: { label: '보관함', radiusTiles: 1.5, sleepQuality: 1 }
 } as const;
-export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter' | 'bed' | 'cordage' | 'spear' | 'leaf_cape';
+export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter' | 'bed' | 'cordage' | 'spear' | 'leaf_cape' | 'cache';
 /**
  * Role-based recipes (GDD G06): inputs name a tag, so any item with that tag can serve; tools are needed, not consumed.
  * [임시] P1 minimal set. Ignition for the campfire is not modelled yet (starting gear is decided in M5).
@@ -87,7 +89,8 @@ export const RECIPES: Record<RecipeId, RecipeDef> = {
   bed: { id: 'bed', label: '나뭇가지 잠자리', skill: 'building', inputs: [{ tag: 'wood', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'bed' } },
   cordage: { id: 'cordage', label: '노끈', skill: 'crafting', inputs: [{ tag: 'fiber', n: 3 }], tools: [], durationMs: 1_800_000, make: { item: 'cordage' } },
   spear: { id: 'spear', label: '나무창', skill: 'crafting', inputs: [{ tag: 'wood', n: 1 }, { tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 1_200_000, make: { item: 'spear' } },
-  leaf_cape: { id: 'leaf_cape', label: '잎 망토', skill: 'crafting', inputs: [{ tag: 'fiber', n: 4 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { item: 'leaf_cape' } }
+  leaf_cape: { id: 'leaf_cape', label: '잎 망토', skill: 'crafting', inputs: [{ tag: 'fiber', n: 4 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { item: 'leaf_cape' } },
+  cache: { id: 'cache', label: '보관함', skill: 'building', inputs: [{ tag: 'wood', n: 6 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { facility: 'cache' } }
 };
 export const TAG_LABEL: Record<string, string> = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구', fiber: '식물 섬유', cord: '끈' };
 export type EntityDef = { label: string; inspect: string; collect?: { item: ItemId; durationMs: number; skill?: SkillId; /** Tool tag the gathering needs (the tool is kept). */ tool?: string; /** Comes back this long after gathering (game ms). */ regrowMs?: number }; drink?: { waterMs: number; durationMs: number } };
@@ -113,7 +116,8 @@ export const ENTITIES: Record<Kind, EntityDef> = {
   pile: { label: '내려놓은 물건', inspect: '직접 내려놓은 물건이다.' },
   campfire: { label: '모닥불', inspect: '돌로 둘러싼 모닥불 자리다.' },
   shelter: { label: '간이 쉼터', inspect: '나뭇가지로 엮은 비스듬한 쉼터다. 안에서 자면 더 잘 쉴 수 있다.' },
-  bed: { label: '나뭇가지 잠자리', inspect: '땅에서 조금 띄워 엮은 잠자리다. 위에서 자면 덜 축축하다.' }
+  bed: { label: '나뭇가지 잠자리', inspect: '땅에서 조금 띄워 엮은 잠자리다. 위에서 자면 덜 축축하다.' },
+  cache: { label: '보관함', inspect: '나뭇가지를 엮어 끈으로 묶은 상자다. 곁에 내려놓은 물건은 원숭이가 가져가지 못한다.' }
 };
 /** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */
 export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
@@ -154,6 +158,8 @@ export const WATER_RISK = { chance: .15, perSurvival: .25, onsetMinMs: 6 * 3_600
 export const SPOIL = { energy: .5, sickChance: .5, dryMs: 7_200_000 };
 /** [임시] Cooking raw meat at a lit fire (the drying action); eating it raw counts as spoiled food (half energy, sickness roll). */
 export const COOK_MS = 1_800_000;
+/** [임시] Macaque troops (P3 animals 2nd): once per game hour, each food pile on the ground away from a cache may lose one unit. */
+export const MONKEY = { chance: .15 };
 /** [임시] Fords swell in a storm and stay too deep to wade into until this long after it. */
 export const FLOOD = { afterMs: 3 * 3_600_000 };
 /**

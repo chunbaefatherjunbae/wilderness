@@ -141,3 +141,21 @@ test('leeches bite in mud now and then; boots halve it', () => {
   assert.ok(bare > 0, `bare ${bare}`);
   assert.ok(shod < bare, `boots ${shod} < bare ${bare}`);
 });
+
+test('monkeys take food from piles left on the ground, never from beside a cache, never other things', () => {
+  const { s, sim } = run('monkeys');
+  s.bag = { branch: 6, cordage: 1 };
+  assert.equal(sim.craftProblem('cache'), '');
+  sim.beginSelf('craft', 'cache');
+  while (s.action) sim.compress(1e9);
+  const cache = Object.values(s.placed).flat().find(p => p.kind === 'cache');
+  assert.ok(cache, 'cache built');
+  const pile = (id, x, y, item, n) => { const p = { id: `pile:${s.nextSeq++}`, kind: 'pile', x, y, item, n, ...(ITEMS[item].spoilMs ? { ages: Array(n).fill(s.elapsedMs) } : {}) }; (s.placed[chunkKeyAt(x, y)] ??= []).push(p); return p; };
+  const open = pile(0, s.x + 20 * TILE, s.y, 'fruit_red_dried', 20), guarded = pile(0, cache.x + TILE, cache.y, 'fruit_red_dried', 20), stones = pile(0, s.x + 20 * TILE, s.y + TILE, 'stone', 5);
+  const msgs = sim.devSkip(48 * 3_600_000, true);
+  assert.ok(open.n < 20 && open.n >= 20 - 48, `open pile ${open.n}`);
+  assert.equal(guarded.n, 20);
+  assert.equal(stones.n, 5);
+  assert.equal(msgs.filter(m => m.includes('원숭이')).length, 20 - open.n);
+  assert.ok(validState(s));
+});
