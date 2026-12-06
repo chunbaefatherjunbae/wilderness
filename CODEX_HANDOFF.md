@@ -8,6 +8,12 @@
 - 승인된 범위만 구현. 수치·설계 결정은 [임시]로 표시하고 결정이 필요하면 먼저 묻는다. 구현/검증/미검증을 구분해 보고한다.
 - 단계가 끝날 때마다: 테스트 → `P0_WORKLOG.md`에 기록 → 커밋 → push → Pages 배포 확인(라이브 파일 해시 = 로컬 `dist`).
 
+## 현재 상태 (2026-12-06 저녁)
+- 작업 브랜치 `claude/spritecook-temp-image-swap-19bea8`(worktree)가 `origin/main`보다 약 30커밋 앞섬, **미배포**. 사용자가 "배포"라고 할 때만 `git push origin HEAD:main`.
+- 미배포 내용: 난이도·기록·직업 대사·나뭇가지 낙하·지점 숨김·안개·동료 동행/짐 분담/누움·흙탕물·소리 크기·물때/조개·야자/코코넛·모기 열병·폭풍 파도·극한 시작 멍·모기 소리·결과 화면 발견 목록·번개·폭우 번쩍임/천둥·별 보고 방향·새벽/구조 대사·까마귀 떼·구조 헬기 소리. RULES 61, CONTENT 34, SCHEMA 25.
+- 주의: RULES가 바뀌면 진행 중 회차는 이어할 수 없다(`compatible()`). 배포 시 사용자에게 알릴 것.
+- 검증: `npm test` 177 통과, E2E 116 통과(병렬 부하에서 art/professions/rescue 일부 간헐 실패, 재실행 통과). 실기기·실제 소리·번쩍임 체감은 미확인.
+
 ## 저장소와 명령
 - 경로 `/Users/junseobkim/Projects/wilderness`, GitHub `chunbaefatherjunbae/wilderness`(main), Pages `https://chunbaefatherjunbae.github.io/wilderness/`.
 - `npm test` = 빌드 + Node 단위 테스트(현재 65개). `npm run test:e2e` = Playwright(Pixel 7·iPhone 14 가로 기능 테스트 + 5개 기기 레이아웃; 현재 75 PASS / 1 SKIP). `npx tsc --noEmit` 타입 검사.
