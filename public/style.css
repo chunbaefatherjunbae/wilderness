@@ -197,4 +197,5 @@ input::placeholder{color:#5e5840}
 @keyframes cueFade{0%,70%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.soundCue i{animation:none}}
 /* Morning fog after night rain: a pale veil that thickens toward the screen edge. */
-#rain[data-sky=fog]{opacity:1;background:radial-gradient(ellipse at center,#cfd6c822 0,#cfd6c866 45%,#dfe4d8cc 100%)}
+#fog{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 3s;background:radial-gradient(ellipse at center,#cfd6c822 0,#cfd6c855 40%,#d6dccfbb 100%)}
+#fog.on{opacity:1}

@@ -363,6 +363,8 @@ export class Renderer {
     cone = document.createElement('div');
     /** Rain streaks (CSS animation; visual only). */
     rainEl = document.createElement('div');
+    /** Fog sits above the night shade so it still reads before dawn. */
+    fogEl = document.createElement('div');
     shadeKey = '';
     regrowSeen = 0;
     w = 1;
@@ -376,6 +378,8 @@ export class Renderer {
         this.shade.after(this.cone);
         this.rainEl.id = 'rain';
         canvas.after(this.rainEl);
+        this.fogEl.id = 'fog';
+        this.cone.after(this.fogEl);
         this.game = new Phaser.Game({
             // Phaser needs an explicit type with a supplied canvas; probe on a scratch canvas so ours stays unclaimed.
             type: document.createElement('canvas').getContext('webgl') ? Phaser.WEBGL : Phaser.CANVAS, canvas, parent: null, width: 1, height: 1, backgroundColor: '#263a29',
@@ -585,9 +589,10 @@ export class Renderer {
         const span = Math.max(this.w, this.h) / view.zoom;
         const fires = sim.placedNear(p.x, p.y, span).filter(q => sim.lit(q)).map(q => ({ x: Math.round((q.x - origin.x) * view.zoom), y: Math.round((q.y - origin.y) * view.zoom) }));
         this.shadeFor(s, p, origin, sim.night(), fires, sim.torch());
-        const sky = sim.foggy() ? 'fog' : sim.weather();
+        const sky = sim.weather(), fog = sim.foggy();
         if (this.rainEl.dataset.sky !== sky)
             this.rainEl.dataset.sky = sky;
+        this.fogEl.classList.toggle('on', fog);
         let rebuilt = false;
         if (this.scene && this.player && this.ring) {
             rebuilt = this.stream(world, origin, s.removed);
