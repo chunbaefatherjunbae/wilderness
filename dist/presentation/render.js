@@ -647,7 +647,7 @@ export class Renderer {
                 }
                 im.setTint(s.mate === 'dead' || s.mate === 'looted' ? 0x8a8a80 : 0xffffff).setPosition(Math.round(mate.x), Math.round(mate.y)).setDepth(mate.y);
             }
-            const site = s.rescue.phase === 'window' ? sim.site() : undefined;
+            const site = s.rescue.phase === 'window' && !s.config.hideSite ? sim.site() : undefined;
             this.marker?.setVisible(!!site);
             if (site && this.woodland?.has('entity:rescue0')) {
                 const m = this.marker.setTexture(WOODLAND, 'entity:rescue0').setOrigin(0), f = m.frame;

@@ -273,3 +273,14 @@ test('branch fall: a storm in the forest without a roof can bruise you; never in
   for (let i = 0; i < 6 * H / STEP_MS; i++) sim.tick(0, 0);
   assert.equal(s.injuries.length, 0);
 });
+
+test('hideSite: saved only when chosen, validated as a boolean', async () => {
+  const { baseAttributes, PROFESSIONS } = await import('../dist/content/professions.js');
+  const { newState } = await import('../dist/simulation/simulation.js');
+  const c = { attributes: baseAttributes(), skills: PROFESSIONS.guide.skills };
+  assert.equal(newState(world, 'hs-0', 'guide', c).config.hideSite, undefined);
+  const s = newState(world, 'hs-1', 'guide', { ...c, hideSite: true });
+  assert.equal(s.config.hideSite, true);
+  assert.ok(validState(s));
+  assert.equal(validState({ ...s, config: { ...s.config, hideSite: 'yes' } }), false);
+});

@@ -52,9 +52,11 @@ export type RunConfig = {
   traits: TraitId[];
   /** Difficulty preset (P5); absent in runs made before it = 'normal'. */
   difficulty?: Difficulty;
+  /** Hardcore option (GDD G02): no on-screen rescue-site marker or edge arrow. Absent = shown. */
+  hideSite?: boolean;
 };
 /** The player's allocation on the new-run screen. */
-export type Character = { attributes: Attributes; skills: Partial<Record<SkillId, number>>; traits?: TraitId[]; difficulty?: Difficulty };
+export type Character = { attributes: Attributes; skills: Partial<Record<SkillId, number>>; traits?: TraitId[]; difficulty?: Difficulty; hideSite?: boolean };
 /** One running timed action (GDD G09). Time spent stays spent when cancelled; the result only lands on completion. */
 export type ActionKind = 'collect' | 'signal' | 'drink' | 'eat' | 'rest' | 'sleep' | 'pickup' | 'stoke' | 'craft' | 'treat' | 'fill' | 'boil' | 'search' | 'dry' | 'bandage' | 'ignite' | 'hunt' | 'aid' | 'radio' | 'fish';
 /** target: entity id (collect/signal/drink), placed id (pickup/stoke/ignite/boil: the fire), item id (eat, dry; fill: the bottle to fill), recipe id (craft), '' (rest/sleep/treat/bandage). */
@@ -145,7 +147,7 @@ export function newConfig(seed: string, runId = newRunId(), professionId: Profes
   const p = PROFESSIONS[professionId], c = character ?? { attributes: baseAttributes(), skills: p.skills };
   const why = allocationProblem(professionId, c.attributes, c.skills) || traitProblem(c.traits ?? []);
   if (why) throw Error('캐릭터 배분 오류: ' + why);
-  return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60, scenarioId: p.scenario, professionId, skills: { ...c.skills }, attributes: { ...c.attributes }, traits: [...(c.traits ?? [])], difficulty: c.difficulty ?? 'normal' };
+  return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60, scenarioId: p.scenario, professionId, skills: { ...c.skills }, attributes: { ...c.attributes }, traits: [...(c.traits ?? [])], difficulty: c.difficulty ?? 'normal', ...(c.hideSite ? { hideSite: true } : {}) };
 }
 /**
  * Starting gear (spec §6): one roll per candidate on the run's game RNG (seed + runId + index), so the result never

@@ -54,7 +54,7 @@ function validConfig(c) {
         && SUPPORTED_DAY_MINUTES.includes(k.dayMinutes) && nonNegativeInt(k.startMinuteOfDay) && k.startMinuteOfDay < 1440
         && typeof k.professionId === 'string' && Object.hasOwn(PROFESSIONS, k.professionId) && k.scenarioId === PROFESSIONS[k.professionId].scenario
         && allocationProblem(k.professionId, k.attributes, k.skills) === '' && traitProblem(k.traits) === ''
-        && (k.difficulty === undefined || Object.hasOwn(DIFFICULTY, k.difficulty));
+        && (k.difficulty === undefined || Object.hasOwn(DIFFICULTY, k.difficulty)) && (k.hideSite === undefined || typeof k.hideSite === 'boolean');
 }
 const ENTITY_ID = /^(starter:[0-2]|\d+:\d+:(branch|fruit_red|fruit_yellow|stone|bush))$/;
 function validRemoved(r) {

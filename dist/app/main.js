@@ -39,6 +39,7 @@ const setPref = (k, on) => {
 };
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
 const sound = new Sound(!pref('mute'));
+let hideSite = false;
 let difficulty = (() => { try {
     const v = localStorage.getItem('wilderness.difficulty');
     return v && v in DIFFICULTY ? v : 'normal';
@@ -409,9 +410,12 @@ function chooseTraits(seed, id, chosen, skills, traits, last) {
         b.setAttribute('aria-pressed', String(difficulty === k));
         level.append(b);
     }
+    const hide = button(`구조 지점 화면 표시 ${hideSite ? '끔' : '켬'}`, () => { hideSite = !hideSite; chooseTraits(seed, id, chosen, skills, traits, last); }, hideSite);
+    hide.setAttribute('aria-pressed', String(hideSite));
+    level.append(hide);
     panel.append(level);
-    paragraph(`${DIFFICULTY[difficulty].label}: ${DIFFICULTY[difficulty].note} (임시 수치)`, true);
-    const start = button('이 캐릭터로 시작', () => void startNew(seed, id, { attributes: chosen, skills, traits, difficulty }), true);
+    paragraph(`${DIFFICULTY[difficulty].label}: ${DIFFICULTY[difficulty].note} (임시 수치)${hideSite ? ' 구조 지점 표시 끔: 통보 뒤 지점을 화면에 표시하지 않는다(하드코어).' : ''}`, true);
+    const start = button('이 캐릭터로 시작', () => void startNew(seed, id, { attributes: chosen, skills, traits, difficulty, hideSite }), true);
     start.disabled = !!why;
     buttons(button('뒤로', () => allocate(seed, id, chosen, skills)), start);
 }
@@ -767,7 +771,7 @@ function showPanel(name, reason = '') {
         else
             line('구조 철수', formatClock(s, s.rescue.closeMs), grid);
         line('시드', s.config.seed, grid);
-        line('난이도', DIFFICULTY[s.config.difficulty ?? 'normal'].label, grid);
+        line('난이도', DIFFICULTY[s.config.difficulty ?? 'normal'].label + (s.config.hideSite ? ' · 지점 표시 끔' : ''), grid);
         panel.append(grid);
         line('몸 상태', sim.symptoms().join(', ') || '특이 증상 없음');
         const left = sim.hoursLeft();
@@ -897,7 +901,7 @@ function report(s) {
     line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`, grid);
     line('확보한 물자', `${Object.values(s.bag).reduce((a, b) => a + b, 0)}개`, grid);
     line('시드', s.config.seed, grid);
-    line('난이도', DIFFICULTY[s.config.difficulty ?? 'normal'].label, grid);
+    line('난이도', DIFFICULTY[s.config.difficulty ?? 'normal'].label + (s.config.hideSite ? ' · 지점 표시 끔' : ''), grid);
     if (s.dev)
         line('개발자 모드', '사용함', grid);
     paragraph('이 기록은 영구히 남고, 이 회차는 다시 이어할 수 없어.', true);
@@ -1021,7 +1025,7 @@ function updateHud() {
  */
 const siteArrow = el('siteArrow');
 function siteGuide(view, origin) {
-    const site = sim?.state.rescue.phase === 'window' ? sim.site() : undefined;
+    const site = sim?.state.rescue.phase === 'window' && !sim.state.config.hideSite ? sim.site() : undefined;
     siteArrow.hidden = !site;
     if (!site)
         return;

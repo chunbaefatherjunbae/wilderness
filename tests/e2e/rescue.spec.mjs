@@ -129,3 +129,17 @@ test('developer mode: settings toggle, skip to the notice, jump to the site, res
   await page.getByRole('button', { name: '설정' }).click();
   await expect(page.getByRole('button', { name: '끄기', exact: true })).toBeVisible();
 });
+
+test('hardcore option: the rescue notice still names the place, but no on-screen site arrow', async ({ page }) => {
+  const s = newState(world, 'e2e-hidesite');
+  s.config.hideSite = true;
+  s.elapsedMs = RESCUE_WAIT_MS - 24_000;
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await expect(page.getByRole('heading', { name: '구조 통보' })).toBeVisible();
+  await expect(page.locator('#panel')).toContainText(/구조 지점은/);
+  await page.getByRole('button', { name: '계속하기', exact: true }).click();
+  await expect(page.locator('#hud')).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator('#siteArrow')).toBeHidden();
+});

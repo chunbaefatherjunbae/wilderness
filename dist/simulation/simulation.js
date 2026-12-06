@@ -48,7 +48,7 @@ export function newConfig(seed, runId = newRunId(), professionId = 'guide', char
     const why = allocationProblem(professionId, c.attributes, c.skills) || traitProblem(c.traits ?? []);
     if (why)
         throw Error('캐릭터 배분 오류: ' + why);
-    return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60, scenarioId: p.scenario, professionId, skills: { ...c.skills }, attributes: { ...c.attributes }, traits: [...(c.traits ?? [])], difficulty: c.difficulty ?? 'normal' };
+    return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60, scenarioId: p.scenario, professionId, skills: { ...c.skills }, attributes: { ...c.attributes }, traits: [...(c.traits ?? [])], difficulty: c.difficulty ?? 'normal', ...(c.hideSite ? { hideSite: true } : {}) };
 }
 /**
  * Starting gear (spec §6): one roll per candidate on the run's game RNG (seed + runId + index), so the result never
