@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, STORM_WARN_MS, WET, BOAR, BOAR_NIGHT, NIGHT_RAID, BRANCH_FALL, FOG, DIFFICULTY, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, RADIO, FISH, TIDE, COCONUT, MONKEY, SNAKE, MATE, BOTTLE, BOTTLE_Q_MS, bottleId, CHILL, HEAT, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, STORM_WARN_MS, WET, BOAR, BOAR_NIGHT, NIGHT_RAID, BRANCH_FALL, FOG, DIFFICULTY, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, RADIO, FISH, TIDE, COCONUT, MOSQUITO, MONKEY, SNAKE, MATE, BOTTLE, BOTTLE_Q_MS, bottleId, CHILL, HEAT, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -18,8 +18,8 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. v54: tides; clams dug at low tide. v55: climbing palms for coconuts. */
-export const RULES_VERSION = 55;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. v54: tides; clams dug at low tide. v55: climbing palms for coconuts. v56: mosquito fever by water at night. */
+export const RULES_VERSION = 56;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. v33: clams, tide. v34: coconut. */
 export const CONTENT_VERSION = 34;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -573,14 +573,14 @@ export class Simulation {
         s.elapsedMs += ms;
         const hourAt = (t) => Math.floor((s.config.startMinuteOfDay + Math.floor(t / 60_000)) / 60);
         if (hourAt(s.elapsedMs) !== hourAt(s.elapsedMs - ms) && hourAt(s.elapsedMs) % 24 === TRIP.nightFrom)
-            messages.push('해가 진다. 밤에는 멧돼지가 예민해지고 뱀과 발 헛디딤이 잦다. 불 곁이 안전하다.', `“${VOICE[s.config.professionId].night}”`);
+            messages.push('해가 진다. 밤에는 멧돼지가 예민해지고 뱀과 발 헛디딤이 잦다. 불 곁이 안전하다.', ...(this.mosquitoes() ? ['물가에서 모기가 앵앵거린다. 모닥불 연기 곁이면 덜 문다.'] : []), `“${VOICE[s.config.professionId].night}”`);
         if (sky !== 'storm' && this.weather(s.elapsedMs + STORM_WARN_MS) === 'storm' && this.weather(s.elapsedMs - ms + STORM_WARN_MS) !== 'storm')
             messages.push('하늘이 검게 내려앉고 바람이 거세진다. 한 시간 안에 폭우가 온다. 쉼터와 불을 챙겨야 한다.', `“${VOICE[s.config.professionId].storm}”`);
         if (this.lowTide() && !this.lowTide(s.elapsedMs - ms) && this.shore())
             messages.push('물이 빠지기 시작했다. 모래밭에서 조개를 캘 수 있다.');
         messages.push(...this.rain(sky, ms));
         if (Math.floor(s.elapsedMs / 3_600_000) !== Math.floor((s.elapsedMs - ms) / 3_600_000))
-            messages.push(...this.monkeys(), ...this.raid(mode), ...this.branchFall());
+            messages.push(...this.monkeys(), ...this.raid(mode), ...this.branchFall(), ...this.bites());
         if ((s.mate === 'unheard' || s.mate === 'heard') && s.elapsedMs >= MATE.lastsMs)
             s.mate = 'dead'; // unfound in time: no news reaches the player
         for (const [key, at] of Object.entries(s.regrowAt))
@@ -646,6 +646,11 @@ export class Simulation {
             // Delayed onset (GDD G05): stacks with earlier meals up to the cap. Danger wakes a sleeper via step().
             s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + Math.round(POISON.sickMs * this.trait('sickMs'))) };
             return ['배가 아프고 메스껍다.'];
+        }
+        if (event.type === 'fever') {
+            s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + Math.round(MOSQUITO.sickMs * this.trait('sickMs'))) };
+            this.see('mosquito');
+            return ['모기 물린 자리가 부어오르고 열이 오른다. 오한이 든다.'];
         }
         if (event.type === 'waterborne') {
             s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + Math.round(WATER_RISK.sickMs * this.trait('sickMs'))) };
@@ -1002,14 +1007,31 @@ export class Simulation {
     }
     /** Standing on sand with the sea within TIDE.seaTiles. */
     shore() {
-        const s = this.state, cx = Math.floor(s.x / TILE), cy = Math.floor(s.y / TILE), r = TIDE.seaTiles;
-        if (this.world.terrain(cx, cy) !== 'sand')
-            return false;
+        const s = this.state;
+        return this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'sand' && this.nearTerrain(['sea'], TIDE.seaTiles);
+    }
+    /** One of `kinds` within `r` tiles of the explorer. */
+    nearTerrain(kinds, r) {
+        const s = this.state, cx = Math.floor(s.x / TILE), cy = Math.floor(s.y / TILE);
         for (let ty = cy - r; ty <= cy + r; ty++)
             for (let tx = cx - r; tx <= cx + r; tx++)
-                if (this.world.terrain(tx, ty) === 'sea')
+                if (kinds.includes(this.world.terrain(tx, ty)))
                     return true;
         return false;
+    }
+    /** Mosquitoes would bite here now: night, by mud or fresh water, no lit fire close by. */
+    mosquitoes() {
+        const s = this.state;
+        return this.night() && this.nearTerrain(MOSQUITO.terrains, MOSQUITO.tiles) && !this.placedNear(s.x, s.y, MOSQUITO.fireTiles * TILE).some(p => p.kind === 'campfire' && this.lit(p));
+    }
+    /** A night hour among mosquitoes: maybe a fever, decided now and queued (saved), never re-rolled. */
+    bites() {
+        const s = this.state;
+        if (!this.mosquitoes() || random(s.config.seed, s.config.runId, 'mosquito', Math.floor(s.elapsedMs / 3_600_000)) >= MOSQUITO.chance * this.threat())
+            return [];
+        const seq = s.nextSeq++, span = MOSQUITO.onsetMaxMs - MOSQUITO.onsetMinMs;
+        schedule(s.events, { at: s.elapsedMs + MOSQUITO.onsetMinMs + Math.floor(random(s.config.seed, s.config.runId, 'feverOnset', seq) * span / 60_000) * 60_000, seq, type: 'fever' });
+        return [];
     }
     /** A lit campfire within reach, for boiling. */
     fireNear() {
@@ -1128,7 +1150,7 @@ export class Simulation {
         const { sick } = this.state.body;
         if (!this.knows('diagnosis'))
             return '';
-        return [sick ? `먹은 것 때문에 탈이 났다. 약 ${Math.ceil(sick / 3_600_000)}시간 뒤 가라앉을 것 같다.` : '',
+        return [sick ? `몸에 탈이 났다(먹은 것·물·모기). 약 ${Math.ceil(sick / 3_600_000)}시간 뒤 가라앉을 것 같다.` : '',
             ...this.state.injuries.map(i => `${PART_LABEL[i.part]} ${INJURY[i.kind].label}${i.bleedMs ? '(출혈 중)' : ''}${i.infected ? '(곪음)' : i.dirtyMs ? '(소독하지 않으면 곪는다)' : ''}: 약 ${Math.ceil(i.healMs / 3_600_000)}시간이면 낫는다.`)].filter(Boolean).join(' ');
     }
     /** Can the character place themself on their own map (GDD G08: equipment/knowledge rule)? */

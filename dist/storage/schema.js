@@ -64,7 +64,7 @@ const RESCUE_ID = /^rescue:\d+:\d+$/;
 /** Events are sorted (at, seq); exactly one actionDone per running action; rescue events match the rescue phase. */
 function validEvents(s) {
     const ev = s.events;
-    if (!ev.every(e => record(e) && nonNegativeInt(e.at) && positiveInt(e.seq) && ['actionDone', 'rescueOpen', 'rescueClose', 'poison', 'waterborne'].includes(e.type)))
+    if (!ev.every(e => record(e) && nonNegativeInt(e.at) && positiveInt(e.seq) && ['actionDone', 'rescueOpen', 'rescueClose', 'poison', 'waterborne', 'fever'].includes(e.type)))
         return false;
     const list = s.events;
     if (list.some((e, i) => i > 0 && (list[i - 1].at > e.at || (list[i - 1].at === e.at && list[i - 1].seq >= e.seq))))

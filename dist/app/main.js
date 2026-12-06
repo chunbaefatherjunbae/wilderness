@@ -792,6 +792,7 @@ function showPanel(name, reason = '') {
         line('버틸 수 있는 시간', `물 ${roughly(left.water)}, 식량 ${roughly(left.energy)}, 잠 없이 ${roughly(left.fatigue)} (움직일 때 기준, 바닥나면 몸이 상하기 시작한다)`);
         if (sim.diagnosis())
             line('진단', sim.diagnosis());
+        line('물때', sim.lowTide() ? '지금 썰물 (바닷가 모래밭에서 조개를 캘 수 있다)' : `다음 썰물 ${formatClock(s, s.elapsedMs + sim.untilLowTide())}쯤`);
         if (sim.campHint())
             line('탐사대 야영지', sim.campHint());
         if (s.rescue.phase === 'window') {

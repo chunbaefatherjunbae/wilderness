@@ -179,6 +179,11 @@ export const TIDE = { periodMs: 44_700_000, lowMs: 7_200_000, digMs: 1_200_000, 
  * A slip (`fall`, agility ±, double in rain or dark) bruises a leg and brings down nothing. A picked palm is bare for `regrowMs`.
  */
 export const COCONUT = { climbMs: 1_200_000, fall: .08, n: 2, regrowMs: 72 * 3_600_000, reach: 44 };
+/**
+ * [임시 2026-12-06] Mosquitoes: each night hour spent within `tiles` of mud or fresh water, with no lit campfire close by,
+ * rolls `chance` (× difficulty threat) for a fever that starts 1-3 game days later and lasts `sickMs` (the illness state).
+ */
+export const MOSQUITO = { chance: .04, tiles: 3, terrains: ['mud', 'water', 'ford'], fireTiles: 3, onsetMinMs: 24 * 3_600_000, onsetMaxMs: 72 * 3_600_000, sickMs: 18 * 3_600_000 };
 export const RADIO = { callMs: 600_000, waitMs: 72 * 3_600_000, viewpointTiles: 2 };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
