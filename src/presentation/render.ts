@@ -548,7 +548,7 @@ export class Renderer {
         const moved = this.mateLast ? Math.hypot(mate.x - this.mateLast.x, mate.y - this.mateLast.y) : 0;
         if (moved > .2) this.mateDir = (Math.round(Math.atan2(mate.y - this.mateLast!.y, mate.x - this.mateLast!.x) / (Math.PI / 4)) + 8) % 8;
         this.mateLast = { ...mate };
-        const up = s.mate === 'helped', pose = up ? `mate:${this.mateDir}:${moved > .2 ? Math.floor(frame / 130) % 2 : 'idle'}` : `mate:down:${s.x < mate.x ? 'left' : 'right'}`;
+        const up = s.mate === 'helped' && s.action?.kind !== 'sleep', pose = up ? `mate:${this.mateDir}:${moved > .2 ? Math.floor(frame / 130) % 2 : 'idle'}` : `mate:down:${s.x < mate.x ? 'left' : 'right'}`;
         const im = this.mate ??= this.scene!.add.image(0, 0, WOODLAND);
         if (this.woodland?.has(pose)) im.setTexture(WOODLAND, pose).setOrigin(im.frame.pivotX, im.frame.pivotY).setAngle(0);
         else {
