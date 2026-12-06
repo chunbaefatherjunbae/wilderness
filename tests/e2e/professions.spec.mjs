@@ -99,6 +99,7 @@ test('medic sees a diagnosis and can treat from the bag; a guide only feels the 
 test('botanist bag shows what the fruit is (or that they are unsure)', async ({ page }) => {
   const s = newState(world, 'e2e-bot', 'botanist');
   s.bag = { fruit_red: 1, fruit_yellow: 1 };
+  s.ages = { fruit_red: [0], fruit_yellow: [0] };
   await seedActive(page, record(s));
   await resumeRun(page);
   await page.locator('#bag').click();

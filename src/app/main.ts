@@ -11,7 +11,7 @@ import { openStore, readSave, writeSave } from '../storage/indexedDb.js';
 import { SaveQueue } from '../storage/saveQueue.js';
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const targetLabel = el('target');
-const overlay = el('overlay'), panel = el('panel'), controls = el('controls'), hud = el('hud'), joystick = el('joystick'), knob = el('knob'), action = el<HTMLButtonElement>('action'), saveStatus = el('saveStatus'), game = el('game');
+const overlay = el('overlay'), panel = el('panel'), foot = el('foot'), controls = el('controls'), hud = el('hud'), joystick = el('joystick'), knob = el('knob'), action = el<HTMLButtonElement>('action'), saveStatus = el('saveStatus'), game = el('game');
 /** Character position before the latest sim step; rendering interpolates from it (sim stays fixed-step). */
 let prev = { x: 0, y: 0 };
 let sim: Simulation | undefined, db: IDBDatabase | undefined, loaded: State | undefined, saveQueue: SaveQueue | undefined, mode = 'home', storageError = '', position = { x: 0, y: 0 }, pointer: number | null = null, keys = new Set<string>(), last = performance.now(), acc = 0, lastSave = 0, lastHud = 0, actionPointer: number | null = null, longTimer = 0, actionTarget = '', toastTimer = 0, offlineReady = false;
@@ -121,6 +121,13 @@ function beginPanel(name: string) {
   controls.hidden = true;
   panel.className = 'panel';
   panel.replaceChildren();
+  foot.replaceChildren();
+  // Builders append synchronously; their closing button row then moves below the scrolling list, always on screen.
+  // (A sticky footer inside the scroller fails in WebKit when the game is shown turned 90°.)
+  queueMicrotask(() => {
+    const last = panel.lastElementChild;
+    if (last?.classList.contains('buttons')) foot.append(last);
+  });
 }
 function home() {
   beginPanel('home');
@@ -442,7 +449,7 @@ function showPanel(name: string, reason = '') {
     title('가방');
     const entries = (Object.entries(s.bag) as [ItemId, number][]).sort((a, b) => a[0].localeCompare(b[0])), l = sim.load();
     if (!entries.length) paragraph('아직 확보한 물자가 없어.');
-    const act = (kind: 'eat' | 'treat' | 'fill' | 'boil', label: string, k: ItemId) => button(label, () => {
+    const act = (kind: 'eat' | 'treat' | 'fill' | 'boil' | 'dry', label: string, k: ItemId) => button(label, () => {
       play();
       if (sim) toast(sim.beginSelf(kind, k));
       updateHud();
@@ -452,28 +459,20 @@ function showPanel(name: string, reason = '') {
       ...(ITEMS[k].food ? [act('eat', ITEMS[k].food!.energyMs ? '먹기' : '마시기', k)] : []),
       ...(k === 'first_aid_kit' && (s.body.sick || s.injuries.length) ? [act('treat', '치료', k)] : []),
       ...(k === 'bottle' && sim!.waterNear() ? [act('fill', '물 담기', k)] : []),
-      ...(k === 'bottle_raw' && sim!.fireNear() ? [act('boil', '끓이기', k)] : [])
+      ...(k === 'bottle_raw' && sim!.fireNear() ? [act('boil', '끓이기', k)] : []),
+      ...(ITEMS[k].dried && sim!.fireNear() && sim!.freshCount(k) ? [act('dry', '말리기', k)] : [])
     ];
-    const note = (k: ItemId) => sim!.foodNote(k) || (k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : '');
-    // Two columns: starting gear plus finds still fit a 320 px landscape height.
-    const grid = document.createElement('div');
-    grid.className = 'grid';
-    for (const [k, n] of entries) {
-      row(`${ITEMS[k].label} ${n}개`, note(k), ...uses(k), button('내려놓기', () => {
-        if (sim) toast(sim.drop(k, 1));
-        showPanel('bag');
-      }));
-      grid.append(panel.lastElementChild!);
-    }
-    panel.append(grid);
+    const note = (k: ItemId) => [sim!.foodNote(k), sim!.freshNote(k), k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : ''].filter(Boolean).join(' ');
+    // One item per row (the list scrolls; the footer buttons stay pinned).
+    for (const [k, n] of entries) row(`${ITEMS[k].label} ${n}개`, note(k), ...uses(k), button('내려놓기', () => {
+      if (sim) toast(sim.drop(k, 1));
+      showPanel('bag');
+    }));
     line('무게 · 부피 (임시 수치)', `${(l.massG / 1000).toFixed(1)} kg · ${(l.volumeMl / 1000).toFixed(1)} / ${(sim.limits().volumeMl / 1000).toFixed(1)} L`);
     if (l.massG > sim.limits().comfortG) paragraph('짐이 무거워 느려지고 쉽게 지쳐.', true);
     buttons(button('제작', () => showPanel('craft')), button('닫기', play, true));
   } else if (name === 'craft') {
     title('제작');
-    // Two columns: four recipes still fit a 320 px landscape height.
-    const grid = document.createElement('div');
-    grid.className = 'grid';
     for (const r of Object.values(RECIPES)) {
       const why = sim.craftProblem(r.id), needs = [...r.inputs.map(i => `${TAG_LABEL[i.tag]} ${i.n}`), ...r.tools.map(t => TAG_LABEL[t]), `${r.durationMs / 60_000}분`].join(' · ');
       const make = button('만들기', () => {
@@ -483,9 +482,7 @@ function showPanel(name: string, reason = '') {
       });
       make.disabled = !!why;
       row(r.label, why || needs, make);
-      grid.append(panel.lastElementChild!);
     }
-    panel.append(grid);
     paragraph('재료는 완성될 때 쓰여. 중간에 멈추면 그대로 남아. 시설은 바라보는 방향 바로 앞에 세워져.', true);
     buttons(button('가방', () => showPanel('bag')), button('닫기', play, true));
   } else if (name === 'journal') {

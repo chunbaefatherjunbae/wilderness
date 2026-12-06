@@ -2,20 +2,24 @@
 import type { Kind } from '../world/world.js';
 import type { SkillId } from './professions.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'backpack';
+export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried';
 /** Eating: game ms of energy / water reserve restored, and how long eating takes. */
 export type FoodDef = { energyMs: number; waterMs: number; durationMs: number; /** Untreated water: rolls WATER_RISK. */ raw?: true };
 /** returns: the container left after consuming (a bottle stays a bottle: one item, never created or lost). */
 /** pack: storage gear (GDD G06) - extra bag volume and comfortable mass while carried; only the best one counts. */
-export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId; pack?: { volumeMl: number; comfortG: number } };
+/** spoilMs: perishable - each unit spoils this long after it was gathered (State.ages). dried/from: drying at a fire swaps a fresh unit for its dried form. */
+export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId; pack?: { volumeMl: number; comfortG: number }; spoilMs?: number; dried?: ItemId; from?: ItemId };
 /** [임시] Masses/volumes are P1 placeholders (ROADMAP: provisional in P1, tuned in P2/P5). */
 export const ITEMS: Record<ItemId, ItemDef> = {
   branch: { id: 'branch', label: '나뭇가지', massG: 300, volumeMl: 600, tags: ['wood', 'fuel'] },
   stone: { id: 'stone', label: '돌', massG: 800, volumeMl: 300, tags: ['stone'] },
   // [임시] 12 h energy, 2 h water. Which of the two species makes you ill is fixed per world (simulation toxicFruit);
   // an unknown fruit is not toxic by itself (GDD G05) and knowledge decides whether the character can tell.
-  fruit_red: { id: 'fruit_red', label: '붉은 열매', massG: 150, volumeMl: 200, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 } },
-  fruit_yellow: { id: 'fruit_yellow', label: '노란 열매', massG: 150, volumeMl: 200, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 } },
+  // [임시] P2-M4 freshness: a fresh fruit spoils 48 game h after picking; dried at a fire it keeps (lighter, no water).
+  fruit_red: { id: 'fruit_red', label: '붉은 열매', massG: 150, volumeMl: 200, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 }, spoilMs: 172_800_000, dried: 'fruit_red_dried' },
+  fruit_yellow: { id: 'fruit_yellow', label: '노란 열매', massG: 150, volumeMl: 200, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 }, spoilMs: 172_800_000, dried: 'fruit_yellow_dried' },
+  fruit_red_dried: { id: 'fruit_red_dried', label: '말린 붉은 열매', massG: 50, volumeMl: 80, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 120_000 }, from: 'fruit_red' },
+  fruit_yellow_dried: { id: 'fruit_yellow_dried', label: '말린 노란 열매', massG: 50, volumeMl: 80, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 120_000 }, from: 'fruit_yellow' },
   sharp_stone: { id: 'sharp_stone', label: '뗀석기', massG: 250, volumeMl: 150, tags: ['tool', 'cutting'] },
   // Starting gear (M5). Each has a rule behind it: bearing (compass), cutting tool (knife), plant ID (guide), treatment (kit).
   compass: { id: 'compass', label: '나침반', massG: 60, volumeMl: 50, tags: ['compass'] },
@@ -89,6 +93,8 @@ export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, si
  * level; onset 6-24 game h later, 12 h of illness (the food-poisoning illness). Boiling at a lit fire makes it safe.
  */
 export const WATER_RISK = { chance: .15, perSurvival: .25, onsetMinMs: 6 * 3_600_000, onsetMaxMs: 24 * 3_600_000, sickMs: 12 * 3_600_000, fillMs: 60_000, boilMs: 900_000 };
+/** [임시] Spoiled food (P2-M4): half the energy, 50% chance of the food-poisoning illness. Drying one fruit at a lit fire: 2 game h (cooking skill shortens it). */
+export const SPOIL = { energy: .5, sickChance: .5, dryMs: 7_200_000 };
 /** [임시] First aid: 20 game min; cuts the remaining illness by 25% + 10% per medical level (expert 55%), never cures. */
 export const TREAT = { durationMs: 1_200_000, base: .25, perLevel: .1 };
 /**
@@ -117,6 +123,8 @@ export function validateContent(): string[] {
     if (!d.label) errors.push(`item ${key}: 이름 없음`);
     if (!(d.massG > 0 && Number.isFinite(d.massG))) errors.push(`item ${key}: 질량은 양수`);
     if (!(d.volumeMl > 0 && Number.isFinite(d.volumeMl))) errors.push(`item ${key}: 부피는 양수`);
+    if (d.spoilMs !== undefined && !(Number.isInteger(d.spoilMs) && d.spoilMs > 0)) errors.push(`item ${key}: 상하는 시간은 양의 정수`);
+    if (d.dried && (ITEMS[d.dried]?.from !== d.id || !d.spoilMs || ITEMS[d.dried].spoilMs)) errors.push(`item ${key}: 말린 형태 정의 불일치`);
     if (d.food && ![d.food.energyMs, d.food.waterMs, d.food.durationMs].every(n => Number.isInteger(n) && n >= 0) || d.food?.durationMs === 0) errors.push(`item ${key}: 음식 값은 0 이상의 정수`);
   }
   for (const [key, d] of Object.entries(ENTITIES)) {

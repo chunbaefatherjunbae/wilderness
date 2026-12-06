@@ -23,13 +23,16 @@ test('play HUD: controls inside the viewport, not overlapping, touch targets >= 
   }
 });
 
-test('panels: every button is fully visible without scrolling', async ({ page, viewport }, info) => {
-  const check = async name => {
+// Visible = inside the viewport and not clipped by the scrolling panel (WebKit and Blink place sticky footers differently).
+const shown = async (page, b, viewport) => {
+  const bb = await b.boundingBox(), pb = await page.locator('#sheet').boundingBox();
+  return inside(bb, viewport) && bb.x >= pb.x && bb.y >= pb.y && bb.x + bb.width <= pb.x + pb.width + .5 && bb.y + bb.height <= pb.y + pb.height + .5;
+};
+test('panels: every button is fully visible without scrolling (list panels: the pinned footer)', async ({ page, viewport }, info) => {
+  const check = async (name, footerOnly = false) => {
     await page.screenshot({ path: info.outputPath(`${name}.png`) });
-    for (const b of await page.locator('#panel button').all()) {
-      const bb = await b.boundingBox();
-      expect.soft(inside(bb, viewport), `${name}: "${await b.innerText()}" inside ${viewport.width}x${viewport.height}`).toBe(true);
-    }
+    for (const b of await page.locator(footerOnly ? '#foot button' : '#sheet button').all())
+      expect.soft(await shown(page, b, viewport), `${name}: "${await b.innerText()}" visible in ${viewport.width}x${viewport.height}`).toBe(true);
   };
   await openHome(page);
   await check('home');
@@ -50,12 +53,12 @@ test('panels: every button is fully visible without scrolling', async ({ page, v
   await page.getByRole('button', { name: '닫기' }).click();
   for (const [open, name, close] of [['#journal', 'status', '닫기'], ['#bag', 'bag', '닫기']]) {
     await page.locator(open).click();
-    await check(name);
+    await check(name, name === 'bag');
     await page.getByRole('button', { name: close }).click();
   }
   await page.locator('#bag').click();
   await page.getByRole('button', { name: '제작' }).click();
-  await check('craft');
+  await check('craft', true);
   await page.getByRole('button', { name: '닫기' }).click();
   await page.locator('#pause').click();
   await check('pause');
@@ -76,18 +79,25 @@ test('panels: every button is fully visible without scrolling', async ({ page, v
 
 test('full bag: footer buttons stay on screen while the list scrolls; tapping outside closes', async ({ page, viewport }, info) => {
   const s = newState(new World('layout-bag'), 'e2e-full-bag');
-  s.bag = { branch: 3, stone: 3, fruit_red: 2, fruit_yellow: 2, sharp_stone: 1, compass: 1, knife: 1, field_guide: 1, first_aid_kit: 1, bottle: 1, bottle_raw: 1, bottle_boiled: 1, backpack: 1 };
+  s.bag = { branch: 3, stone: 3, fruit_red: 2, fruit_yellow: 2, sharp_stone: 1, compass: 1, knife: 1, field_guide: 1, first_aid_kit: 1, bottle: 1, bottle_raw: 1, bottle_boiled: 1, backpack: 1, fruit_red_dried: 2 };
+  s.ages = { fruit_red: [0, 0], fruit_yellow: [0, 0] };
   await seedActive(page, { schemaVersion: SCHEMA_VERSION, current: { ...s, revision: 1 } });
   await resumeRun(page);
   await page.locator('#bag').click();
   await page.screenshot({ path: info.outputPath('bag-full.png') });
-  for (const name of ['제작', '닫기']) {
-    const bb = await page.getByRole('button', { name, exact: true }).boundingBox();
-    expect.soft(inside(bb, viewport), `"${name}" inside ${viewport.width}x${viewport.height}`).toBe(true);
-  }
+  const footer = () => ['제작', '닫기'].map(name => page.getByRole('button', { name, exact: true }));
+  for (const b of footer()) expect.soft(await shown(page, b, viewport), `"${await b.innerText()}" before scrolling`).toBe(true);
   await page.locator('#panel').evaluate(p => p.scrollTo(0, p.scrollHeight));
-  await expect(page.getByRole('button', { name: '닫기', exact: true })).toBeInViewport({ ratio: 1 });
+  for (const b of footer()) expect.soft(await shown(page, b, viewport), `"${await b.innerText()}" after scrolling`).toBe(true);
+  expect(await page.locator('#panel').evaluate(p => p.scrollWidth <= p.clientWidth), 'no sideways scrolling').toBe(true);
   await page.mouse.click(4, viewport.height / 2); // overlay padding, outside the panel
   await expect(page.locator('#overlay')).toBeHidden();
   await expect(page.locator('#controls')).toBeVisible();
+  // Rotation-locked phone held sideways: the game is drawn turned 90° inside a portrait viewport.
+  const turned = { width: viewport.height, height: viewport.width };
+  await page.setViewportSize(turned);
+  await expect(page.locator('html')).toHaveClass(/turn/);
+  await page.locator('#bag').click();
+  await page.screenshot({ path: info.outputPath('bag-turned.png') });
+  for (const b of footer()) expect.soft(await shown(page, b, turned), `"${await b.innerText()}" turned`).toBe(true);
 });

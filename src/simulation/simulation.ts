@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved, type Entity, type Removed, type World } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, STOKE_MS, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened, type Body, type Mode } from './body.js';
@@ -18,9 +18,9 @@ export function gameMsPerStep(dayMinutes: number) {
   return ms;
 }
 /** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. */
-export const RULES_VERSION = 15;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. */
-export const CONTENT_VERSION = 9;
+export const RULES_VERSION = 16;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. */
+export const CONTENT_VERSION = 10;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -53,8 +53,8 @@ export type RunConfig = {
 /** The player's allocation on the new-run screen. */
 export type Character = { attributes: Attributes; skills: Partial<Record<SkillId, number>>; traits?: TraitId[] };
 /** One running timed action (GDD G09). Time spent stays spent when cancelled; the result only lands on completion. */
-export type ActionKind = 'collect' | 'signal' | 'drink' | 'eat' | 'rest' | 'sleep' | 'pickup' | 'stoke' | 'craft' | 'treat' | 'fill' | 'boil' | 'search';
-/** target: entity id (collect/signal/drink), placed id (pickup/stoke/boil: the fire), item id (eat; fill: 'bottle'), recipe id (craft), '' (rest/sleep/treat). */
+export type ActionKind = 'collect' | 'signal' | 'drink' | 'eat' | 'rest' | 'sleep' | 'pickup' | 'stoke' | 'craft' | 'treat' | 'fill' | 'boil' | 'search' | 'dry';
+/** target: entity id (collect/signal/drink), placed id (pickup/stoke/boil: the fire), item id (eat, dry; fill: 'bottle'), recipe id (craft), '' (rest/sleep/treat). */
 export type ActionState = { seq: number; kind: ActionKind; target: string; startMs: number; endMs: number };
 /** Rest and sleep run with compressed time (GDD G03, TDD T03). */
 export const COMPRESSED: readonly ActionKind[] = ['rest', 'sleep'];
@@ -64,7 +64,7 @@ const CHUNK_MS = 60_000;
 export type RescueState = { phase: 'waiting' | 'window' | 'over'; requestMs: number; openMs: number; closeMs: number; siteId: string | null };
 /** Things the player put into the world (GDD G06: dropped items stay; facilities persist). Kept per chunk (TDD T05). */
 export type Placed =
-  | { id: string; kind: 'pile'; x: number; y: number; item: ItemId; n: number }
+  | { id: string; kind: 'pile'; x: number; y: number; item: ItemId; n: number; /** Perishable items only: gathered-at ms per unit, oldest first. */ ages?: number[] }
   | { id: string; kind: 'campfire'; x: number; y: number; fuelUntilMs: number }
   | { id: string; kind: 'shelter' | 'bed'; x: number; y: number };
 export type OutcomeKind = 'rescued' | 'failed' | 'dead' | 'abandoned';
@@ -90,6 +90,8 @@ export type State = {
   /** Player-placed piles and facilities, chunk key -> list. */
   placed: Record<string, Placed[]>;
   bag: Partial<Record<ItemId, number>>;
+  /** Perishable items (ItemDef.spoilMs): game ms each carried unit was gathered, oldest first; one entry per unit in the bag. */
+  ages: Partial<Record<ItemId, number[]>>;
   action: ActionState | null;
   events: GameEvent[];
   /** Next event/action sequence number (deterministic tie-break). */
@@ -131,10 +133,11 @@ export function newState(world: World, runId?: string, professionId: ProfessionI
   const openMs = RESCUE_WAIT_MS, closeMs = openMs + RESCUE_WINDOW_MS;
   // Window open/close are queued once at start (seq 1, 2): the close beats any action completing at the same ms.
   const events: GameEvent[] = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
-  const config = newConfig(world.seed, runId, professionId, character), c = cellOf(world.start.x, world.start.y);
+  const config = newConfig(world.seed, runId, professionId, character), c = cellOf(world.start.x, world.start.y), bag = startingGear(config);
+  const ages = Object.fromEntries((Object.keys(bag) as ItemId[]).filter(k => ITEMS[k].spoilMs).map(k => [k, Array<number>(bag[k]!).fill(0)]));
   return {
     config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false, campNoticed: false,
-    ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag: startingGear(config), action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
+    ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
   };
 }
 export class Simulation {
@@ -285,18 +288,17 @@ export class Simulation {
       const food = ITEMS[a.target as ItemId]?.food;
       // Consumed only on completion (G09: cancelling keeps the item).
       if (!food || !s.bag[a.target as ItemId]) return ['먹을 것이 없다.'];
-      const def = ITEMS[a.target as ItemId];
-      take(s.bag, def.id, 1);
+      const def = ITEMS[a.target as ItemId], bad = this.spoiled(def.id, this.lose(def.id, 1, true)?.[0]);
       if (def.returns) add(s.bag, def.returns, 1);
-      s.body = { ...s.body, energy: Math.min(MAX.energy, s.body.energy + food.energyMs), water: Math.min(MAX.water, s.body.water + food.waterMs) };
+      s.body = { ...s.body, energy: Math.min(MAX.energy, s.body.energy + Math.round(food.energyMs * (bad ? SPOIL.energy : 1))), water: Math.min(MAX.water, s.body.water + food.waterMs) };
       if (food.raw) this.waterRisk(a.seq);
       if (!food.energyMs) return [`${obj(def.label.replace(/^물병\((.*)\)$/, '$1'))} 마셨다.`];
-      if (a.target === this.toxicFruit()) {
+      if ((def.from ?? def.id) === this.toxicFruit() || (bad && random(s.config.seed, s.config.runId, 'spoil', a.seq) < SPOIL.sickChance)) {
         // Decided now and queued (saved), never re-rolled: onset time from the run RNG keyed by this meal's seq.
         const span = POISON.onsetMaxMs - POISON.onsetMinMs, at = s.elapsedMs + POISON.onsetMinMs + Math.floor(random(s.config.seed, s.config.runId, 'poison', a.seq) * span / 60_000) * 60_000;
         schedule(s.events, { at, seq: s.nextSeq++, type: 'poison' });
       }
-      return [`${obj(ITEMS[a.target as ItemId].label)} 먹었다.`];
+      return [bad ? `상한 ${obj(def.label)} 먹었다. 맛이 이상하다.` : `${obj(def.label)} 먹었다.`];
     }
     if (a.kind === 'drink') {
       const e = this.entity(a.target), drink = e && ENTITIES[e.kind].drink;
@@ -310,7 +312,7 @@ export class Simulation {
       if (!p || p.kind !== 'pile') return ['대상이 사라졌다.'];
       const n = Math.min(p.n, room(s.bag, p.item, this.limits()));
       if (!n) return [noRoom(s.bag, p.item, 1, this.limits())];
-      add(s.bag, p.item, n);
+      this.gain(p.item, n, p.ages?.splice(p.ages.length - n)); // the freshest come along first
       p.n -= n;
       if (!p.n) this.removePlaced(p);
       return [`${ITEMS[p.item].label} ${n}개 획득` + (p.n ? ' (일부는 들 수 없어 남겼다)' : '')];
@@ -319,7 +321,7 @@ export class Simulation {
       const p = this.placedById(a.target), fuel = pickInputs(s.bag, [{ tag: 'fuel', n: 1 }]);
       if (!p || p.kind !== 'campfire') return ['대상이 사라졌다.'];
       if (!fuel) return ['땔감이 없다.'];
-      for (const [id, n] of fuel) take(s.bag, id, n);
+      for (const [id, n] of fuel) this.lose(id, n);
       const f = FACILITIES.campfire;
       p.fuelUntilMs = Math.min(Math.max(p.fuelUntilMs, s.elapsedMs) + f.stokeMs, s.elapsedMs + f.maxFuelMs);
       return ['불에 땔감을 넣었다.'];
@@ -332,7 +334,7 @@ export class Simulation {
       BASECAMP.loot.forEach((l, i) => {
         if (random(s.config.seed, s.config.runId, 'camp', i) >= l.chance) return;
         const k = Math.min(1, room(s.bag, l.item, this.limits()));
-        if (k) add(s.bag, l.item, 1); else this.put(l.item, 1); // no room: left at your feet, never lost
+        if (k) this.gain(l.item, 1); else this.put(l.item, 1); // no room: left at your feet, never lost
         found.push(ITEMS[l.item].label);
       });
       return [found.length ? `야영지를 뒤져 찾았다: ${found.join(', ')}.` : '쓸 만한 것이 남아 있지 않았다.'];
@@ -352,6 +354,14 @@ export class Simulation {
       add(s.bag, 'bottle_boiled', 1);
       return ['물을 끓였다. 이제 안심하고 마실 수 있다.'];
     }
+    if (a.kind === 'dry') {
+      const item = a.target as ItemId, dried = ITEMS[item]?.dried;
+      if (!dried || !this.freshCount(item)) return ['말릴 열매가 없다.'];
+      if (!this.fireNear()) return ['불이 꺼져 열매를 말리지 못했다.'];
+      this.lose(item, 1, true);
+      this.gain(dried, 1);
+      return [`${obj(ITEMS[dried].label.replace(/^말린 /, ''))} 말렸다. 이제 상하지 않는다.`];
+    }
     if (a.kind === 'treat') {
       if (!s.bag.first_aid_kit) return ['응급처치 키트가 없다.'];
       if (!s.body.sick && !s.injuries.length) return ['이미 증상이 가라앉았다.'];
@@ -370,7 +380,7 @@ export class Simulation {
     const full = noRoom(s.bag, def.item, 1, this.limits());
     if (full) return [full]; // the thing stays in the world
     (s.removed[chunkKeyAt(e.x, e.y)] ??= {})[e.id] = true;
-    add(s.bag, def.item, 1);
+    this.gain(def.item, 1);
     return [`${ITEMS[def.item].label} 획득`];
   }
   /** Terminal transition (TDD T06): one outcome, no further commands, time or events. */
@@ -464,6 +474,7 @@ export class Simulation {
   foodNote(item: ItemId): string {
     const s = this.state;
     if (!ITEMS[item]?.tags.includes('fruit')) return '';
+    item = ITEMS[item].from ?? item; // a dried fruit is still its species
     const base = (this.knows('botany') ? .9 : 0) + (s.bag.field_guide ? .5 : 0);
     if (!base) return ''; // perception sharpens knowledge, never replaces it
     const chance = Math.min(.97, base + ATTR.step * (this.attr('PER') - ATTR.base));
@@ -544,7 +555,7 @@ export class Simulation {
     if (s.lifecycle !== 'active') return '';
     if (!k) return noRoom(s.bag, item, 1, this.limits());
     s.dev = true;
-    add(s.bag, item, k);
+    this.gain(item, k);
     return `${ITEMS[item].label} ${k}개 추가`;
   }
   /** Player gives up the run (GDD: 포기). */
@@ -584,9 +595,15 @@ export class Simulation {
     return message;
   }
   /** Start a timed action that needs no world target: eat an item from the bag, rest/sleep for `hours`, or craft. */
-  beginSelf(kind: 'eat' | 'rest' | 'sleep' | 'craft' | 'treat' | 'fill' | 'boil', arg: string | number): string {
+  beginSelf(kind: 'eat' | 'rest' | 'sleep' | 'craft' | 'treat' | 'fill' | 'boil' | 'dry', arg: string | number): string {
     const s = this.state;
     if (s.lifecycle !== 'active') return '';
+    if (kind === 'dry') {
+      const item = ITEMS[arg as ItemId];
+      if (!item?.dried || !s.bag[item.id]) return '말릴 열매가 없다.';
+      if (!this.freshCount(item.id)) return '상한 열매는 말릴 수 없다.';
+      return this.fireNear() ? this.start('dry', item.id, Math.round(this.skilled(SPOIL.dryMs, 'cooking') * this.less('DEX')), `${obj(item.label)} 말리는 중…`) : '불이 붙은 모닥불 가까이에서 말릴 수 있다.';
+    }
     if (kind === 'fill') {
       if (!s.bag.bottle) return '빈 물병이 없다.';
       return this.waterNear() ? this.start('fill', 'bottle', WATER_RISK.fillMs, '물병에 물을 담는 중…') : '물가 가까이에서 담을 수 있다.';
@@ -673,13 +690,13 @@ export class Simulation {
     const s = this.state, r = RECIPES[id], why = r && this.craftProblem(id);
     if (!r || why) return why || '만들 수 없다.';
     // Inputs are consumed only now (cancelling keeps them).
-    for (const [item, n] of pickInputs(s.bag, r.inputs)!) take(s.bag, item, n);
+    for (const [item, n] of pickInputs(s.bag, r.inputs)!) this.lose(item, n);
     if ('item' in r.make) {
       if (noRoom(s.bag, r.make.item, 1, this.limits())) {
         this.put(r.make.item, 1);
         return `${obj(r.label)} 만들었다. 들 자리가 없어 발밑에 두었다.`;
       }
-      add(s.bag, r.make.item, 1);
+      this.gain(r.make.item, 1);
       return `${obj(r.label)} 만들었다.` + this.knapCut(id);
     }
     const kind: FacilityKind = r.make.facility, seq = s.nextSeq++, at = this.placeSpot();
@@ -698,14 +715,53 @@ export class Simulation {
       take(rest, item, n);
       if (load(rest).volumeMl > this.limits(rest).volumeMl) return '배낭을 내려놓으려면 먼저 짐을 줄여야 한다.';
     }
-    take(s.bag, item, n);
-    this.put(item, n);
+    this.put(item, n, this.lose(item, n)); // the oldest go first
     return `${ITEMS[item].label} ${n}개를 내려놓았다.`;
   }
   /** Place items at the player's feet, merging into an own pile of the same item nearby (never duplicates or loses items). */
-  private put(item: ItemId, n: number) {
+  private put(item: ItemId, n: number, ages = this.fresh(item, n)) {
     const s = this.state, near = this.placedNear(s.x, s.y, 24).find((p): p is Extract<Placed, { kind: 'pile' }> => p.kind === 'pile' && p.item === item);
-    if (near) near.n += n; else this.addPlaced({ id: `pile:${s.nextSeq++}`, kind: 'pile', x: s.x, y: s.y, item, n });
+    if (near) {
+      near.n += n;
+      if (ages) near.ages = [...near.ages!, ...ages].sort((a, b) => a - b);
+    } else this.addPlaced({ id: `pile:${s.nextSeq++}`, kind: 'pile', x: s.x, y: s.y, item, n, ...(ages ? { ages } : {}) });
+  }
+  /** Gathered-now ages for `n` new units of a perishable item (undefined for items that keep). */
+  private fresh(item: ItemId, n: number) {
+    return ITEMS[item].spoilMs ? Array<number>(n).fill(this.state.elapsedMs) : undefined;
+  }
+  /** Add to the bag; perishable units keep their gathered-at times (State.ages stays one entry per unit). */
+  private gain(item: ItemId, n: number, ages = this.fresh(item, n)) {
+    const s = this.state;
+    add(s.bag, item, n);
+    if (ITEMS[item].spoilMs) s.ages[item] = [...(s.ages[item] ?? []), ...ages!].sort((a, b) => a - b);
+  }
+  /** Remove from the bag (callers check the count): the oldest units, or the freshest with `newest`. Returns their ages (undefined for items that keep). */
+  private lose(item: ItemId, n: number, newest = false): number[] | undefined {
+    const s = this.state, list = s.ages[item];
+    take(s.bag, item, n);
+    if (!list) return undefined;
+    const out = newest ? list.splice(list.length - n) : list.splice(0, n);
+    if (!list.length) delete s.ages[item];
+    return out;
+  }
+  /** A unit gathered at `at` has spoiled by now. */
+  private spoiled(item: ItemId, at: number | undefined) {
+    const ms = ITEMS[item].spoilMs;
+    return !!ms && at !== undefined && this.state.elapsedMs - at >= ms;
+  }
+  /** Units of `item` in the bag that have not spoiled (all of them for items that keep). */
+  freshCount(item: ItemId): number {
+    const list = this.state.ages[item];
+    return list ? list.filter(at => !this.spoiled(item, at)).length : this.state.bag[item] ?? 0;
+  }
+  /** Bag note on freshness: spoiled count, or when the next unit spoils (game hours, rounded up). */
+  freshNote(item: ItemId): string {
+    const list = this.state.ages[item], ms = ITEMS[item].spoilMs;
+    if (!list || !ms) return ITEMS[item].from ? '말린 열매. 상하지 않는다.' : '';
+    const bad = list.length - this.freshCount(item);
+    if (bad) return bad === list.length ? '상했다. 먹으면 탈이 날 수 있다.' : `${bad}개 상함. 먹을 때는 싱싱한 것부터 먹는다.`;
+    return `약 ${Math.ceil((list[0] + ms - this.state.elapsedMs) / 3_600_000)}시간 뒤 상하기 시작한다.`;
   }
   private addPlaced(p: Placed) {
     (this.state.placed[chunkKeyAt(p.x, p.y)] ??= []).push(p);

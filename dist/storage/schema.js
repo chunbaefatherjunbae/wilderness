@@ -25,9 +25,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v13: P2 M4 - bottles (raw/boiled water), fill/boil actions, waterborne illness events (rules v11, content v6).
  * v14: P2 M5 - expedition camp (generator v4), state.campLooted, search action (rules v12, content v7).
  * v15: P2 M6 - state.campNoticed (smoke cue), perception rules (rules v14).
- * v4-v14 were short-lived development builds: archived with an explanation, not migrated.
+ * v16: P2 M4 freshness - state.ages and pile ages for perishable items, dry action (rules v16, content v10).
+ * v4-v15 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 function record(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 }
@@ -88,6 +89,7 @@ function validAction(a) {
         case 'fill': return x.target === 'bottle';
         case 'search': return x.target === 'basecamp';
         case 'boil': return /^campfire:\d+$/.test(x.target);
+        case 'dry': return x.target in ITEMS && !!ITEMS[x.target].dried;
         default: return false;
     }
 }
@@ -123,13 +125,19 @@ function validPlaced(s) {
             const x = p.x, y = p.y, m = /^(pile|campfire|shelter|bed):(\d+)$/.exec(p.id);
             if (!m || m[1] !== p.kind || Number(m[2]) >= s.nextSeq || ![x, y].every(Number.isFinite) || x < 0 || y < 0 || x >= WORLD || y >= WORLD || chunkKeyAt(x, y) !== key)
                 return false;
-            if (p.kind === 'pile' && !(typeof p.item === 'string' && p.item in ITEMS && positiveInt(p.n)))
+            if (p.kind === 'pile' && !(typeof p.item === 'string' && p.item in ITEMS && positiveInt(p.n) && validAges(p.ages, ITEMS[p.item], p.n, s.elapsedMs)))
                 return false;
             if (p.kind === 'campfire' && !nonNegativeInt(p.fuelUntilMs))
                 return false;
         }
     }
     return true;
+}
+/** Perishable items carry one gathered-at time per unit (sorted, never in the future); items that keep carry none. */
+function validAges(ages, item, n, now) {
+    if (!item.spoilMs)
+        return ages === undefined;
+    return Array.isArray(ages) && ages.length === n && ages.every((a, i) => nonNegativeInt(a) && a <= now && (!i || ages[i - 1] <= a));
 }
 /** Structural validity of a current-format state (any versions). */
 export function validState(v) {
@@ -139,6 +147,7 @@ export function validState(v) {
     return [s.x, s.y, s.distance].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.distance >= 0
         && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
         && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
+        && record(s.ages) && Object.keys(s.ages).every(k => k in ITEMS && k in s.bag) && Object.keys(ITEMS).every(k => !s.bag[k] && !(k in s.ages) || validAges(s.ages[k], ITEMS[k], s.bag[k] ?? 0, s.elapsedMs))
         && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && validInjuries(s.injuries) && typeof s.campLooted === 'boolean' && typeof s.campNoticed === 'boolean' && (s.lifecycle === 'ended' || s.body.health > 0)
         && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action) && validRescue(s) && validOutcome(s) && validEvents(s) && s.events.every(e => e.seq < s.nextSeq);
 }
@@ -156,7 +165,7 @@ export function parseRecord(raw) {
         return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
     if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3))
         return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-    if (typeof version === 'number' && version >= 4 && version <= 14)
+    if (typeof version === 'number' && version >= 4 && version <= 15)
         return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
     if (version !== SCHEMA_VERSION)
         return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };

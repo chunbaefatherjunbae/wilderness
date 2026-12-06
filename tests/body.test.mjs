@@ -66,6 +66,7 @@ test('death beats a rescue confirm completing on the same step (TDD T06)', () =>
 test('eat: consumes the item only on completion; cancel keeps it; restores energy', () => {
   const { s, sim } = fresh('eat');
   s.bag = { fruit_red: 2 };
+  s.ages = { fruit_red: [0, 0] };
   assert.match(sim.beginSelf('eat', 'fruit_red'), /먹는 중/);
   sim.tick(1, 0); // moving cancels
   assert.equal(s.bag.fruit_red, 2);

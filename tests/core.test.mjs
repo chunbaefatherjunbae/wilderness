@@ -150,7 +150,9 @@ test('malformed world deltas and inventory are rejected', () => {
   const s = newState(new World('malformed'));
   for (const bad of [[], { '1,2': [] }, { oops: { 'starter:0': true } }, { '1,2': { '1:2:tree': true } }]) assert.equal(validState({ ...s, removed: bad }), false, JSON.stringify(bad));
   for (const bad of [[], [1], { unknown: 1 }, { branch: 1.5 }, { fruit: 1 }]) assert.equal(validState({ ...s, bag: bad }), false, JSON.stringify(bad));
-  assert.ok(validState({ ...s, removed: { '3,4': { 'starter:1': true, '50:70:fruit_red': true } }, bag: { fruit_red: 2 } }));
+  assert.ok(validState({ ...s, removed: { '3,4': { 'starter:1': true, '50:70:fruit_red': true } }, bag: { fruit_red: 2 }, ages: { fruit_red: [0, 0] } }));
+  // Perishable units carry one gathered-at time each (sorted, not in the future); items that keep carry none.
+  for (const ages of [{}, { fruit_red: [0] }, { fruit_red: [5, 0] }, { fruit_red: [0, 1] }, { fruit_red: [0, 0], branch: [0] }]) assert.equal(validState({ ...s, bag: { fruit_red: 2, branch: 1 }, ages }), false, JSON.stringify(ages));
 });
 test('invalid collision coordinates cannot be entered', () => {
   const w = new World('bad-position');

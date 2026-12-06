@@ -44,6 +44,7 @@ test('sleep 4 h: time races, the player wakes at the chosen time, fatigue sympto
 test('eat from the bag: takes time, then the item is gone and saved', async ({ page }) => {
   const s = newState(world, 'e2e-eat');
   s.bag = { fruit_red: 1 };
+  s.ages = { fruit_red: [0] };
   await seedActive(page, record(s));
   await resumeRun(page);
   await page.locator('#bag').click();
