@@ -8,7 +8,7 @@ import { ATTR, PROFESSIONS, allocationProblem, baseAttributes, finalAttribute, t
 import type { Bag, Limits } from './inventory.js';
 import { addInjury, bleeding, festering, healInjuries, hurt, INFECT, injurySymptoms, walkFactor, workFactor, INJURY, PART_LABEL, type Injury, type Part } from './injury.js';
 import { TRAITS, traitProblem, type TraitEffect, type TraitId } from '../content/traits.js';
-import { VIEWPOINT_REVEAL, WALK_REVEAL, cellOf, emptyMap, reveal } from './map.js';
+import { VIEWPOINT_REVEAL, WALK_REVEAL, cellOf, emptyMap, explored, reveal } from './map.js';
 /** Fixed simulation step: 30 steps per real second while the game runs. */
 export const STEPS_PER_SECOND = 30, STEP = 1 / STEPS_PER_SECOND;
 /** Integer game milliseconds advanced per step: 86,400,000 ms / (dayMinutes * 60 s * 30 steps). */
@@ -897,6 +897,16 @@ export class Simulation {
     if (a) return this.targetById(a.target);
     // The announced rescue site outranks nearby pickups, so the action button cannot hide it.
     return this.targets().sort((a, b) => +(b.kind === 'rescue') - +(a.kind === 'rescue') || dist(this.state, a) - dist(this.state, b) || a.id.localeCompare(b.id))[0]
+  }
+  /**
+   * What the character can mark on their own map: facilities they built (they were there) and the expedition camp
+   * once its spot has been explored or searched. Nothing is shown that the character has not seen.
+   */
+  mapMarks(): { x: number; y: number; kind: 'facility' | 'basecamp' }[] {
+    const s = this.state, camp = this.world.baseCamp;
+    const marks: { x: number; y: number; kind: 'facility' | 'basecamp' }[] = Object.values(s.placed).flat().filter(p => p.kind !== 'pile').map(p => ({ x: p.x, y: p.y, kind: 'facility' }));
+    if (camp && (s.campLooted || explored(s.map, cellOf(camp.x, camp.y).cx, cellOf(camp.x, camp.y).cy))) marks.push({ x: camp.x, y: camp.y, kind: 'basecamp' });
+    return marks;
   }
   targetById(id: string): Entity | undefined {
     return this.targets().find(e => e.id === id);

@@ -6,21 +6,22 @@ import { World } from '../../dist/world/world.js';
 import { newState } from '../../dist/simulation/simulation.js';
 import { SCHEMA_VERSION } from '../../dist/storage/schema.js';
 
-const box = async (page, selector) => ({ selector, ...(await page.locator(selector).boundingBox()) });
 const inside = (b, v) => b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width + .5 && b.y + b.height <= v.height + .5;
 const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 test('play HUD: controls inside the viewport, not overlapping, touch targets >= 44 px', async ({ page, viewport }, info) => {
   await startRun(page);
-  const parts = await Promise.all(['#hud .clock', '#hud .topright', '#joystick', '#actionGroup', '#bottom'].map(s => box(page, s)));
+  // One synchronous read of every box: under parallel load the app may auto-pause (long frame gap) and hide the controls
+  // between separate reads, which is correct app behaviour, not a layout fault.
+  const sels = ['#hud .clock', '#hud .topright', '#joystick', '#actionGroup', '#bottom', '#pause', '#action', '#bag', '#journal'];
+  const all = await page.evaluate(list => list.map(selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { selector, x: r.x, y: r.y, width: r.width, height: r.height }; }), sels);
   await page.screenshot({ path: info.outputPath('play.png') });
+  const parts = all.slice(0, 5);
   for (const b of parts) expect.soft(inside(b, viewport), `${b.selector} inside ${viewport.width}x${viewport.height}`).toBe(true);
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++)
     expect.soft(overlap(parts[i], parts[j]), `${parts[i].selector} overlaps ${parts[j].selector}`).toBe(false);
-  for (const s of ['#pause', '#action', '#bag', '#journal', '#joystick']) {
-    const b = await box(page, s);
-    expect.soft(Math.min(b.width, b.height), `${s} touch target`).toBeGreaterThanOrEqual(44);
-  }
+  for (const b of all.filter(b => ['#pause', '#action', '#bag', '#journal', '#joystick'].includes(b.selector)))
+    expect.soft(Math.min(b.width, b.height), `${b.selector} touch target`).toBeGreaterThanOrEqual(44);
 });
 
 // Visible = inside the viewport and not clipped by the scrolling panel (WebKit and Blink place sticky footers differently).

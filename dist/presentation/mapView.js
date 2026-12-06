@@ -39,6 +39,17 @@ export function drawMap(canvas, sim) {
         c.arc((p.cx + .5 - ox) * k, (p.cy + .5 - oy) * k, r * dpr, 0, Math.PI * 2);
         c.fill();
     };
+    // Camp marks: own facilities (small amber squares), the expedition camp (violet diamond).
+    for (const m of sim.mapMarks()) {
+        const p = cellOf(m.x, m.y), x = (p.cx + .5 - ox) * k, y = (p.cy + .5 - oy) * k, r = (m.kind === 'basecamp' ? 4 : 2.5) * dpr;
+        c.fillStyle = m.kind === 'basecamp' ? '#c9a0e0' : '#f0c060';
+        c.beginPath();
+        if (m.kind === 'basecamp')
+            c.moveTo(x, y - r), c.lineTo(x + r, y), c.lineTo(x, y + r), c.lineTo(x - r, y);
+        else
+            c.rect(x - r, y - r, r * 2, r * 2);
+        c.fill();
+    }
     const site = sim.site();
     if (site && cells[cellOf(site.x, site.y).cy * CELLS + cellOf(site.x, site.y).cx])
         dot(site.x, site.y, '#e0603f', 4);

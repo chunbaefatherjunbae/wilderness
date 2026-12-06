@@ -1,7 +1,7 @@
 // Explored map and viewpoints (GDD G08), tripping into an injury (GDD G05; injury rules in tests/injury.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { World, TILE } from '../dist/world/world.js';
+import { World, TILE, chunkKeyAt } from '../dist/world/world.js';
 import { Simulation, newState, gameMsPerStep } from '../dist/simulation/simulation.js';
 import { CELLS, cellOf, explored, exploredCells, validMap, emptyMap } from '../dist/simulation/map.js';
 import { TRIP, TREAT } from '../dist/content/content.js';
@@ -95,4 +95,17 @@ test('first aid stops bleeding and shortens injuries; the medic diagnoses them',
   const ankle = s.injuries.find(i => i.part === 'footL');
   assert.ok(ankle.healMs < 10 * H * (1 - TREAT.base - 3 * TREAT.perLevel) && ankle.healMs > 0);
   assert.ok(s.injuries.every(i => i.bleedMs === 0));
+});
+
+test('map marks: own facilities always; the expedition camp only once its spot is explored or searched', async () => {
+  const { reveal, cellOf: cell } = await import('../dist/simulation/map.js');
+  const w = new World('marks'), s = newState(w, 'marks-1'), sim = new Simulation(w, s);
+  assert.deepEqual(sim.mapMarks(), []);
+  s.placed = { [chunkKeyAt(s.x, s.y)]: [{ id: `bed:${s.nextSeq++}`, kind: 'bed', x: s.x, y: s.y }, { id: `pile:${s.nextSeq++}`, kind: 'pile', x: s.x, y: s.y, item: 'stone', n: 1 }] };
+  assert.deepEqual(sim.mapMarks(), [{ x: s.x, y: s.y, kind: 'facility' }]);
+  const camp = w.baseCamp;
+  assert.ok(camp);
+  const c = cell(camp.x, camp.y);
+  s.map = reveal(s.map, c.cx, c.cy, 0);
+  assert.ok(sim.mapMarks().some(m => m.kind === 'basecamp' && m.x === camp.x));
 });

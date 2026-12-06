@@ -529,7 +529,7 @@ function showPanel(name: string, reason = '') {
     c.setAttribute('aria-label', '탐색한 지역 지도');
     panel.append(c);
     drawMap(c, sim);
-    paragraph(`걸어 다닌 곳과 높은 곳에서 본 곳만 그려져.${sim.knowsPosition() ? '' : ' 지도에서 지금 위치를 확신할 수 없어.'}`, true);
+    paragraph(`걸어 다닌 곳과 높은 곳에서 본 곳만 그려져. ■ 내가 지은 시설${sim.mapMarks().some(m => m.kind === 'basecamp') ? ' · ◆ 탐사대 야영지' : ''}.${sim.knowsPosition() ? '' : ' 지도에서 지금 위치를 확신할 수 없어.'}`, true);
     buttons(button('현황', () => showPanel('journal')), button('닫기', play, true));
   } else if (name === 'rest') {
     title('쉬기');
