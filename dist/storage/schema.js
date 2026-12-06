@@ -1,6 +1,6 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
-import { BOTTLE, FACILITIES, FLASHLIGHT, RADIO, WET, CHILL, ITEMS, RECIPES, SLOT_LABEL } from '../content/content.js';
+import { BOTTLE, DIFFICULTY, FACILITIES, FLASHLIGHT, RADIO, WET, CHILL, ITEMS, RECIPES, SLOT_LABEL } from '../content/content.js';
 import { PROFESSIONS, allocationProblem } from '../content/professions.js';
 import { traitProblem } from '../content/traits.js';
 import { validBody } from '../simulation/body.js';
@@ -53,7 +53,8 @@ function validConfig(c) {
         && positiveInt(k.generatorVersion) && positiveInt(k.rulesVersion) && positiveInt(k.contentVersion)
         && SUPPORTED_DAY_MINUTES.includes(k.dayMinutes) && nonNegativeInt(k.startMinuteOfDay) && k.startMinuteOfDay < 1440
         && typeof k.professionId === 'string' && Object.hasOwn(PROFESSIONS, k.professionId) && k.scenarioId === PROFESSIONS[k.professionId].scenario
-        && allocationProblem(k.professionId, k.attributes, k.skills) === '' && traitProblem(k.traits) === '';
+        && allocationProblem(k.professionId, k.attributes, k.skills) === '' && traitProblem(k.traits) === ''
+        && (k.difficulty === undefined || Object.hasOwn(DIFFICULTY, k.difficulty));
 }
 const ENTITY_ID = /^(starter:[0-2]|\d+:\d+:(branch|fruit_red|fruit_yellow|stone|bush))$/;
 function validRemoved(r) {

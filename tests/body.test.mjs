@@ -235,3 +235,22 @@ test('sounds: a near boar grunts (charging louder kind), the living mate groans 
   s.animals[0] = { ...s.animals[0], mode: 'wander', x: s.x + 40 * TILE };
   assert.deepEqual(sim.sounds(), []);
 });
+
+test('difficulty: presets change start water, drain and threats; old runs without it play as normal and stay valid', async () => {
+  const { DIFFICULTY } = await import('../dist/content/content.js');
+  const { Simulation, newState } = await import('../dist/simulation/simulation.js');
+  const { baseAttributes } = await import('../dist/content/professions.js');
+  const { PROFESSIONS } = await import('../dist/content/professions.js');
+  const make = d => { const s = newState(world, 'diff-' + d, 'guide', { attributes: baseAttributes(), skills: PROFESSIONS.guide.skills, difficulty: d }); return { s, sim: new Simulation(world, s) }; };
+  const easy = make('easy'), hard = make('hard'), normal = make('normal');
+  assert.equal(easy.s.body.water, DIFFICULTY.easy.startWaterH * H);
+  assert.equal(hard.s.body.water, 16 * H);
+  assert.equal(normal.s.body.water, START.water);
+  for (const x of [easy, hard, normal]) x.s.body = { ...x.s.body, water: 12 * H };
+  assert.ok(easy.sim.hoursLeft().water > normal.sim.hoursLeft().water && normal.sim.hoursLeft().water > hard.sim.hoursLeft().water);
+  assert.ok(validState(hard.s));
+  const old = JSON.parse(JSON.stringify(normal.s)); delete old.config.difficulty;
+  assert.ok(validState(old));
+  assert.equal(new Simulation(world, old).difficulty().label, '현실');
+  assert.equal(validState({ ...old, config: { ...old.config, difficulty: 'godmode' } }), false);
+});

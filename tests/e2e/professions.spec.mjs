@@ -221,3 +221,17 @@ test('sound cue: the groaning mate is marked on screen (works with the sound off
   await expect(page.locator('.soundCue.mate').first()).toBeVisible();
   await expect(page.locator('.soundCue.mate small').first()).toHaveText('으으…');
 });
+
+test('difficulty: chosen before starting, saved in the run, shown in the status', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: '새 탐사', exact: true }).click();
+  await page.getByRole('button', { name: '다음: 능력 배분', exact: true }).click();
+  await page.getByRole('button', { name: '다음: 특성', exact: true }).click();
+  await page.getByRole('button', { name: '난이도 극한', exact: true }).click();
+  await expect(page.locator('#panel')).toContainText('극한: 물·식량이 빨리 줄고');
+  await page.screenshot({ path: test.info().outputPath('difficulty.png') });
+  await page.getByRole('button', { name: '이 캐릭터로 시작', exact: true }).click();
+  await expect.poll(async () => (await idb(page, 'get', 'active'))?.current.config.difficulty).toBe('hard');
+  await page.locator('#journal').click();
+  await expect(page.locator('#panel')).toContainText(/난이도\s*극한/);
+});

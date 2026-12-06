@@ -1,6 +1,6 @@
 import { World, TILE } from '../world/world.js';
 import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
-import { BOTTLE, ENTITIES, FACILITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER } from '../content/content.js';
+import { BOTTLE, DIFFICULTY, ENTITIES, FACILITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, specialProfessions, skillPointsLeft } from '../content/professions.js';
 import { clockAt, duration, playTimeMs, survivalTime, worldClock } from '../simulation/time.js';
@@ -38,6 +38,13 @@ const setPref = (k, on) => {
 };
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
 const sound = new Sound(!pref('mute'));
+let difficulty = (() => { try {
+    const v = localStorage.getItem('wilderness.difficulty');
+    return v && v in DIFFICULTY ? v : 'normal';
+}
+catch {
+    return 'normal';
+} })();
 // Audio may only start inside a gesture (iOS); unlock() is a no-op once done.
 for (const ev of ['pointerdown', 'keydown'])
     document.addEventListener(ev, () => sound.unlock(), { capture: true });
@@ -382,7 +389,20 @@ function chooseTraits(seed, id, chosen, skills, traits, last) {
     paragraph(last ? `${TRAITS[last].label}: ${TRAITS[last].note} (임시 수치)` : '장점은 점수를 쓰고(−), 단점은 점수를 준다(+).', true);
     if (why)
         paragraph(why, true);
-    const start = button('이 캐릭터로 시작', () => void startNew(seed, id, { attributes: chosen, skills, traits }), true);
+    // Difficulty (P5): fixed for the run; the choice is remembered on this device for the next run.
+    const level = document.createElement('div');
+    level.className = 'chips';
+    for (const k of Object.keys(DIFFICULTY)) {
+        const b = button(`난이도 ${DIFFICULTY[k].label}`, () => { difficulty = k; try {
+            localStorage.setItem('wilderness.difficulty', k);
+        }
+        catch { /* private mode: this session only */ } chooseTraits(seed, id, chosen, skills, traits, last); }, difficulty === k);
+        b.setAttribute('aria-pressed', String(difficulty === k));
+        level.append(b);
+    }
+    panel.append(level);
+    paragraph(`${DIFFICULTY[difficulty].label}: ${DIFFICULTY[difficulty].note} (임시 수치)`, true);
+    const start = button('이 캐릭터로 시작', () => void startNew(seed, id, { attributes: chosen, skills, traits, difficulty }), true);
     start.disabled = !!why;
     buttons(button('뒤로', () => allocate(seed, id, chosen, skills)), start);
 }
@@ -737,6 +757,7 @@ function showPanel(name, reason = '') {
         else
             line('구조 철수', formatClock(s, s.rescue.closeMs), grid);
         line('시드', s.config.seed, grid);
+        line('난이도', DIFFICULTY[s.config.difficulty ?? 'normal'].label, grid);
         panel.append(grid);
         line('몸 상태', sim.symptoms().join(', ') || '특이 증상 없음');
         const left = sim.hoursLeft();
@@ -866,6 +887,7 @@ function report(s) {
     line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`, grid);
     line('확보한 물자', `${Object.values(s.bag).reduce((a, b) => a + b, 0)}개`, grid);
     line('시드', s.config.seed, grid);
+    line('난이도', DIFFICULTY[s.config.difficulty ?? 'normal'].label, grid);
     if (s.dev)
         line('개발자 모드', '사용함', grid);
     paragraph('이 기록은 영구히 남고, 이 회차는 다시 이어할 수 없어.', true);

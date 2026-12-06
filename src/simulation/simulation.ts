@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved, type Entity, type Removed, type World } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, STORM_WARN_MS, WET, BOAR, BOAR_NIGHT, NIGHT_RAID, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, RADIO, FISH, MONKEY, SNAKE, MATE, BOTTLE, BOTTLE_Q_MS, bottleId, CHILL, HEAT, type Weather, GEAR, BANDAGE, WEAR, FLASHLIGHT, type Slot, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, STORM_WARN_MS, WET, BOAR, BOAR_NIGHT, NIGHT_RAID, DIFFICULTY, type Difficulty, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, RADIO, FISH, MONKEY, SNAKE, MATE, BOTTLE, BOTTLE_Q_MS, bottleId, CHILL, HEAT, type Weather, GEAR, BANDAGE, WEAR, FLASHLIGHT, type Slot, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened, type Body, type Mode } from './body.js';
@@ -18,7 +18,7 @@ export function gameMsPerStep(dayMinutes: number) {
   return ms;
 }
 /** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. */
-export const RULES_VERSION = 47;
+export const RULES_VERSION = 48;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. */
 export const CONTENT_VERSION = 32;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -48,10 +48,12 @@ export type RunConfig = {
   /** Chosen attributes before the profession bonus (P2-M1); effects use finalAttribute. */
   attributes: Attributes;
   /** Strengths and flaws (P2-M2), in the order chosen. */
-  traits: TraitId[]
+  traits: TraitId[];
+  /** Difficulty preset (P5); absent in runs made before it = 'normal'. */
+  difficulty?: Difficulty;
 };
 /** The player's allocation on the new-run screen. */
-export type Character = { attributes: Attributes; skills: Partial<Record<SkillId, number>>; traits?: TraitId[] };
+export type Character = { attributes: Attributes; skills: Partial<Record<SkillId, number>>; traits?: TraitId[]; difficulty?: Difficulty };
 /** One running timed action (GDD G09). Time spent stays spent when cancelled; the result only lands on completion. */
 export type ActionKind = 'collect' | 'signal' | 'drink' | 'eat' | 'rest' | 'sleep' | 'pickup' | 'stoke' | 'craft' | 'treat' | 'fill' | 'boil' | 'search' | 'dry' | 'bandage' | 'ignite' | 'hunt' | 'aid' | 'radio' | 'fish';
 /** target: entity id (collect/signal/drink), placed id (pickup/stoke/ignite/boil: the fire), item id (eat, dry; fill: the bottle to fill), recipe id (craft), '' (rest/sleep/treat/bandage). */
@@ -142,7 +144,7 @@ export function newConfig(seed: string, runId = newRunId(), professionId: Profes
   const p = PROFESSIONS[professionId], c = character ?? { attributes: baseAttributes(), skills: p.skills };
   const why = allocationProblem(professionId, c.attributes, c.skills) || traitProblem(c.traits ?? []);
   if (why) throw Error('캐릭터 배분 오류: ' + why);
-  return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60, scenarioId: p.scenario, professionId, skills: { ...c.skills }, attributes: { ...c.attributes }, traits: [...(c.traits ?? [])] };
+  return { runId, seed, generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 8 * 60, scenarioId: p.scenario, professionId, skills: { ...c.skills }, attributes: { ...c.attributes }, traits: [...(c.traits ?? [])], difficulty: c.difficulty ?? 'normal' };
 }
 /**
  * Starting gear (spec §6): one roll per candidate on the run's game RNG (seed + runId + index), so the result never
@@ -175,7 +177,7 @@ export function newState(world: World, runId?: string, professionId: ProfessionI
   const ages = Object.fromEntries((Object.keys(bag) as ItemId[]).filter(k => ITEMS[k].spoilMs).map(k => [k, Array<number>(bag[k]!).fill(0)]));
   const air = config.scenarioId === 'AIR' ? airStart(world, config) : undefined;
   return {
-    config, lifecycle: 'active', rescue: mil ? { phase: 'unrequested', requestMs: 0, openMs: 0, closeMs: 0, siteId: null } : { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: air?.injuries ?? [], campLooted: false, campNoticed: !!air,
+    config, lifecycle: 'active', rescue: mil ? { phase: 'unrequested', requestMs: 0, openMs: 0, closeMs: 0, siteId: null } : { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START, water: DIFFICULTY[config.difficulty ?? 'normal'].startWaterH * 3_600_000 }, injuries: air?.injuries ?? [], campLooted: false, campNoticed: !!air,
     ...(air?.at ?? world.start), elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, wet: 0, chill: 0, regrowAt: {}, animals: [], culled: {}, mate: 'unheard', action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
   };
 }
@@ -337,7 +339,7 @@ export class Simulation {
   private leech(): string[] {
     const s = this.state, t = this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)), minute = Math.floor(s.elapsedMs / 60_000);
     if (t !== 'mud' && t !== 'ford') return [];
-    if (random(s.config.seed, s.config.runId, 'leech', minute) >= LEECH.chance * (s.worn.feet ? LEECH.boots : 1)) return [];
+    if (random(s.config.seed, s.config.runId, 'leech', minute) >= LEECH.chance * this.threat() * (s.worn.feet ? LEECH.boots : 1)) return [];
     const part: Part = random(s.config.seed, s.config.runId, 'leechLeg', minute) < .5 ? 'legL' : 'legR';
     s.injuries = addInjury(s.injuries, { ...hurt(part, 'cut', this.dirty()), healMs: LEECH.healMs, bleedMs: LEECH.bleedMs });
     this.see('leech');
@@ -525,7 +527,7 @@ export class Simulation {
   private trip(): string[] {
     const s = this.state;
     if (!TRIP.terrains.includes(this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)))) return [];
-    const p = (this.dark() ? TRIP.dark : TRIP.day) * Math.max(0, 1 - TRIP.perSurvival * this.skill('survival')) * this.less('AGI') * this.trait('trip') * (this.dark() ? this.trait('tripDark') : 1) * (s.worn.feet ? WEAR.bootTrip : 1);
+    const p = this.threat() * (this.dark() ? TRIP.dark : TRIP.day) * Math.max(0, 1 - TRIP.perSurvival * this.skill('survival')) * this.less('AGI') * this.trait('trip') * (this.dark() ? this.trait('tripDark') : 1) * (s.worn.feet ? WEAR.bootTrip : 1);
     if (random(s.config.seed, s.config.runId, 'trip', Math.floor(s.elapsedMs / 60_000)) >= p) return [];
     // What the fall does: a sprained ankle, a bruised leg, or a hand cut on landing (one roll per fall, run RNG).
     const minute = Math.floor(s.elapsedMs / 60_000), r = random(s.config.seed, s.config.runId, 'tripHurt', minute), left = random(s.config.seed, s.config.runId, 'tripSide', minute) < .5;
@@ -817,7 +819,7 @@ export class Simulation {
   /** [임시] A snake in the bush bites the gathering hand: one roll per gathering (run RNG, keyed by the action). */
   private snake(seq: number): string[] {
     const s = this.state;
-    if (random(s.config.seed, s.config.runId, 'snake', seq) >= SNAKE.chance * (this.night() ? SNAKE.night : 1) * (s.worn.hands ? SNAKE.gloves : 1)) return [];
+    if (random(s.config.seed, s.config.runId, 'snake', seq) >= SNAKE.chance * this.threat() * (this.night() ? SNAKE.night : 1) * (s.worn.hands ? SNAKE.gloves : 1)) return [];
     const part: Part = random(s.config.seed, s.config.runId, 'snakeHand', seq) < .5 ? 'handL' : 'handR';
     s.injuries = addInjury(s.injuries, hurt(part, 'cut', this.dirty()));
     s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + SNAKE.sickMs) };
@@ -1295,7 +1297,7 @@ export class Simulation {
   private raid(mode: Mode): string[] {
     const s = this.state;
     if (mode !== 'sleep' || !this.night() || this.restBoosts().includes('campfire')) return [];
-    if (random(s.config.seed, s.config.runId, 'raid', Math.floor(s.elapsedMs / 3_600_000)) >= NIGHT_RAID.chance) return [];
+    if (random(s.config.seed, s.config.runId, 'raid', Math.floor(s.elapsedMs / 3_600_000)) >= NIGHT_RAID.chance * this.threat()) return [];
     const food = (Object.keys(s.bag) as ItemId[]).filter(k => ITEMS[k].tags.includes('food'));
     const item = food[Math.floor(random(s.config.seed, s.config.runId, 'raidItem', s.elapsedMs) * food.length)];
     if (item) this.lose(item, 1, true);
@@ -1338,10 +1340,17 @@ export class Simulation {
     return p.kind === 'campfire' && p.fuelUntilMs > this.state.elapsedMs;
   }
   /** Sleep/rest quality from facilities nearby (shelter around you, a lit fire within reach). */
+  /** The run's difficulty preset (runs from before presets play as 'normal'). */
+  difficulty() {
+    return DIFFICULTY[this.state.config.difficulty ?? 'normal'];
+  }
+  private threat() {
+    return this.difficulty().threat;
+  }
   /** Body drain multipliers from attributes, traits, wetness and chill (the same ones every step uses). */
   private factors(bleeding = false, fever = false) {
     const s = this.state;
-    return { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover') * (1 - WET.recover * s.wet / WET.maxMs), water: this.trait('water') * (this.sunlit() ? HEAT.water : 1), energy: this.trait('energy') * (1 + WET.energy * s.wet / WET.maxMs + CHILL.energy * s.chill / CHILL.maxMs), bleeding, fever, cold: s.chill >= CHILL.maxMs };
+    return { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover') * (1 - WET.recover * s.wet / WET.maxMs), water: this.trait('water') * this.difficulty().drain * (this.sunlit() ? HEAT.water : 1), energy: this.trait('energy') * this.difficulty().drain * (1 + WET.energy * s.wet / WET.maxMs + CHILL.energy * s.chill / CHILL.maxMs), bleeding, fever, cold: s.chill >= CHILL.maxMs };
   }
   /**
    * Game hours until water and food run out and the body gives in to fatigue, while on the move (the body rules' own

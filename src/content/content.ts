@@ -226,6 +226,16 @@ export const DRIFT = { tiles: 12, chance: .6, loot: [{ item: 'branch', chance: .
  * is within `activeChunks` chunks of its home (farther ones are not tracked: the aggregate is "somewhere in its range").
  * Speeds in px per real second (walking is 82); timers in game ms. A killed boar's home stays empty for `cullMs`.
  */
+/**
+ * [임시] Difficulty presets (P5, chosen at run start, fixed for the run). drain scales water and food use; startWaterH is
+ * the water reserve at the start; threat scales leeches, snakes, trips and night raids. Rescue timing is the same.
+ */
+export type Difficulty = 'easy' | 'normal' | 'hard';
+export const DIFFICULTY: Record<Difficulty, { label: string; note: string; drain: number; startWaterH: number; threat: number }> = {
+  easy: { label: '입문', note: '물·식량이 천천히 줄고 위험한 일이 절반으로 일어난다. 처음 해 보는 사람에게.', drain: .75, startWaterH: 36, threat: .5 },
+  normal: { label: '현실', note: '기본 난이도.', drain: 1, startWaterH: 24, threat: 1 },
+  hard: { label: '극한', note: '물·식량이 빨리 줄고 거의 목마른 채 시작한다. 위험한 일도 1.5배.', drain: 1.25, startWaterH: 16, threat: 1.5 }
+};
 /** [임시] At night boars notice and charge from further away (owner asked for more urgency, 2026-12-06). */
 export const BOAR_NIGHT = 1.6;
 /** [임시] Sleeping at night with no lit fire close by: each game hour a boar may root through the camp (wakes you, takes one food from the bag). */
