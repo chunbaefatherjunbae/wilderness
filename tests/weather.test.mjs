@@ -142,3 +142,33 @@ test('rain gear: a worn poncho keeps most rain off, hat and cape less; shares mu
   assert.deepEqual(s.bag, { leaf_cape: 1 });
   assert.ok(validState(s));
 });
+
+test('storm wash-up: when a storm ends, some runs find things on a ford/beach tile nearby; same run, same find; state stays valid', async () => {
+  const { DRIFT } = await import('../dist/content/content.js');
+  let bank;
+  outer: for (let y = 100; y < 900; y++) for (let x = 100; x < 900; x++) if (world.terrain(x, y) === 'ford' && world.walkable(x - 3, y) && world.terrain(x - 3, y) !== 'ford') { bank = { x: (x - 2.5) * TILE, y: (y + .5) * TILE }; break outer; }
+  const after = runId => {
+    const { s, sim } = run(runId), end = when(sim, 'storm') + WEATHER.blockMs;
+    if (sim.weather(end) === 'storm') return null; // storm runs on into the next block: no end here
+    Object.assign(s, { ...bank, elapsedMs: end - 5_000, events: s.events.filter(e => e.at > end + H), placed: {} });
+    const msgs = []; for (let i = 0; i < 10; i++) msgs.push(...sim.tick(0, 0));
+    return { s, msgs, piles: Object.values(s.placed).flat().filter(p => p.kind === 'pile') };
+  };
+  let found = 0, tried = 0;
+  for (let i = 0; i < 30; i++) {
+    const r = after(`drift-${i}`);
+    if (!r) continue;
+    tried++;
+    if (!r.piles.length) { assert.ok(!r.msgs.some(m => m.includes('물가로'))); continue; }
+    found++;
+    assert.ok(r.msgs.some(m => m.includes('물가로')));
+    for (const p of r.piles) {
+      assert.ok(['ford', 'sand'].includes(world.terrain(Math.floor(p.x / TILE), Math.floor(p.y / TILE))) || Math.hypot(p.x - r.piles[0].x, p.y - r.piles[0].y) < TILE, 'on the shore');
+      assert.ok(Math.hypot(p.x - bank.x, p.y - bank.y) <= (DRIFT.tiles + 1.5) * TILE * Math.SQRT2);
+      assert.ok(DRIFT.loot.some(l => l.item === p.item));
+    }
+    assert.equal(validState(r.s), true);
+    assert.deepEqual(after(`drift-${i}`).piles, r.piles, 'same run, same find');
+  }
+  assert.ok(tried > 0 && found > 0 && found < tried, JSON.stringify({ found, tried }));
+});

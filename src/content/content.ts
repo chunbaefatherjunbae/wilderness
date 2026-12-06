@@ -172,6 +172,12 @@ export const SNAKE = { chance: .02, night: 2, gloves: .5, sickMs: 6 * 3_600_000 
 /** [임시] Fords swell in a storm and stay too deep to wade into until this long after it. */
 export const FLOOD = { afterMs: 3 * 3_600_000 };
 /**
+ * [임시] Storm wash-up (GDD G08 chain: flood → things carried → later find). When a storm ends, the swollen water leaves a
+ * few things on a ford or beach tile within `tiles` of the explorer (one roll per storm, run RNG). Fords stay swollen for
+ * FLOOD.afterMs, so a find on a ford waits until the water drops.
+ */
+export const DRIFT = { tiles: 12, chance: .6, loot: [{ item: 'branch', chance: .9, n: 3 }, { item: 'bottle', chance: .3 }, { item: 'rope', chance: .1 }, { item: 'cordage', chance: .25 }] as readonly { item: ItemId; chance: number; n?: number }[] };
+/**
  * [임시] Boars (P3 animals 1st). Homes are fixed per chunk by the world seed; a boar exists in the run only while the player
  * is within `activeChunks` chunks of its home (farther ones are not tracked: the aggregate is "somewhere in its range").
  * Speeds in px per real second (walking is 82); timers in game ms. A killed boar's home stays empty for `cullMs`.
