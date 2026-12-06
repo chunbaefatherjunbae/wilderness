@@ -31,7 +31,8 @@ async function rendered(page) {
 }
 
 function worldShot(page) {
-  return page.locator('#world').screenshot({ style: '#hud, #controls { visibility: hidden; }', scale: 'css' });
+  // Rain streaks animate: hidden like the HUD so two shots of the same world compare equal.
+  return page.locator('#world').screenshot({ style: '#hud, #controls, #rain { visibility: hidden; }', scale: 'css' });
 }
 
 test('art pilot renders the selected frames and restores them offline', async ({ page, context }, info) => {

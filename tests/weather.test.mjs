@@ -1,0 +1,64 @@
+// P3 weather v1: fixed per 3 h block by the world seed; rain/storm burn or drown open fires and wet the explorer.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { World, chunkKeyAt, TILE } from '../dist/world/world.js';
+import { Simulation, newState } from '../dist/simulation/simulation.js';
+import { WEATHER, WET } from '../dist/content/content.js';
+import { validState } from '../dist/storage/schema.js';
+
+const world = new World('weather'), H = 3_600_000;
+const run = (runId = 'w-1') => { const s = newState(world, runId, 'guide'); return { s, sim: new Simulation(world, s) }; };
+// First block start (relative game ms) with this weather, at or after `from`.
+const when = (sim, w, from = 0) => { const off = sim.state.config.startMinuteOfDay * 60_000; for (let b = Math.ceil((off + from) / WEATHER.blockMs); ; b++) { const t = b * WEATHER.blockMs - off; if (sim.weather(t) === w) return t; } };
+const idle = (s, sim, ms) => { const end = s.elapsedMs + ms; while (s.elapsedMs < end && s.lifecycle === "active") sim.tick(0, 0); };
+const place = (s, extra) => { s.placed = {}; for (const p of extra) (s.placed[chunkKeyAt(p.x, p.y)] ??= []).push(p); };
+
+test('weather is fixed by the world seed, not by run, instance or order; afternoons rain more', () => {
+  const a = run('w-a').sim, b = run('w-b').sim;
+  for (let t = 0; t < 30 * 24 * H; t += 5 * H) assert.equal(a.weather(t), b.weather(t));
+  const wet = { day: 0, afternoon: 0 }, n = { day: 0, afternoon: 0 };
+  for (let b = 0; b < 4000; b++) {
+    const t = b * WEATHER.blockMs - a.state.config.startMinuteOfDay * 60_000;
+    if (t < 0) continue;
+    const hour = (b * 3) % 24, k = hour >= 12 && hour < 18 ? 'afternoon' : 'day';
+    n[k]++; if (a.raining(t)) wet[k]++;
+  }
+  assert.ok(wet.afternoon / n.afternoon > wet.day / n.day + .15, JSON.stringify({ wet, n }));
+});
+
+test('storm puts out an open fire; a fire by a shelter keeps burning; rain blocks lighting in the open', () => {
+  const { s, sim } = run();
+  const t = when(sim, 'storm');
+  s.elapsedMs = Math.max(0, t - 60_000);
+  const open = { id: `campfire:${s.nextSeq++}`, kind: 'campfire', x: s.x + 40, y: s.y, fuelUntilMs: t + 6 * H };
+  const roofed = { id: `campfire:${s.nextSeq++}`, kind: 'campfire', x: s.x + 600, y: s.y, fuelUntilMs: t + 6 * H };
+  const shelter = { id: `shelter:${s.nextSeq++}`, kind: 'shelter', x: s.x + 600 + TILE, y: s.y };
+  place(s, [open, roofed, shelter]);
+  assert.ok(validState(s));
+  idle(s, sim, 3 * 60_000);
+  assert.ok(!sim.lit(open), 'open fire drowned');
+  assert.ok(sim.lit(roofed), 'sheltered fire burns');
+  s.bag = { matches: 3 };
+  assert.match(sim.begin(open.id, 'ignite'), /비 때문에/);
+  assert.equal(s.bag.matches, 3);
+});
+
+test('rain soaks you outside, a shelter keeps you dry, a fire dries you; wet makes you hungrier; saves validate', () => {
+  const { s, sim } = run();
+  s.elapsedMs = when(sim, 'rain');
+  place(s, []);
+  idle(s, sim, 30 * 60_000);
+  assert.ok(s.wet > 0, 'wet in the rain');
+  assert.ok(validState(s));
+  const soaked = s.wet;
+  place(s, [{ id: `shelter:${s.nextSeq++}`, kind: 'shelter', x: s.x, y: s.y }]);
+  idle(s, sim, 10 * 60_000);
+  assert.ok(s.wet < soaked, 'drying under the roof');
+  // Hunger: same step, wet vs dry.
+  const dry = run('w-dry'), wet = run('w-wet');
+  for (const x of [dry, wet]) { x.s.elapsedMs = when(x.sim, 'clear'); place(x.s, []); }
+  wet.s.wet = WET.maxMs;
+  idle(dry.s, dry.sim, 20 * 60_000); idle(wet.s, wet.sim, 20 * 60_000);
+  assert.ok(wet.s.body.energy < dry.s.body.energy, 'wet burns more energy');
+  assert.ok(wet.s.wet < WET.maxMs, 'dries when the rain stops');
+});

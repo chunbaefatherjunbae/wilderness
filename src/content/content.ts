@@ -103,6 +103,19 @@ export const ENTITIES: Record<Kind, EntityDef> = {
 };
 /** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */
 export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
+/**
+ * [임시] P3 weather v1: one state per 3 game h block, fixed by the world seed (never by loading order or saves).
+ * Afternoons (12-18 h) rain more. Rain doubles an unsheltered fire's burn, a storm puts it out; neither lets you light one
+ * in the open. Rain wets you outside a shelter; wet makes you hungrier and sleep worse; you dry slowly, fast by a fire.
+ */
+export type Weather = 'clear' | 'cloudy' | 'rain' | 'storm';
+export const WEATHER = {
+  blockMs: 3 * 3_600_000,
+  odds: { day: [.5, .3, .15, .05], afternoon: [.25, .25, .35, .15] } as Record<'day' | 'afternoon', readonly [number, number, number, number]>,
+  label: { clear: '맑음', cloudy: '흐림', rain: '비', storm: '폭우' } as Record<Weather, string>,
+  fireShelterTiles: 2,
+};
+export const WET = { maxMs: 4 * 3_600_000, stormRate: 2, dryRate: .5, fireDryRate: 4, energy: .25, recover: .3 };
 /** [임시] Lighting a fire: a match (1 min, always) or a bow drill with a cord (30 min, 35% + 15% per survival level, nothing used up on failure). */
 export const IGNITE = { matchMs: 60_000, drillMs: 1_800_000, drillBase: .35, drillPerSurvival: .15 };
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */

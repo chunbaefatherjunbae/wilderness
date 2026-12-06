@@ -1,6 +1,6 @@
 import { World, TILE } from '../world/world.js';
 import { COMPRESSED, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type Character, type OutcomeKind, type State } from '../simulation/simulation.js';
-import { ENTITIES, ITEMS, RECIPES, TAG_LABEL, type ItemId, type RecipeId, type Slot } from '../content/content.js';
+import { ENTITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER, type ItemId, type RecipeId, type Slot } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem, type TraitId } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, skillPointsLeft, type Attributes, type ProfessionId, type SkillId } from '../content/professions.js';
 import { clockAt, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
@@ -657,7 +657,7 @@ function updateHud() {
   el('day').textContent = `DAY ${pad(clock.day)}`;
   el('time').textContent = `${pad(clock.hour)}:${pad(clock.minute)}`;
   const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
-  el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t];
+  el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ' · ' + WEATHER.label[sim.weather()];
   el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
   const sym = sim.symptoms().slice(0, 2).join(' · '), symEl = el('symptoms');
   symEl.textContent = sym;

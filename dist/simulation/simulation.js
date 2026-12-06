@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, WET, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). */
-export const RULES_VERSION = 26;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. */
-export const CONTENT_VERSION = 17;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). */
+export const RULES_VERSION = 27;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. */
+export const CONTENT_VERSION = 18;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -75,7 +75,7 @@ export function newState(world, runId, professionId = 'guide', character) {
     const ages = Object.fromEntries(Object.keys(bag).filter(k => ITEMS[k].spoilMs).map(k => [k, Array(bag[k]).fill(0)]));
     return {
         config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false, campNoticed: false,
-        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, regrowAt: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
+        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, wet: 0, regrowAt: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
     };
 }
 export class Simulation {
@@ -154,6 +154,46 @@ export class Simulation {
         const dark = Math.max(12, (PERCEPTION.darkReach + PERCEPTION.perDark * (this.attr('PER') - ATTR.base)) * this.trait('darkSight'));
         return Math.round(dark + (PERCEPTION.reach - dark) * this.glow());
     }
+    /** Weather at a game time (default now): fixed per 3 h block by the world seed; afternoons rain more. */
+    weather(atMs = this.state.elapsedMs) {
+        const c = this.state.config, abs = c.startMinuteOfDay * 60_000 + atMs, block = Math.floor(abs / WEATHER.blockMs);
+        const hour = Math.floor(block * WEATHER.blockMs / 3_600_000) % 24, odds = WEATHER.odds[hour >= 12 && hour < 18 ? 'afternoon' : 'day'];
+        let r = random(c.seed, 'weather', block), i = 0;
+        while (i < 3 && r >= odds[i])
+            r -= odds[i++];
+        return ['clear', 'cloudy', 'rain', 'storm'][i];
+    }
+    raining(atMs) {
+        const w = this.weather(atMs);
+        return w === 'rain' || w === 'storm';
+    }
+    /** A shelter stands over (x, y) within `tiles`. */
+    roofed(x, y, tiles) {
+        return this.placedNear(x, y, tiles * TILE).some(p => p.kind === 'shelter' && dist({ x, y }, p) <= tiles * TILE);
+    }
+    /** One step of weather: announce changes, burn or drown open fires, wet or dry the explorer. */
+    rain(before, ms) {
+        const s = this.state, now = this.weather(), out = [];
+        if (now !== before)
+            out.push({ clear: '하늘이 개었다.', cloudy: '구름이 몰려왔다.', rain: '비가 내리기 시작했다.', storm: '폭우가 쏟아진다.' }[now]);
+        if (now === 'rain' || now === 'storm')
+            for (const list of Object.values(s.placed))
+                for (const p of list) {
+                    if (p.kind !== 'campfire' || !this.lit(p) || this.roofed(p.x, p.y, WEATHER.fireShelterTiles))
+                        continue;
+                    p.fuelUntilMs = now === 'storm' ? s.elapsedMs : p.fuelUntilMs - ms; // rain: burns twice as fast
+                    if (!this.lit(p) && dist(s, p) < 8 * TILE)
+                        out.push(now === 'storm' ? '폭우에 모닥불이 꺼졌다.' : '비에 모닥불이 꺼졌다.');
+                }
+        const was = s.wet, wetting = (now === 'rain' || now === 'storm') && !this.roofed(s.x, s.y, FACILITIES.shelter.radiusTiles);
+        const byFire = this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => this.lit(p));
+        s.wet = Math.round(Math.min(WET.maxMs, Math.max(0, s.wet + (wetting ? ms * (now === 'storm' ? WET.stormRate : 1) : -ms * (byFire ? WET.fireDryRate : WET.dryRate)))));
+        if (s.wet === WET.maxMs && was < WET.maxMs)
+            out.push('흠뻑 젖었다.');
+        if (!s.wet && was)
+            out.push('옷이 다 말랐다.');
+        return out;
+    }
     /** Night hours (before any light source). */
     night() {
         const s = this.state, hour = Math.floor((s.config.startMinuteOfDay + Math.floor(s.elapsedMs / 60_000)) % 1440 / 60);
@@ -224,7 +264,9 @@ export class Simulation {
     /** Advance game time by `ms` in `mode`: body first (death beats anything due at the same time), then due events. */
     step(ms, mode) {
         const s = this.state, messages = [], before = levels(s.body);
+        const sky = this.weather();
         s.elapsedMs += ms;
+        messages.push(...this.rain(sky, ms));
         for (const [key, at] of Object.entries(s.regrowAt))
             if (at <= s.elapsedMs) {
                 const [chunk, id] = key.split('|');
@@ -239,7 +281,7 @@ export class Simulation {
                 messages.push('손전등 배터리가 다 됐다.');
         }
         const bled = bleeding(s.injuries), fever = festering(s.injuries);
-        s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover'), water: this.trait('water'), energy: this.trait('energy'), bleeding: bled, fever: fever > 0 });
+        s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover') * (1 - WET.recover * s.wet / WET.maxMs), water: this.trait('water'), energy: this.trait('energy') * (1 + WET.energy * s.wet / WET.maxMs), bleeding: bled, fever: fever > 0 });
         if (s.body.health === 0)
             return [this.end('dead', DEATH_CAUSE[critical(s.body) ?? (bled ? 'bleed' : fever ? 'fever' : 'water')])];
         if (s.injuries.length) {
@@ -541,7 +583,8 @@ export class Simulation {
     /** What the character feels now: injuries first when bleeding or festering (news that must not be missed), then the body. */
     symptoms() {
         const hurts = injurySymptoms(this.state.injuries), bleed = bleeding(this.state.injuries) || festering(this.state.injuries) > 0;
-        return bleed ? [...hurts, ...symptoms(this.state.body)] : [...symptoms(this.state.body).slice(0, 1), ...hurts, ...symptoms(this.state.body).slice(1)];
+        const wet = this.state.wet >= WET.maxMs / 2 ? ['젖음'] : [];
+        return bleed ? [...hurts, ...symptoms(this.state.body), ...wet] : [...symptoms(this.state.body).slice(0, 1), ...hurts, ...symptoms(this.state.body).slice(1), ...wet];
     }
     /** Product of the character's trait multipliers for one rule hook (1 when no trait touches it). */
     trait(e) {
@@ -1022,6 +1065,8 @@ export class Simulation {
         const bag = this.state.bag;
         if (this.lit(p))
             return '이미 타고 있다.';
+        if (this.raining() && !this.roofed(p.x, p.y, WEATHER.fireShelterTiles))
+            return '비 때문에 불이 붙지 않는다. 쉼터 곁이라면 붙일 수 있다.';
         if (!p.ready && !pickInputs(bag, [{ tag: 'fuel', n: 1 }]))
             return '다시 피울 땔감이 없다.';
         if (!bag.matches && !hasTool(bag, 'cord'))

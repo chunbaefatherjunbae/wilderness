@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { resumeRun, idb, seedActive, trackErrors } from './helpers.mjs';
 import { World } from '../../dist/world/world.js';
-import { newState } from '../../dist/simulation/simulation.js';
+import { Simulation, newState } from '../../dist/simulation/simulation.js';
 import { SCHEMA_VERSION } from '../../dist/storage/schema.js';
 
 const world = new World('items-e2e');
@@ -35,6 +35,8 @@ test('drop one item from the bag, see it in the world, pick it back up', async (
 
 test('craft: blocked recipes say why; a campfire gets built where the player stands', async ({ page }, info) => {
   const s = newState(world, 'e2e-craft');
+  // Lighting needs dry weather (rules v27): start the run in a dry daytime 3 h block.
+  s.config.startMinuteOfDay = [6, 9, 12, 15].map(h => h * 60).find(m => { s.config.startMinuteOfDay = m; return !new Simulation(world, s).raining(); });
   s.bag = { branch: 6, stone: 3, matches: 1 };
   await seedActive(page, record(s));
   await resumeRun(page);
