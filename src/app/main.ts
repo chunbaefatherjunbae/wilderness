@@ -30,7 +30,8 @@ const setPref = (k: string, on: boolean) => {
   try { localStorage.setItem(`wilderness.${k}`, on ? '1' : '0') } catch {/* private mode: lasts this session */}
 };
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
-const sound = new Sound(!pref('mute'));
+const VOLUMES = [['작게', .4], ['보통', 1], ['크게', 1.6]] as const;
+const sound = new Sound(!pref('mute'), (() => { try { return Number(localStorage.getItem('wilderness.volume')) || 1; } catch { return 1; } })());
 let hideSite = false;
 let difficulty: Difficulty = (() => { try { const v = localStorage.getItem('wilderness.difficulty'); return v && v in DIFFICULTY ? v as Difficulty : 'normal'; } catch { return 'normal'; } })();
 // Audio may only start inside a gesture (iOS); unlock() is a no-op once done.
@@ -565,7 +566,12 @@ function showPanel(name: string, reason = '') {
       sound.setOn(!sound.on);
       setPref('mute', !sound.on);
       showPanel('settings');
-    }));
+    }), ...VOLUMES.map(([label, v]) => button(label, () => {
+      sound.setOn(true, v);
+      setPref('mute', false);
+      try { localStorage.setItem('wilderness.volume', String(v)) } catch {/* private mode: this session only */}
+      showPanel('settings');
+    }, sound.on && sound.volume === v)));
     row('개발자 모드', '시간 건너뛰기·구조 지점 이동 등. 사용한 회차는 결과에 표시돼.', button(devMode ? '끄기' : '켜기', () => {
       devMode = !devMode;
       setPref('dev', devMode);

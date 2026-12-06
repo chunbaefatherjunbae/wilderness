@@ -9,13 +9,13 @@ export class Sound {
   private rain?: { gain: GainNode; filter: BiquadFilterNode };
   private insects?: GainNode;
   private active = false;
-  constructor(public on: boolean) {}
+  constructor(public on: boolean, public volume = 1) {}
 
   /** Create the audio graph inside a user gesture (iOS requires it). */
   unlock() {
     if (this.ctx || typeof AudioContext === 'undefined') return;
     const ctx = this.ctx = new AudioContext(), master = this.master = ctx.createGain();
-    master.gain.value = this.on ? 1 : 0;
+    master.gain.value = this.on ? this.volume : 0;
     master.connect(ctx.destination);
     const n = this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = n.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; // visual-only randomness, never the game RNG
@@ -31,9 +31,10 @@ export class Sound {
     this.insects = out;
     this.setActive(this.active);
   }
-  setOn(on: boolean) {
+  setOn(on: boolean, volume = this.volume) {
     this.on = on;
-    if (this.master) this.master.gain.value = on ? 1 : 0;
+    this.volume = volume;
+    if (this.master) this.master.gain.value = on ? volume : 0;
   }
   /** Game running (not paused, in a menu or in the background): audio plays only then. */
   setActive(active: boolean) {

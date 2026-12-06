@@ -1,20 +1,22 @@
 export class Sound {
     on;
+    volume;
     ctx;
     master;
     noise;
     rain;
     insects;
     active = false;
-    constructor(on) {
+    constructor(on, volume = 1) {
         this.on = on;
+        this.volume = volume;
     }
     /** Create the audio graph inside a user gesture (iOS requires it). */
     unlock() {
         if (this.ctx || typeof AudioContext === 'undefined')
             return;
         const ctx = this.ctx = new AudioContext(), master = this.master = ctx.createGain();
-        master.gain.value = this.on ? 1 : 0;
+        master.gain.value = this.on ? this.volume : 0;
         master.connect(ctx.destination);
         const n = this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = n.getChannelData(0);
         for (let i = 0; i < d.length; i++)
@@ -42,10 +44,11 @@ export class Sound {
         this.insects = out;
         this.setActive(this.active);
     }
-    setOn(on) {
+    setOn(on, volume = this.volume) {
         this.on = on;
+        this.volume = volume;
         if (this.master)
-            this.master.gain.value = on ? 1 : 0;
+            this.master.gain.value = on ? volume : 0;
     }
     /** Game running (not paused, in a menu or in the background): audio plays only then. */
     setActive(active) {

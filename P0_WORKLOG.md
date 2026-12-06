@@ -643,3 +643,4 @@
 - `WATER_RISK.muddy`(2배): `flooded()` 동안 물가에서 바로 마시면 위험 2배 + 안내 문구. 물병은 제외(shortcut 주석). RULES 53.
 - 렌더러: 플레이어가 자면 동료도 누운 그림.
 - 검증: `npm test` 168/168, E2E 115 통과(간헐 2건 재실행 통과).
+- 설정 소리 크기 작게/보통/크게(localStorage `wilderness.volume`), 누르면 소리 켜짐. 규칙 변화 없음. layout·rescue E2E 29 통과.
