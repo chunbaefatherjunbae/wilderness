@@ -21,7 +21,7 @@ const atWater = (runId, id) => {
 test('fishing needs a line and water in reach; a try takes FISH.ms; catches vary but are fixed per run; state stays valid', () => {
   const dry = newState(world, 'fish-dry', 'fisher'), dsim = new Simulation(world, dry);
   dry.bag = { fishing_line: 1 };
-  if (!dsim.waterNear()) assert.equal(dsim.beginSelf('fish', 'fishing_line'), '물가 가까이에서 낚시할 수 있다.');
+  if (!dsim.waterNear() && !dsim.shore()) assert.equal(dsim.beginSelf('fish', 'fishing_line'), '물가나 바닷가 모래밭에서 낚시할 수 있다.');
   const tries = id => Array.from({ length: 30 }, (_, i) => {
     const { s, sim } = atWater(`fish-${i}`, id);
     s.bag = {};

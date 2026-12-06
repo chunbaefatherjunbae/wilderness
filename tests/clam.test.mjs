@@ -64,3 +64,9 @@ test('a storm takes piles left on the beach by the sea', async () => {
   assert.ok(out.includes('파도가 모래밭까지 밀려와 내려놓은 물건을 쓸어 갔다.'), out.join('|'));
   assert.equal(Object.values(s.placed).flat().length, 0);
 });
+
+test('a fishing line works from the beach too', () => {
+  const { s, sim } = onShore('sea-fish');
+  s.bag = { fishing_line: 1 };
+  assert.equal(sim.beginSelf('fish', 'fishing_line'), '낚시하는 중…');
+});
