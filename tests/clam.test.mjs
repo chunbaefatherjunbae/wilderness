@@ -70,3 +70,24 @@ test('a fishing line works from the beach too', () => {
   s.bag = { fishing_line: 1 };
   assert.equal(sim.beginSelf('fish', 'fishing_line'), '낚시하는 중…');
 });
+
+test('sea turtles: a night on the beach may bring a clutch of eggs a few steps away; valid state', async () => {
+  const { TURTLE } = await import('../dist/content/content.js');
+  let found;
+  for (let r = 0; r < 20 && !found; r++) {
+    const { s, sim } = onShore(`turtle-${r}`);
+    s.config.startMinuteOfDay = 20 * 60;
+    sim.raining = () => false;
+    const out = [];
+    for (let h = 0; h < 9 && !found; h++) {
+      out.push(...sim.devSkip(3_600_000, true));
+      if (out.includes('어둠 속에서 바다거북이 모래밭으로 올라와 알을 낳고 돌아갔다.')) found = s;
+    }
+  }
+  assert.ok(found, 'some night brings a turtle');
+  const eggs = Object.values(found.placed).flat().filter(p => p.kind === 'pile' && p.item === 'turtle_egg');
+  assert.equal(eggs.length, 1);
+  assert.equal(eggs[0].n, TURTLE.n);
+  assert.ok(found.seen.includes('turtle'));
+  assert.ok(validState(found));
+});

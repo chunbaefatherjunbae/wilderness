@@ -20,6 +20,7 @@ export const ITEMS = {
     fish_cooked: { id: 'fish_cooked', label: '구운 생선', massG: 200, volumeMl: 300, tags: ['food', 'meat'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 150_000 }, spoilMs: 172_800_000, from: 'fish_raw' },
     clam_raw: { id: 'clam_raw', label: '날조개', massG: 150, volumeMl: 200, tags: ['food', 'meat', 'raw'], food: { energyMs: 14_400_000, waterMs: 0, durationMs: 60_000 }, spoilMs: 43_200_000, dried: 'clam_cooked' },
     clam_cooked: { id: 'clam_cooked', label: '구운 조개', massG: 100, volumeMl: 200, tags: ['food', 'meat'], food: { energyMs: 14_400_000, waterMs: 0, durationMs: 60_000 }, spoilMs: 172_800_000, from: 'clam_raw' },
+    turtle_egg: { id: 'turtle_egg', label: '바다거북 알', massG: 60, volumeMl: 60, tags: ['food'], food: { energyMs: 10_800_000, waterMs: 0, durationMs: 30_000 }, spoilMs: 86_400_000 },
     torch_wood: { id: 'torch_wood', label: '횃불', massG: 300, volumeMl: 600, tags: ['light'] },
     coconut: { id: 'coconut', label: '코코넛', massG: 800, volumeMl: 1200, tags: ['food'], food: { energyMs: 28_800_000, waterMs: 21_600_000, durationMs: 180_000 }, spoilMs: 604_800_000 },
     knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
@@ -186,6 +187,8 @@ export const COCONUT = { climbMs: 1_200_000, fall: .08, n: 2, regrowMs: 72 * 3_6
  * rolls `chance` (× difficulty threat) for a fever that starts 1-3 game days later and lasts `sickMs` (the illness state).
  */
 export const MOSQUITO = { chance: .04, tiles: 3, terrains: ['mud', 'water', 'ford'], fireTiles: 3, onsetMinMs: 24 * 3_600_000, onsetMaxMs: 72 * 3_600_000, sickMs: 18 * 3_600_000 };
+/** [임시 2026-12-06] Sea turtles: each night hour spent on the beach (TIDE.seaTiles from the sea), one may come up and leave `n` eggs a few steps away. */
+export const TURTLE = { chance: .06, n: 4 };
 export const RADIO = { callMs: 600_000, waitMs: 72 * 3_600_000, viewpointTiles: 2 };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
