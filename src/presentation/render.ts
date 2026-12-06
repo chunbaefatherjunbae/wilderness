@@ -389,7 +389,7 @@ export class Renderer {
     const { world, state: s } = sim, view = this.view, p = at ?? s;
     const origin = cameraOrigin(view, p.x, p.y);
     const target = lockedTarget ? sim.targetById(lockedTarget) : sim.target();
-    this.shadeFor(s, p, origin, sim.placedNear(p.x, p.y, TILE * 4).some(q => sim.lit(q)));
+    this.shadeFor(s, p, origin, sim.placedNear(p.x, p.y, TILE * 4).some(q => sim.lit(q)), sim.torch());
     let rebuilt = false;
     if (this.scene && this.player && this.ring) {
       rebuilt = this.stream(world, origin, s.removed);
@@ -438,14 +438,17 @@ export class Renderer {
     }
   }
   /** Day/night vignette as a DOM layer (screen space), restyled only when it changes. */
-  private shadeFor(s: Simulation['state'], p: { x: number; y: number }, origin: { x: number; y: number }, firelight: boolean) {
+  private shadeFor(s: Simulation['state'], p: { x: number; y: number }, origin: { x: number; y: number }, firelight: boolean, torch: boolean) {
     const hour = worldClock(s).hourOfDay, night = (hour < 6 || hour >= 19) && !firelight;
     const px = Math.round((p.x - origin.x) * this.view.zoom), py = Math.round((p.y - origin.y) * this.view.zoom);
-    const key = `${night}|${px}|${py}|${this.w}|${this.h}`;
+    const key = `${night}|${torch}|${px}|${py}|${this.w}|${this.h}`;
     if (key === this.shadeKey) return;
     this.shadeKey = key;
     const outer = Math.round(Math.max(this.w, this.h) * .67);
-    this.shade.style.background = night
+    // A lit flashlight opens a wider clear circle around the player; the night stays dark beyond it.
+    this.shade.style.background = night && torch
+      ? `radial-gradient(circle at ${px}px ${py}px, rgba(7,15,25,.06) 80px, rgba(4,10,19,.72) ${outer}px)`
+      : night
       ? `radial-gradient(circle at ${px}px ${py}px, rgba(7,15,25,.22) 35px, rgba(4,10,19,.79) ${outer}px)`
       : `radial-gradient(circle at ${px}px ${py}px, rgba(14,23,16,0) 90px, rgba(14,23,16,.27) ${outer}px)`;
   }
