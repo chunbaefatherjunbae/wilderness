@@ -5,7 +5,7 @@ import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
 import { schedule, takeDue } from '../core/events.js';
 import { ATTR, PROFESSIONS, allocationProblem, baseAttributes, finalAttribute } from '../content/professions.js';
-import { addInjury, bleeding, healInjuries, hurt, injurySymptoms, walkFactor, workFactor, INJURY, PART_LABEL } from './injury.js';
+import { addInjury, bleeding, festering, healInjuries, hurt, INFECT, injurySymptoms, walkFactor, workFactor, INJURY, PART_LABEL } from './injury.js';
 import { TRAITS, traitProblem } from '../content/traits.js';
 import { VIEWPOINT_REVEAL, WALK_REVEAL, cellOf, emptyMap, reveal } from './map.js';
 /** Fixed simulation step: 30 steps per real second while the game runs. */
@@ -17,8 +17,8 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. */
-export const RULES_VERSION = 16;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. */
+export const RULES_VERSION = 17;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. */
 export const CONTENT_VERSION = 10;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -156,7 +156,7 @@ export class Simulation {
         // What the fall does: a sprained ankle, a bruised leg, or a hand cut on landing (one roll per fall, run RNG).
         const minute = Math.floor(s.elapsedMs / 60_000), r = random(s.config.seed, s.config.runId, 'tripHurt', minute), left = random(s.config.seed, s.config.runId, 'tripSide', minute) < .5;
         const [part, kind] = r < .5 ? [left ? 'footL' : 'footR', 'sprain'] : r < .8 ? [left ? 'legL' : 'legR', 'bruise'] : [left ? 'handL' : 'handR', 'cut'];
-        s.injuries = addInjury(s.injuries, hurt(part, kind));
+        s.injuries = addInjury(s.injuries, hurt(part, kind, this.dirty()));
         return [kind === 'sprain' ? `발을 헛디뎌 ${PART_LABEL[part]}을 삐었다.` : kind === 'bruise' ? `넘어져 ${PART_LABEL[part]}에 멍이 들었다.` : `넘어지며 짚은 ${PART_LABEL[part]}을 베였다.`];
     }
     /**
@@ -179,14 +179,19 @@ export class Simulation {
     step(ms, mode) {
         const s = this.state, messages = [], before = levels(s.body);
         s.elapsedMs += ms;
-        const bled = bleeding(s.injuries);
-        s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover'), water: this.trait('water'), energy: this.trait('energy'), bleeding: bled });
+        const bled = bleeding(s.injuries), fever = festering(s.injuries);
+        s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover'), water: this.trait('water'), energy: this.trait('energy'), bleeding: bled, fever: fever > 0 });
         if (s.body.health === 0)
-            return [this.end('dead', DEATH_CAUSE[critical(s.body) ?? (bled ? 'bleed' : 'water')])];
+            return [this.end('dead', DEATH_CAUSE[critical(s.body) ?? (bled ? 'bleed' : fever ? 'fever' : 'water')])];
         if (s.injuries.length) {
             s.injuries = healInjuries(s.injuries, ms, mode === 'walk' || mode === 'haul');
             if (bled && !bleeding(s.injuries))
                 messages.push('상처의 피가 멎었다.');
+            if (festering(s.injuries) > fever) {
+                messages.push('상처가 곪아 열이 오른다. 응급처치로 소독해야 한다.');
+                if (s.action && COMPRESSED.includes(s.action.kind))
+                    this.cancel(); // danger wakes the sleeper
+            }
         }
         const worse = worsened(before, levels(s.body));
         messages.push(...worse);
@@ -351,8 +356,10 @@ export class Simulation {
             const bled = bleeding(s.injuries);
             s.body = { ...s.body, sick: Math.round(s.body.sick * keep) };
             // Dressing stops bleeding and shortens healing (never below one game minute: a wound is never cured instantly).
-            s.injuries = s.injuries.map(i => ({ ...i, bleedMs: 0, healMs: Math.max(60_000, Math.round(i.healMs * keep)) }));
-            return [bled ? '응급처치로 피를 멎게 했다. 상처가 조금 나아질 것 같다.' : '응급처치를 마쳤다. 증상이 조금 나아질 것 같다.'];
+            // Dressing also cleans: a pending infection is gone and a festering wound stops festering.
+            const fevered = festering(s.injuries);
+            s.injuries = s.injuries.map(i => ({ ...i, bleedMs: 0, dirtyMs: 0, infected: false, healMs: Math.max(60_000, Math.round(i.healMs * keep)) }));
+            return [bled ? '응급처치로 피를 멎게 했다. 상처가 조금 나아질 것 같다.' : fevered ? '곪은 상처를 소독했다. 열이 내릴 것 같다.' : '응급처치를 마쳤다. 증상이 조금 나아질 것 같다.'];
         }
         const e = this.entity(a.target);
         const def = e && ENTITIES[e.kind].collect;
@@ -425,12 +432,17 @@ export class Simulation {
         const p = .15 * Math.max(0, 1 - .2 * this.skill('crafting')) * this.less('DEX');
         if (random(s.config.seed, s.config.runId, 'knapCut', s.elapsedMs) >= p)
             return '';
-        s.injuries = addInjury(s.injuries, hurt('handL', 'cut'));
+        s.injuries = addInjury(s.injuries, hurt('handL', 'cut', this.dirty()));
         return ' 돌을 깨다 왼손을 베였다.';
     }
-    /** What the character feels now: injuries first (bleeding is the news that must not be missed), then the body. */
+    /** Whether a new cut will fester unless dressed (one roll per game ms of the injury, run RNG). */
+    dirty() {
+        const s = this.state;
+        return random(s.config.seed, s.config.runId, 'infect', s.elapsedMs) < INFECT.chance * Math.max(0, 1 - INFECT.perSurvival * this.skill('survival'));
+    }
+    /** What the character feels now: injuries first when bleeding or festering (news that must not be missed), then the body. */
     symptoms() {
-        const hurts = injurySymptoms(this.state.injuries), bleed = bleeding(this.state.injuries);
+        const hurts = injurySymptoms(this.state.injuries), bleed = bleeding(this.state.injuries) || festering(this.state.injuries) > 0;
         return bleed ? [...hurts, ...symptoms(this.state.body)] : [...symptoms(this.state.body).slice(0, 1), ...hurts, ...symptoms(this.state.body).slice(1)];
     }
     /** Product of the character's trait multipliers for one rule hook (1 when no trait touches it). */
@@ -476,7 +488,7 @@ export class Simulation {
         if (!this.knows('diagnosis'))
             return '';
         return [sick ? `먹은 것 때문에 탈이 났다. 약 ${Math.ceil(sick / 3_600_000)}시간 뒤 가라앉을 것 같다.` : '',
-            ...this.state.injuries.map(i => `${PART_LABEL[i.part]} ${INJURY[i.kind].label}${i.bleedMs ? '(출혈 중)' : ''}: 약 ${Math.ceil(i.healMs / 3_600_000)}시간이면 낫는다.`)].filter(Boolean).join(' ');
+            ...this.state.injuries.map(i => `${PART_LABEL[i.part]} ${INJURY[i.kind].label}${i.bleedMs ? '(출혈 중)' : ''}${i.infected ? '(곪음)' : i.dirtyMs ? '(소독하지 않으면 곪는다)' : ''}: 약 ${Math.ceil(i.healMs / 3_600_000)}시간이면 낫는다.`)].filter(Boolean).join(' ');
     }
     /** Can the character place themself on their own map (GDD G08: equipment/knowledge rule)? */
     knowsPosition() {

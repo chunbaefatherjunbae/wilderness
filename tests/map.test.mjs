@@ -87,7 +87,7 @@ test('tripping: only on rough ground while walking, fixed by the run RNG; the fa
 test('first aid stops bleeding and shortens injuries; the medic diagnoses them', () => {
   const { s, sim } = run('medic', 'run-ankle');
   s.bag = { first_aid_kit: 1 };
-  s.injuries = [{ part: 'footL', kind: 'sprain', healMs: 10 * H, bleedMs: 0 }, { part: 'handR', kind: 'cut', healMs: 40 * H, bleedMs: H }];
+  s.injuries = [{ part: 'footL', kind: 'sprain', healMs: 10 * H, bleedMs: 0, dirtyMs: 0, infected: false }, { part: 'handR', kind: 'cut', healMs: 40 * H, bleedMs: H, dirtyMs: 0, infected: false }];
   assert.match(sim.diagnosis(), /왼발목 염좌/);
   assert.match(sim.diagnosis(), /오른손 베인 상처\(출혈 중\)/);
   sim.beginSelf('treat', '');

@@ -15,7 +15,7 @@ const RATE = {
     sleep: { water: .7, energy: .8, fatigue: -2.5 }
 };
 /** Health loss multipliers while critical: no water ~18 h, no energy ~72 h, maxed fatigue ~48 h to collapse from full. */
-const DAMAGE = { water: 4, energy: 1, fatigue: 1.5, sick: .5, bleed: 2 };
+const DAMAGE = { water: 4, energy: 1, fatigue: 1.5, sick: .5, bleed: 2, fever: .25 };
 /** [임시] Extra water loss while ill (vomiting/diarrhoea): +100% of the idle rate. */
 const SICK_WATER = 1;
 const clamp = (v, max) => Math.min(max, Math.max(0, Math.round(v)));
@@ -32,7 +32,7 @@ export function drain(b, ms, mode, quality = 1, t = NEUTRAL) {
     const r = RATE[mode], q = mode === 'rest' || mode === 'sleep' ? quality : 1; // shelter/fire improve rest only
     const ill = b.sick > 0, m = mode === 'walk' || mode === 'haul' ? t.move : 1;
     const next = { water: clamp(b.water - ms * (r.water * m * t.water + (ill ? SICK_WATER : 0)), MAX.water), energy: clamp(b.energy - ms * r.energy * m * t.energy, MAX.energy), fatigue: clamp(b.fatigue + ms * r.fatigue * (r.fatigue < 0 ? q * t.recover : m), MAX.fatigue), health: b.health, sick: clamp(b.sick - ms, MAX.sick) };
-    const damage = t.damage * ((next.water === 0 ? DAMAGE.water : 0) + (next.energy === 0 ? DAMAGE.energy : 0) + (next.fatigue >= MAX.fatigue ? DAMAGE.fatigue : 0) + (ill ? DAMAGE.sick : 0) + (t.bleeding ? DAMAGE.bleed : 0));
+    const damage = t.damage * ((next.water === 0 ? DAMAGE.water : 0) + (next.energy === 0 ? DAMAGE.energy : 0) + (next.fatigue >= MAX.fatigue ? DAMAGE.fatigue : 0) + (ill ? DAMAGE.sick : 0) + (t.bleeding ? DAMAGE.bleed : 0) + (t.fever ? DAMAGE.fever : 0));
     // Slow recovery only when reasonably fed and watered (twice as fast asleep).
     const recover = !damage && next.water > MAX.water * .3 && next.energy > MAX.energy * .3 ? (mode === 'sleep' ? 2 : mode === 'rest' ? 1.5 : 1) : 0;
     next.health = clamp(b.health - ms * damage + ms * recover * q, MAX.health);
@@ -82,7 +82,7 @@ export function symptoms(b) {
 export function worsened(before, after) {
     return Object.keys(after).filter(k => after[k] > before[k] && WORDS[k][after[k]]).map(k => WORDS[k][after[k]]);
 }
-export const DEATH_CAUSE = { water: '탈수로 쓰러져 깨어나지 못했다.', energy: '굶주림으로 쓰러져 깨어나지 못했다.', fatigue: '탈진으로 쓰러져 깨어나지 못했다.', sick: '심한 탈이 나 쓰러져 깨어나지 못했다.', bleed: '피를 많이 흘려 쓰러져 깨어나지 못했다.' };
+export const DEATH_CAUSE = { water: '탈수로 쓰러져 깨어나지 못했다.', energy: '굶주림으로 쓰러져 깨어나지 못했다.', fatigue: '탈진으로 쓰러져 깨어나지 못했다.', sick: '심한 탈이 나 쓰러져 깨어나지 못했다.', bleed: '피를 많이 흘려 쓰러져 깨어나지 못했다.', fever: '곪은 상처의 열에 쓰러져 깨어나지 못했다.' };
 export function validBody(b) {
     if (!b || typeof b !== 'object')
         return false;

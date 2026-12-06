@@ -124,7 +124,7 @@ test('map: the journal opens the explored map; position mark depends on the char
 
 test('injury: a bleeding cut leads the symptoms; first aid stops the bleeding and the medic names the wound', async ({ page }) => {
   const s = newState(world, 'e2e-cut', 'medic');
-  s.injuries = [{ part: 'handR', kind: 'cut', healMs: 40 * H, bleedMs: H }];
+  s.injuries = [{ part: 'handR', kind: 'cut', healMs: 40 * H, bleedMs: H, dirtyMs: 0, infected: false }];
   s.bag = { first_aid_kit: 1 };
   await seedActive(page, record(s));
   await resumeRun(page);

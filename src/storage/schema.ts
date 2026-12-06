@@ -27,9 +27,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v14: P2 M5 - expedition camp (generator v4), state.campLooted, search action (rules v12, content v7).
  * v15: P2 M6 - state.campNoticed (smoke cue), perception rules (rules v14).
  * v16: P2 M4 freshness - state.ages and pile ages for perishable items, dry action (rules v16, content v10).
- * v4-v15 were short-lived development builds: archived with an explanation, not migrated.
+ * v17: P2 M3 2nd - wound infection (injury dirtyMs/infected; rules v17).
+ * v4-v16 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 export type SaveRecord = { schemaVersion: typeof SCHEMA_VERSION; current: State; previous?: State };
 export type Loaded =
   | { status: 'empty' }
@@ -152,7 +153,7 @@ export function parseRecord(raw: unknown): Loaded {
   const version = raw.schemaVersion;
   if (typeof version === 'number' && version > SCHEMA_VERSION) return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
   if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3)) return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-  if (typeof version === 'number' && version >= 4 && version <= 15) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
+  if (typeof version === 'number' && version >= 4 && version <= 16) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
   if (version !== SCHEMA_VERSION) return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };
   const candidates = [raw.current, raw.previous].map(s => validState(s) ? s : undefined);
   const [current, previous] = candidates.map(s => s && compatible(s) ? s : undefined);
