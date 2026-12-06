@@ -313,7 +313,7 @@ export class Simulation {
    */
   private boars(dt: number): string[] {
     const s = this.state, out: string[] = [], now = s.elapsedMs, seed = s.config.seed, run = s.config.runId;
-    const safe = this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => this.lit(p)) || (this.torch() && !this.flashlightOn()); // a flame in hand keeps them off too
+    const safe = this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => this.lit(p)) || this.flame(); // a flame in hand keeps them off too
     const flee = (a: Animal) => { a.mode = 'flee'; a.untilMs = now + BOAR.fleeMs; };
     const k = this.night() ? BOAR_NIGHT : 1, alertR = BOAR.alertTiles * k * TILE, chargeR = BOAR.chargeTiles * k * TILE;
     for (const a of s.animals) {
@@ -390,6 +390,10 @@ export class Simulation {
   }
   private flashlightOn() {
     return !!this.state.bag.flashlight && this.state.battery > 0;
+  }
+  /** A torch is burning in hand (not the flashlight). */
+  flame() {
+    return this.torch() && !this.flashlightOn();
   }
   /** The flashlight is used first; a torch burns only when there is none (rain puts it out). */
   private torchOn() {

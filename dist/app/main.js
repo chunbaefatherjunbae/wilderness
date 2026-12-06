@@ -73,7 +73,7 @@ const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마�
 const RULES_NOTES = [
     ['물', '끓이지 않은 물은 탈이 날 수 있다. 폭우 뒤 흙탕물은 더 위험하다. 코코넛 속 물은 안전하다.'],
     ['불', '모닥불은 멧돼지와 모기를 쫓고 몸을 말린다. 성냥이나 활비비로 붙이고, 비가 오면 꺼진다.'],
-    ['밤', '19시부터 6시까지. 멧돼지가 예민해지고 발을 헛디디기 쉽다. 물가와 진흙에선 모기가 문다(며칠 뒤 열).'],
+    ['밤', '19시부터 6시까지. 멧돼지가 예민해지고 발을 헛디디기 쉽다. 물가와 진흙에선 모기가 문다(며칠 뒤 열). 횃불(가지와 섬유)은 앞을 밝히고 멧돼지를 쫓는다. 맑은 밤하늘의 별은 방향을 알려 준다.'],
     ['폭우', '한 시간 전에 하늘이 알려 준다. 숲에선 가지가 떨어지고, 높은 곳엔 번개가 친다. 해변에 둔 물건은 파도가 쓸어 간다.'],
     ['한낮', '10~16시 맑은 날 탁 트인 곳은 물이 빨리 준다. 숲 그늘로.'],
     ['바다', '썰물(하루 두 번, 두 시간) 때 모래밭에서 조개를 캔다. 야자나무에 오르면 코코넛을 딴다.'],
@@ -1050,7 +1050,7 @@ function updateHud() {
     el('day').textContent = `DAY ${pad(clock.day)}`;
     el('time').textContent = `${pad(clock.hour)}:${pad(clock.minute)}`;
     const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
-    el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ', ' + (sim.foggy() ? '안개' : WEATHER.label[sim.weather()]) + (sim.sheltered() ? ', 쉼터 안' : sim.sunlit() ? ', 뙤약볕' : '') + (sim.shore() ? (sim.lowTide() ? ', 썰물' : ', 밀물') : '');
+    el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ', ' + (sim.foggy() ? '안개' : WEATHER.label[sim.weather()]) + (sim.sheltered() ? ', 쉼터 안' : sim.sunlit() ? ', 뙤약볕' : '') + (sim.shore() ? (sim.lowTide() ? ', 썰물' : ', 밀물') : '') + (sim.flame() ? ', 횃불' : '');
     el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
     const syms = sim.symptoms(), sym = syms.join(', '), symEl = el('symptoms');
     if (symEl.dataset.k !== sym) {

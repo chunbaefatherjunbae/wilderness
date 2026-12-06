@@ -913,7 +913,7 @@ function updateHud() {
   el('day').textContent = `DAY ${pad(clock.day)}`;
   el('time').textContent = `${pad(clock.hour)}:${pad(clock.minute)}`;
   const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
-  el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ', ' + (sim.foggy() ? '안개' : WEATHER.label[sim.weather()]) + (sim.sheltered() ? ', 쉼터 안' : sim.sunlit() ? ', 뙤약볕' : '') + (sim.shore() ? (sim.lowTide() ? ', 썰물' : ', 밀물') : '');
+  el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ', ' + (sim.foggy() ? '안개' : WEATHER.label[sim.weather()]) + (sim.sheltered() ? ', 쉼터 안' : sim.sunlit() ? ', 뙤약볕' : '') + (sim.shore() ? (sim.lowTide() ? ', 썰물' : ', 밀물') : '') + (sim.flame() ? ', 횃불' : '');
   el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
   const syms = sim.symptoms(), sym = syms.join(', '), symEl = el('symptoms');
   if (symEl.dataset.k !== sym) {
