@@ -312,6 +312,7 @@ export class Renderer {
     /** Player-placed piles/facilities currently shown (id -> image), synced each frame for loaded chunks only. */
     placed = new Map();
     animals = new Map();
+    mate;
     shade = document.createElement('div');
     /** Darkens what the explorer is not facing (visual only; perception rules are unchanged). */
     cone = document.createElement('div');
@@ -574,6 +575,14 @@ export class Renderer {
             this.player.setPosition(Math.round(p.x - ax), Math.round(p.y - ay)).setDepth(p.y);
             this.syncPlaced(sim);
             this.syncAnimals(sim);
+            const mate = sim.mateSpot();
+            if (mate) {
+                // The expedition mate: an explorer figure lying down (upright once tended), greyed when dead.
+                const woodland = this.woodland?.has('person:2:idle');
+                const im = this.mate ??= this.scene.add.image(0, 0, woodland ? WOODLAND : 'person:2:0', woodland ? 'person:2:idle' : undefined);
+                const up = s.mate === 'helped';
+                im.setOrigin(.5, up ? .94 : .5).setAngle(up ? 0 : -90).setTint(s.mate === 'dead' || s.mate === 'looted' ? 0x8a8a80 : 0xffffff).setPosition(Math.round(mate.x), Math.round(mate.y)).setDepth(mate.y);
+            }
             const site = s.rescue.phase === 'window' ? sim.site() : undefined;
             this.marker?.setVisible(!!site);
             if (site)

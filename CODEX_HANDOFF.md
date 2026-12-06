@@ -67,7 +67,8 @@
    - **비옷(2026-12-06)**: `ItemDef.rainproof`, `poncho`/`leaf_cape`(레시피)/`jungle_hat`, `rain()`의 `shed`. RULES 34, CONTENT 25.
    - **동물 2차(2026-12-06)**: `MONKEY`, 시설 `cache`(FACILITIES·RECIPES·ENTITIES·schema 정규식·코드 그림), `Simulation.monkeys()`(step에서 게임 시간 정시마다). RULES 35, CONTENT 26.
    - **뱀(2026-12-06)**: `SNAKE`, `Simulation.snake(seq)`(채집 완료 시 덤불·열매). RULES 36, CONTENT 27.
-   - **다음 후보**: 연쇄 사건, 다른 생존자(최소 모델), 장시간 성능 측정, 수치 균형.
+   - **다른 생존자 1차(2026-12-06)**: `MATE`, `State.mate`, `Simulation.mateSpot/groan/hand`, 행동 `aid`, 시신은 `search`(target `mate`), 렌더 `this.mate`(사람 그림 눕힘). SCHEMA 25, RULES 37, CONTENT 28. 테스트 `tests/mate.test.mjs`.
+   - **다음 후보**: 연쇄 사건, 구조 시 동료 동행 결과 반영, 장시간 성능 측정(실기기), 수치 균형. 알려진 문제: `art.spec.mjs` 첫 테스트 간헐 실패(재실행 통과, 멧돼지와 무관 확인).
    - **다음 후보(P2 남은 것)**: 저장 시설(야영지 보관함, 위협이 생기는 P3와 함께 권장), 머리·상의 등 나머지 착용 칸은 기상(P3) 이후. WebKit 간헐 오류 "The provided value is non-finite" 원인 미확인.
    - 이후 P2 순서 제안: M3 부위별 부상, M4 식품·물·장비 속성(끓이기, 신선도, 착용 칸/배낭), M5 속성 제작·원래 야영지, M6 장비/능력 기반 인지.
 3. 그래픽: **Redshrike 환경 + 직접 픽셀 제작 B안의 1차 적용(2026-12-06)**. 로컬 기본 빌드는 숲, 숲 경계, 나무·수풀·돌과 탐사대원 8방향 정지·보행을 표시한다. Immunity v1.1은 시각 기준이며 배포 파일에는 Redshrike CC BY 3.0 환경을 사용한다. 재현과 크레딧은 `art/direction/README.md`. iPhone 14 실기기 검토와 나머지 환경·자원 자산 제작이 남아 있다.

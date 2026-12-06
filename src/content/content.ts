@@ -117,6 +117,7 @@ export const ENTITIES: Record<Kind, EntityDef> = {
   campfire: { label: '모닥불', inspect: '돌로 둘러싼 모닥불 자리다.' },
   shelter: { label: '간이 쉼터', inspect: '나뭇가지로 엮은 비스듬한 쉼터다. 안에서 자면 더 잘 쉴 수 있다.' },
   bed: { label: '나뭇가지 잠자리', inspect: '땅에서 조금 띄워 엮은 잠자리다. 위에서 자면 덜 축축하다.' },
+  mate: { label: '탐사대 동료', inspect: '습격 때 흩어진 우리 탐사대원이다.' },
   cache: { label: '보관함', inspect: '나뭇가지를 엮어 끈으로 묶은 상자다. 곁에 내려놓은 물건은 원숭이가 가져가지 못한다.' }
 };
 /** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */
@@ -161,6 +162,12 @@ export const COOK_MS = 1_800_000;
 /** [임시] Macaque troops (P3 animals 2nd): once per game hour, each food pile on the ground away from a cache may lose one unit. */
 export const MONKEY = { chance: .15 };
 /** [임시] Snakes in fruit bushes and undergrowth: a bite when gathering there (double at night, gloves halve it): a hand cut and venom sickness. */
+/**
+ * [임시] Another survivor (P3, minimal state model): an injured expedition mate lies at a spot fixed by the world seed.
+ * Tended with a bandage or a first aid kit, they share what they know of the land (map) and their supplies; unfound
+ * for `lastsMs` they die, and their belongings can be taken once.
+ */
+export const MATE = { minTiles: 100, maxTiles: 180, hearTiles: 20, lastsMs: 96 * 3_600_000, aidMs: 1_200_000, revealCells: 12, gift: [{ item: 'matches', n: 4 }, { item: 'fruit_red_dried', n: 2 }] as readonly { item: ItemId; n: number }[], belongings: [{ item: 'bottle', n: 1 }, { item: 'bandage', n: 1 }, { item: 'matches', n: 3 }] as readonly { item: ItemId; n: number }[] };
 export const SNAKE = { chance: .02, night: 2, gloves: .5, sickMs: 6 * 3_600_000 };
 /** [임시] Fords swell in a storm and stay too deep to wade into until this long after it. */
 export const FLOOD = { afterMs: 3 * 3_600_000 };

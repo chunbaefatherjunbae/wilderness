@@ -10,7 +10,7 @@ const T = Object.fromEntries(TERRAINS.map((t, i) => [t, i])) as Record<Terrain, 
 const BLOCKING = new Set<number>([T.rock, T.water, T.sea]);
 export type PoiKind = 'camp' | 'ruin' | 'viewpoint' | 'basecamp';
 /** 'rescue', 'pile', 'campfire', 'shelter', 'bed', 'cache' never come from generation: they are run state shown as entities. */
-export type Kind = 'tree' | 'palm' | 'boar' | 'bush' | 'stone' | 'branch' | 'fruit_red' | 'fruit_yellow' | 'water' | PoiKind | 'rescue' | 'pile' | 'campfire' | 'shelter' | 'bed' | 'cache';
+export type Kind = 'tree' | 'palm' | 'boar' | 'bush' | 'stone' | 'branch' | 'fruit_red' | 'fruit_yellow' | 'water' | PoiKind | 'rescue' | 'pile' | 'campfire' | 'shelter' | 'bed' | 'cache' | 'mate';
 export type Entity = {
   id: string;
   kind: Kind;

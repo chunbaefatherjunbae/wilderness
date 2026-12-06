@@ -35,9 +35,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v22: state.wet (weather; rules v27, content v18).
  * v23: state.chill (cold; rules v29, content v20).
  * v24: state.animals, state.culled (boars; rules v32, content v23).
+ * v25: state.mate (an injured expedition mate; rules v37, content v28).
  * v4-v22 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 24;
+export const SCHEMA_VERSION = 25;
 export type SaveRecord = { schemaVersion: typeof SCHEMA_VERSION; current: State; previous?: State };
 export type Loaded =
   | { status: 'empty' }
@@ -100,7 +101,8 @@ function validAction(a: unknown) {
     case 'craft': return x.target in RECIPES;
     case 'treat': case 'bandage': return x.target === '';
     case 'fill': return x.target === 'bottle' || x.target === 'rain';
-    case 'search': return x.target === 'basecamp';
+    case 'search': return x.target === 'basecamp' || x.target === 'mate';
+    case 'aid': return x.target === 'mate';
     case 'boil': return /^campfire:\d+$/.test(x.target);
     case 'hunt': return /^boar:\d+:\d+$/.test(x.target);
     case 'dry': return x.target in ITEMS && !!ITEMS[x.target as ItemId].dried;
@@ -157,7 +159,7 @@ export function validState(v: unknown): v is State {
     && record(s.regrowAt) && Object.entries(s.regrowAt).every(([k, at]) => { const [chunk, id] = k.split('|'); return nonNegativeInt(at) && at > s.elapsedMs && s.removed[chunk]?.[id] === true && /:fruit_(red|yellow)$|^starter:1$/.test(id); })
     && record(s.worn) && Object.entries(s.worn).every(([slot, k]) => Object.hasOwn(SLOT_LABEL, slot) && typeof k === 'string' && k in ITEMS && ITEMS[k as ItemId].wear === slot)
     && record(s.ages) && Object.keys(s.ages).every(k => k in ITEMS && k in s.bag) && (Object.keys(ITEMS) as ItemId[]).every(k => !s.bag[k] && !(k in s.ages) || validAges(s.ages[k], ITEMS[k], s.bag[k] ?? 0, s.elapsedMs))
-    && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && validInjuries(s.injuries) && typeof s.campLooted === 'boolean' && typeof s.campNoticed === 'boolean' && (s.lifecycle === 'ended' || s.body.health > 0)
+    && (s.dev === undefined || s.dev === true) && validMap(s.map) && validPlaced(s) && validBody(s.body) && validInjuries(s.injuries) && typeof s.campLooted === 'boolean' && typeof s.campNoticed === 'boolean' && ['unheard', 'heard', 'helped', 'dead', 'looted'].includes(s.mate) && (s.lifecycle === 'ended' || s.body.health > 0)
     && Array.isArray(s.events) && positiveInt(s.nextSeq) && validAction(s.action) && validRescue(s) && validOutcome(s) && validEvents(s) && s.events.every(e => e.seq < s.nextSeq);
 }
 /** A valid state this build can actually resume: same generator/rules/content as the running code. */
@@ -171,7 +173,7 @@ export function parseRecord(raw: unknown): Loaded {
   const version = raw.schemaVersion;
   if (typeof version === 'number' && version > SCHEMA_VERSION) return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
   if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3)) return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-  if (typeof version === 'number' && version >= 4 && version <= 23) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
+  if (typeof version === 'number' && version >= 4 && version <= 24) return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
   if (version !== SCHEMA_VERSION) return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };
   const candidates = [raw.current, raw.previous].map(s => validState(s) ? s : undefined);
   const [current, previous] = candidates.map(s => s && compatible(s) ? s : undefined);
