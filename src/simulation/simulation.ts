@@ -17,8 +17,8 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. */
-export const RULES_VERSION = 29;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. */
+export const RULES_VERSION = 30;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. */
 export const CONTENT_VERSION = 20;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -58,6 +58,9 @@ export type ActionKind = 'collect' | 'signal' | 'drink' | 'eat' | 'rest' | 'slee
 export type ActionState = { seq: number; kind: ActionKind; target: string; startMs: number; endMs: number };
 /** Rest and sleep run with compressed time (GDD G03, TDD T03). */
 export const COMPRESSED: readonly ActionKind[] = ['rest', 'sleep'];
+/** Work this long or longer also runs with compressed time (GDD: 장시간 작업 압축) [임시]. */
+export const LONG_ACTION_MS = 600_000;
+export const compressed = (a: ActionState | null | undefined) => !!a && (COMPRESSED.includes(a.kind) || a.endMs - a.startMs >= LONG_ACTION_MS);
 /** Largest single physiology step while compressed: one game minute (keeps linear-threshold error small). */
 const CHUNK_MS = 60_000;
 /** TDD T06. EXP: request at 0, WAITING until openMs, WINDOW until closeMs, then over. The site is fixed when announced. */
@@ -259,7 +262,7 @@ export class Simulation {
     if (s.chill >= CHILL.maxMs / 2 && cold0 < CHILL.maxMs / 2) out.push('몸이 덜덜 떨린다. 마르고 따뜻한 곳이 필요하다.');
     if (s.chill === CHILL.maxMs && cold0 < CHILL.maxMs) {
       out.push('체온이 위험하게 떨어졌다. 불을 피우거나 쉼터로 가야 한다.');
-      if (s.action && COMPRESSED.includes(s.action.kind)) this.cancel(); // danger wakes the sleeper
+      if (compressed(s.action)) this.cancel(); // danger wakes the sleeper / stops long work
     }
     if (!s.chill && cold0) out.push('몸이 따뜻해졌다.');
     return out;
@@ -307,17 +310,17 @@ export class Simulation {
     return [kind === 'sprain' ? `발을 헛디뎌 ${PART_LABEL[part]}을 삐었다.` : kind === 'bruise' ? `넘어져 ${PART_LABEL[part]}에 멍이 들었다.` : `넘어지며 짚은 ${PART_LABEL[part]}을 베였다.`];
   }
   /**
-   * Compressed time for rest/sleep (TDD T03): spends up to `budgetMs` game ms in steps of at most one game minute,
+   * Compressed time for rest/sleep and long work (TDD T03): spends up to `budgetMs` game ms in steps of at most one game minute,
    * cut at the next queued event, so events land on their exact time and the result does not depend on how the
    * budget was split across frames. Returns messages and the unspent budget. Stops when the action ends.
    */
   compress(budgetMs: number): { messages: string[]; left: number } {
     const s = this.state, messages: string[] = [];
-    while (s.lifecycle === 'active' && s.action && COMPRESSED.includes(s.action.kind)) {
+    while (s.lifecycle === 'active' && s.action && compressed(s.action)) {
       const chunk = Math.min(CHUNK_MS, s.events[0].at - s.elapsedMs);
       if (chunk > budgetMs) break;
       budgetMs -= chunk;
-      messages.push(...this.step(chunk, s.action.kind === 'sleep' ? 'sleep' : 'rest'));
+      messages.push(...this.step(chunk, s.action.kind === 'sleep' ? 'sleep' : s.action.kind === 'rest' ? 'rest' : 'idle'));
     }
     return { messages, left: budgetMs };
   }
@@ -345,15 +348,16 @@ export class Simulation {
       if (bled && !bleeding(s.injuries)) messages.push('상처의 피가 멎었다.');
       if (festering(s.injuries) > fever) {
         messages.push('상처가 곪아 열이 오른다. 응급처치로 소독해야 한다.');
-        if (s.action && COMPRESSED.includes(s.action.kind)) this.cancel(); // danger wakes the sleeper
+        if (compressed(s.action)) this.cancel(); // danger wakes the sleeper / stops long work
       }
     }
     const worse = worsened(before, levels(s.body));
     messages.push(...worse);
     // Danger wakes the sleeper (GDD G05/G09): a symptom reaching a severe level interrupts rest/sleep.
-    if (s.action && COMPRESSED.includes(s.action.kind) && Object.values(levels(s.body)).some((l, i) => l >= 2 && l > Object.values(before)[i])) {
+    if (compressed(s.action) && Object.values(levels(s.body)).some((l, i) => l >= 2 && l > Object.values(before)[i])) {
+      const sleeping = COMPRESSED.includes(s.action!.kind);
       this.cancel();
-      messages.push(`잠에서 깼다: ${worse[worse.length - 1]}`);
+      messages.push(`${sleeping ? '잠에서 깼다' : '작업을 멈췄다'}: ${worse[worse.length - 1]}`);
     }
     for (const event of takeDue(s.events, s.elapsedMs)) {
       if (s.lifecycle !== 'active') break;
@@ -368,7 +372,7 @@ export class Simulation {
       r.phase = 'window';
       r.siteId = this.pickSite();
       const site = this.site();
-      if (s.action && COMPRESSED.includes(s.action.kind)) this.cancel(); // the notice wakes the player
+      if (compressed(s.action)) this.cancel(); // the notice wakes the player
       return [site ? `구조 통보: ${site.clue}` : '구조 통보: 접근 가능한 구조 지점을 찾지 못했다.'];
     }
     if (event.type === 'poison') {

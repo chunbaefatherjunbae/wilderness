@@ -1,5 +1,5 @@
 import { World, TILE } from '../world/world.js';
-import { COMPRESSED, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
+import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
 import { ENTITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, skillPointsLeft } from '../content/professions.js';
@@ -738,7 +738,7 @@ function updateHud() {
     const sym = sim.symptoms().slice(0, 2).join(' · '), symEl = el('symptoms');
     symEl.textContent = sym;
     symEl.hidden = !sym;
-    el('sleeping').hidden = !(s.action && COMPRESSED.includes(s.action.kind));
+    el('sleeping').hidden = !compressed(s.action);
     const e = actionPointer !== null ? sim.targetById(actionTarget) : sim.target();
     const target = el('target');
     target.hidden = !e;
@@ -944,8 +944,8 @@ function frame(now) {
             acc += Math.min(dt, .1);
             let x = position.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), y = position.y + (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
             const phase = sim.state.rescue.phase, actionBefore = sim.state.action?.seq;
-            if (sim.state.action && COMPRESSED.includes(sim.state.action.kind)) {
-                // Compressed time (rest/sleep). Any movement input wakes the player (G09 cancel).
+            if (compressed(sim.state.action)) {
+                // Compressed time (rest/sleep, long work). Any movement input wakes the player (G09 cancel).
                 acc = 0;
                 if (Math.hypot(x, y) > .05) {
                     toast(sim.cancel());

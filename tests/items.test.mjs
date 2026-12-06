@@ -138,3 +138,22 @@ test('malformed placed state is rejected', () => {
 test('Korean object particle follows the final consonant', () => {
   assert.deepEqual(['모닥불', '미확인 열매', '뗀석기', '간이 쉼터', '돌'].map(obj), ['모닥불을', '미확인 열매를', '뗀석기를', '간이 쉼터를', '돌을']);
 });
+
+test('long work runs compressed like rest; short work does not; result matches real-time ticking', async () => {
+  const { compressed, LONG_ACTION_MS } = await import('../dist/simulation/simulation.js');
+  const a = fresh({ branch: 8, knife: 1 }, 'long'), b = fresh({ branch: 8, knife: 1 }, 'long');
+  a.sim.beginSelf('craft', 'shelter');
+  b.sim.beginSelf('craft', 'shelter');
+  assert.ok(compressed(a.s.action) && a.s.action.endMs - a.s.action.startMs >= LONG_ACTION_MS);
+  while (a.s.action) a.sim.compress(1e9);
+  finish(b.sim, b.s);
+  assert.deepEqual(a.s.bag, b.s.bag);
+  assert.equal(Object.values(a.s.placed).flat()[0].kind, 'shelter');
+  assert.ok(Math.abs(a.s.body.energy - b.s.body.energy) < 2000, 'same body drain either way');
+  const c = fresh({ stone: 2 }, 'short');
+  c.sim.beginSelf('craft', 'sharp_stone');
+  assert.equal(compressed(c.s.action), c.s.action.endMs - c.s.action.startMs >= LONG_ACTION_MS);
+  const g = fresh({}, 'short2');
+  g.sim.begin(g.sim.target()?.id ?? '', 'collect');
+  if (g.s.action) assert.equal(compressed(g.s.action), false, 'a one-minute pick-up stays real time');
+});
