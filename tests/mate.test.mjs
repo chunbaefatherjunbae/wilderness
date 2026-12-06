@@ -94,3 +94,16 @@ test('a following mate is never the action target', async () => {
   s.mate = 'helped'; s.mateAt = { ...m };
   assert.notEqual(sim.target()?.id, 'mate');
 });
+
+test('the mate beside you shares the load (comfort only), not when far behind', async () => {
+  const { Simulation, newState } = await import('../dist/simulation/simulation.js');
+  const { World, TILE } = await import('../dist/world/world.js');
+  const { MATE } = await import('../dist/content/content.js');
+  const w = new World('follow'), s = newState(w, 'follow-3', 'medic'), sim = new Simulation(w, s);
+  const base = sim.limits();
+  s.mate = 'helped'; s.mateAt = { x: s.x + TILE, y: s.y };
+  assert.equal(sim.limits().comfortG, base.comfortG + MATE.shareG);
+  assert.equal(sim.limits().maxG, base.maxG);
+  s.mateAt = { x: s.x + 20 * TILE, y: s.y };
+  assert.equal(sim.limits().comfortG, base.comfortG);
+});

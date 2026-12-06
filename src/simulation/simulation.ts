@@ -19,7 +19,7 @@ export function gameMsPerStep(dayMinutes: number) {
   return ms;
 }
 /** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. */
-export const RULES_VERSION = 51;
+export const RULES_VERSION = 52;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. */
 export const CONTENT_VERSION = 32;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -944,7 +944,12 @@ export class Simulation {
   limits(worn = this.state.worn): Limits {
     // Worn gear: a worn pack adds bag room; worn mass is carried too, so it takes from the mass limits of the bag.
     const f = this.more('STR'), pack = worn.back ? ITEMS[worn.back].pack : undefined, wornG = this.wornMass(worn);
-    return { volumeMl: CARRY.volumeMl + (pack?.volumeMl ?? 0), comfortG: Math.max(0, Math.round((CARRY.comfortG + (pack?.comfortG ?? 0)) * f) - wornG), maxG: Math.max(0, Math.round(CARRY.maxG * f) - wornG) };
+    return { volumeMl: CARRY.volumeMl + (pack?.volumeMl ?? 0), comfortG: Math.max(0, Math.round((CARRY.comfortG + (pack?.comfortG ?? 0)) * f) - wornG + this.mateShare()), maxG: Math.max(0, Math.round(CARRY.maxG * f) - wornG) };
+  }
+  /** Weight the tended mate walking beside you carries for you (comfort only). */
+  mateShare() {
+    const s = this.state;
+    return s.mate === 'helped' && s.mateAt && dist(s, s.mateAt) <= MATE.shareTiles * TILE ? MATE.shareG : 0;
   }
   wornMass(worn = this.state.worn) {
     return Object.values(worn).reduce((g, k) => g + ITEMS[k].massG, 0);
@@ -1435,7 +1440,7 @@ export class Simulation {
   private get crew() { return this.state.config.scenarioId === 'AIR' ? '동승자' : '탐사대 동료'; }
   /** Run-state description for placed things (inspect), words not numbers. */
   private describe(id: string): string {
-    if (id === 'mate') return ({ unheard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, heard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, helped: '상처를 돌봐 준 동료가 기운을 차리고 뒤따라 걷는다. 구조가 오면 함께 나갈 것이다.', dead: '늦었다. 동료는 이미 숨져 있다. 소지품이 곁에 남아 있다.', looted: '숨진 동료다. 소지품은 이미 챙겼다.' })[this.state.mate];
+    if (id === 'mate') return ({ unheard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, heard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, helped: '상처를 돌봐 준 동료가 기운을 차리고 뒤따라 걷는다. 곁에 있으면 짐을 나눠 든다. 구조가 오면 함께 나갈 것이다.', dead: '늦었다. 동료는 이미 숨져 있다. 소지품이 곁에 남아 있다.', looted: '숨진 동료다. 소지품은 이미 챙겼다.' })[this.state.mate];
     const p = this.placedById(id);
     if (!p) return '';
     if (p.kind === 'pile') return `내려놓은 ${ITEMS[p.item].label} ${p.n}개.`;
