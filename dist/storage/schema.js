@@ -46,7 +46,7 @@ function validConfig(c) {
         && typeof k.professionId === 'string' && Object.hasOwn(PROFESSIONS, k.professionId) && k.scenarioId === PROFESSIONS[k.professionId].scenario
         && allocationProblem(k.professionId, k.attributes, k.skills) === '' && traitProblem(k.traits) === '';
 }
-const ENTITY_ID = /^(starter:[0-2]|\d+:\d+:(branch|fruit_red|fruit_yellow|stone))$/;
+const ENTITY_ID = /^(starter:[0-2]|\d+:\d+:(branch|fruit_red|fruit_yellow|stone|bush))$/;
 function validRemoved(r) {
     return record(r) && Object.entries(r).every(([chunk, ids]) => /^\d+,\d+$/.test(chunk) && record(ids) && Object.entries(ids).every(([id, v]) => v === true && ENTITY_ID.test(id)));
 }

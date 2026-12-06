@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). */
-export const RULES_VERSION = 19;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. */
-export const CONTENT_VERSION = 12;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. */
+export const RULES_VERSION = 20;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. */
+export const CONTENT_VERSION = 13;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -753,8 +753,10 @@ export class Simulation {
         }
         if (!def.collect)
             return '이 대상은 조사만 가능하다.';
+        if (def.collect.tool && !hasTool(s.bag, def.collect.tool))
+            return `${TAG_LABEL[def.collect.tool]}가 필요하다.`;
         const full = noRoom(s.bag, def.collect.item, 1, this.limits());
-        return full || this.start('collect', e.id, Math.round(this.skilled(def.collect.durationMs, def.collect.skill) * (hasTool(s.bag, 'forage_tool') ? GEAR.forage : 1)), `${def.label} 줍는 중…`);
+        return full || this.start('collect', e.id, Math.round(this.skilled(def.collect.durationMs, def.collect.skill) * (hasTool(s.bag, 'forage_tool') ? GEAR.forage : 1)), def.collect.tool ? `${obj(def.label)} 베는 중…` : `${def.label} 줍는 중…`);
     }
     /** Why a recipe cannot start here and now, or '' (GDD G09: show whether and why an action is possible). */
     craftProblem(id) {
@@ -952,7 +954,7 @@ export class Simulation {
     }
     targets() {
         const s = this.state, site = s.rescue.phase === 'window' ? this.site() : undefined;
-        const r = this.reach(), list = this.world.nearby(s.x, s.y, r + 24).filter(e => !isRemoved(s.removed, e) && dist(s, e) < r && e.kind !== 'tree' && e.kind !== 'bush');
+        const r = this.reach(), list = this.world.nearby(s.x, s.y, r + 24).filter(e => !isRemoved(s.removed, e) && dist(s, e) < r && e.kind !== 'tree' && (e.kind !== 'bush' || hasTool(s.bag, 'cutting'))); // bushes only matter with a blade
         if (site && dist(s, site) < 52)
             list.push({ id: site.id, kind: 'rescue', x: site.x, y: site.y, radius: 0, variant: 0 });
         // A lit fire is its own light: always within the normal reach. The rescue site is marked (beacon) and keeps it too.

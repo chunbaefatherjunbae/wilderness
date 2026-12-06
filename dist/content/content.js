@@ -24,6 +24,9 @@ export const ITEMS = {
     boots: { id: 'boots', label: '등산화', massG: 1100, volumeMl: 2500, tags: ['wear'], wear: 'feet' },
     // [임시] Profession gear (P2): rope speeds building (GEAR.cord), a forage kit speeds gathering (GEAR.forage),
     // bandages dress cuts only (stop bleeding, clean against infection) and leave illness alone.
+    // [임시] Property crafting (P2): fibre cut from a bush, twisted into cordage that serves as a cord like rope.
+    fiber: { id: 'fiber', label: '식물 섬유', massG: 60, volumeMl: 250, tags: ['fiber'] },
+    cordage: { id: 'cordage', label: '노끈', massG: 120, volumeMl: 150, tags: ['cord'] },
     rope: { id: 'rope', label: '로프', massG: 500, volumeMl: 800, tags: ['cord'] },
     forage_kit: { id: 'forage_kit', label: '채집 도구', massG: 400, volumeMl: 600, tags: ['forage_tool'] },
     bandage: { id: 'bandage', label: '붕대', massG: 30, volumeMl: 60, tags: ['medical'] },
@@ -47,13 +50,15 @@ export const RECIPES = {
     sharp_stone: { id: 'sharp_stone', label: '뗀석기', skill: 'crafting', inputs: [{ tag: 'stone', n: 2 }], tools: [], durationMs: 600_000, make: { item: 'sharp_stone' } },
     campfire: { id: 'campfire', label: '모닥불', skill: 'survival', inputs: [{ tag: 'fuel', n: 5 }, { tag: 'stone', n: 3 }], tools: [], durationMs: 1_200_000, make: { facility: 'campfire' } },
     shelter: { id: 'shelter', label: '간이 쉼터', skill: 'building', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } },
-    bed: { id: 'bed', label: '나뭇가지 잠자리', skill: 'building', inputs: [{ tag: 'wood', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'bed' } }
+    bed: { id: 'bed', label: '나뭇가지 잠자리', skill: 'building', inputs: [{ tag: 'wood', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'bed' } },
+    cordage: { id: 'cordage', label: '노끈', skill: 'crafting', inputs: [{ tag: 'fiber', n: 3 }], tools: [], durationMs: 1_800_000, make: { item: 'cordage' } }
 };
-export const TAG_LABEL = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구' };
+export const TAG_LABEL = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구', fiber: '식물 섬유', cord: '끈' };
 /** [임시] Durations in game ms (1 game min = 0.83 real s at the 20-minute day). */
 export const ENTITIES = {
     tree: { label: '나무', inspect: '굵은 나무다.' },
-    bush: { label: '수풀', inspect: '빽빽한 수풀이다.' },
+    // [임시] Cutting a bush for fibre clears it (3 game min, a cutting tool needed).
+    bush: { label: '수풀', inspect: '빽빽한 수풀이다. 자르는 도구가 있으면 섬유를 얻을 수 있다.', collect: { item: 'fiber', durationMs: 180_000, skill: 'forage', tool: 'cutting' } },
     stone: { label: '돌', inspect: '손에 들 수 있는 돌이다.', collect: { item: 'stone', durationMs: 60_000 } },
     branch: { label: '나뭇가지', inspect: '지면에 떨어진 마른 가지다.', collect: { item: 'branch', durationMs: 60_000 } },
     fruit_red: { label: '붉은 열매', inspect: '붉은 열매가 달린 덤불이다.', collect: { item: 'fruit_red', durationMs: 90_000, skill: 'forage' } },
@@ -137,6 +142,8 @@ export function validateContent() {
             errors.push(`entity ${key}: 문구 없음`);
         if (d.collect && !(d.collect.item in ITEMS))
             errors.push(`entity ${key}: 없는 아이템 ${d.collect.item}`);
+        if (d.collect?.tool && !(TAG_LABEL[d.collect.tool] && Object.values(ITEMS).some(i => i.tags.includes(d.collect.tool))))
+            errors.push(`entity ${key}: 없는 도구 역할 ${d.collect.tool}`);
         if (d.collect && !(Number.isInteger(d.collect.durationMs) && d.collect.durationMs > 0))
             errors.push(`entity ${key}: 작업 시간은 양의 정수`);
         if (d.drink && !(Number.isInteger(d.drink.durationMs) && d.drink.durationMs > 0 && Number.isInteger(d.drink.waterMs) && d.drink.waterMs > 0))

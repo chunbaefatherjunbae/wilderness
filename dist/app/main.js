@@ -37,7 +37,7 @@ const setPref = (k, on) => {
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
 const renderer = new Renderer(el('world'), new URLSearchParams(location.search).get('art'));
 /** What carried gear does (bag notes; the rules live in simulation/content). */
-const ITEM_NOTE = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어진다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.' };
+const ITEM_NOTE = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어진다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', cordage: '로프처럼 가지고 있으면 시설을 더 빨리 짓는다.', fiber: '세 묶음으로 노끈을 꼴 수 있다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.' };
 const pad = (n) => String(n).padStart(2, '0');
 const formatDuration = (d) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
 const formatClock = (s, ms) => {
@@ -46,6 +46,8 @@ const formatClock = (s, ms) => {
 };
 const OUTCOME_TITLE = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
 const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', search: '뒤지기', inspect: '조사' };
+/** Button word for the default action: cutting a bush reads as cutting, not picking up. */
+const actionLabel = (e) => sim.primary(e) === 'collect' && ENTITIES[e.kind].collect?.tool ? '베기' : ACTION_LABEL[sim.primary(e)];
 /** Compressed time while resting/sleeping: game ms per real ms (8 game hours in about 6 real seconds). */
 const COMPRESS_RATE = 4800;
 let compressBudget = 0;
@@ -611,7 +613,7 @@ function showPanel(name, reason = '') {
             buttons(button('조사하기', () => {
                 play();
                 doAction(id, 'inspect');
-            }), ...(sim.primary(e) !== 'inspect' ? [button(ACTION_LABEL[sim.primary(e)], () => {
+            }), ...(sim.primary(e) !== 'inspect' ? [button(actionLabel(e), () => {
                     play();
                     doAction(id, sim.primary(e));
                 }, true)] : []));
@@ -743,7 +745,7 @@ function updateHud() {
     target.textContent = pile?.kind === 'pile' ? `${ITEMS[pile.item].label} ${pile.n}개` : e ? ENTITIES[e.kind].label : '';
     const busy = !!s.action;
     action.disabled = !e && actionPointer === null && !busy;
-    action.textContent = busy ? '중단' : e ? ACTION_LABEL[sim.primary(e)] : '행동';
+    action.textContent = busy ? '중단' : e ? actionLabel(e) : '행동';
     action.classList.toggle('busy', busy);
     action.style.setProperty('--p', String(sim.progress()));
 }
