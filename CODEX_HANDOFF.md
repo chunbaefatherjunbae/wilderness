@@ -78,7 +78,8 @@
    - **P4 MIL 특수모드(2026-12-06)**: `RADIO`, `radio` 아이템/행동, `rescue.phase 'unrequested'`, `highGround()/acceptCall()/devRadio()`, 홈 `특수모드`(`specialProfessions()`), SCHEMA 25 상위 호환. RULES 41. `tests/mil.test.mjs`.
    - **낚시(2026-12-06)**: `FISH`, `fishing_line`/`fish_raw`/`fish_cooked`, 행동 `fish`, 어부 공개, 직업 화면 4열. RULES 42, CONTENT 31. 최신 배포 `wilderness-f690cda274cc`. 단위 151, E2E 103+2 skip.
    - **기록·업적(2026-12-06)**: `src/simulation/records.ts`, `readLedger()`, 홈 `기록`. 해금 없음. 홈 문구 갱신(FIELD TEST BUILD). 단위 153, E2E 105+2 skip.
-   - **다음 후보**: 도감(회차를 넘는 발견 기록 — State에 발견 목록이 없어 SCHEMA 26과 마이그레이션 필요), 직업별 대사·사건 확장, 수치 균형(실기기 피드백 필요), 그림 교체(사용자 제작 대기: 잔해·멧돼지·동료·야자 등 코드 그림).
+   - **도감(2026-12-06)**: 선택 항목 `State.seen`(SCHEMA 25 상위 호환), `Simulation.see()`, `CODEX`/`codexSeen`(records.ts), 기록 화면 하단. 단위 154, E2E 105+2.
+   - **다음 후보**: 직업별 대사·사건 확장, 수치 균형(실기기 피드백 필요), 그림 교체(사용자 제작 대기: 잔해·멧돼지·동료·야자 등 코드 그림).
    - **(완료된 옛 계획)** MIL 특수모드(홈의 별도 진입 → 군인, 무전기 아이템, 높은 바위(viewpoint)에서 구조 요청 → 그때부터 168h? 아니 GDD: 접수 후 72h 창, 요청 전 타이머 없음, 재전송 초기화 금지, 무전기 분실 대체 경로), 어부(낚시), 해금/도감/업적.
    - **다음 후보**: 사건 종류 확장, 장시간 성능 측정(실기기), 수치 균형. 알려진 문제: `art.spec.mjs` 첫 테스트 간헐 실패(재실행 통과, 멧돼지와 무관 확인).
    - **다음 후보(P2 남은 것)**: 저장 시설(야영지 보관함, 위협이 생기는 P3와 함께 권장), 머리·상의 등 나머지 착용 칸은 기상(P3) 이후. WebKit 간헐 오류 "The provided value is non-finite" 원인 미확인.

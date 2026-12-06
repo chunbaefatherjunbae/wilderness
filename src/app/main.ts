@@ -8,7 +8,7 @@ import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
 import { drawMap } from '../presentation/mapView.js';
 import { importSave, openStore, readLedger, readRaw, readSave, writeSave } from '../storage/indexedDb.js';
-import { ACHIEVEMENTS, records } from '../simulation/records.js';
+import { ACHIEVEMENTS, CODEX, codexSeen, records } from '../simulation/records.js';
 import { SaveQueue } from '../storage/saveQueue.js';
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const targetLabel = el('target');
@@ -359,9 +359,11 @@ const OPENING: Record<ScenarioId, string> = {
 };
 /** Permanent records (GDD G10): stats and achievements from the ledger of ended runs; a record only, no bonuses. */
 async function showRecords() {
-  let r;
+  let r, seen: string[];
   try {
-    r = records(db ? await readLedger(db) : []);
+    const ledger = db ? await readLedger(db) : [];
+    r = records(ledger);
+    seen = codexSeen([...ledger, ...(loaded && loaded.lifecycle === 'active' ? [loaded] : []), ...(sim ? [sim.state] : [])]);
   } catch (e) {
     beginPanel('records');
     title('기록');
@@ -385,6 +387,8 @@ async function showRecords() {
   if (best.length) paragraph('직업별 최고 기록: ' + best.map(([k, b]) => `${PROFESSIONS[k].label} ${formatDuration(duration(b.ms))}${b.rescued ? ' 생환' : ''}`).join(' · '), true);
   paragraph(`업적 ${r.achieved.length}/${ACHIEVEMENTS.length} — 기록으로만 남고 능력이나 직업을 열어 주지는 않아.`);
   for (const a of ACHIEVEMENTS) line(`${r.achieved.includes(a.id) ? '✓' : '·'} ${a.label}`, a.note);
+  paragraph(`도감 ${seen.length}/${CODEX.length} — 조사하거나 마주친 것이 기록돼.`);
+  for (const c of CODEX) line(seen.includes(c.id) ? c.label : '???', seen.includes(c.id) ? c.note : '아직 만나지 못했다.');
   buttons(button('돌아가기', home, true));
 }
 async function startNew(seed: string, professionId: ProfessionId, character?: Character) {

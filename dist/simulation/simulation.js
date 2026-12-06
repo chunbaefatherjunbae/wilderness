@@ -218,6 +218,7 @@ export class Simulation {
                     a.mode = 'alert';
                     a.untilMs = now + BOAR.alertMs;
                     out.push('멧돼지가 콧김을 내뿜으며 이쪽을 노려본다. 물러나는 게 좋겠다.');
+                    this.see('boar');
                     continue;
                 }
                 if (now >= a.untilMs) {
@@ -277,6 +278,7 @@ export class Simulation {
             return [];
         const part = random(s.config.seed, s.config.runId, 'leechLeg', minute) < .5 ? 'legL' : 'legR';
         s.injuries = addInjury(s.injuries, { ...hurt(part, 'cut', this.dirty()), healMs: LEECH.healMs, bleedMs: LEECH.bleedMs });
+        this.see('leech');
         return [`${PART_LABEL[part]}에 거머리가 붙어 피를 빨았다. 떼어 냈지만 피가 잘 멎지 않는다.`];
     }
     /** Last map cell revealed by walking (not saved: revealing is idempotent). */
@@ -435,6 +437,7 @@ export class Simulation {
         if (!near)
             return [];
         this.signed.add(near.id);
+        this.see('boar');
         return ['멧돼지 발자국과 파헤친 흙이 보인다. 가까이에 멧돼지가 있다.'];
     }
     /** A groan carries through the trees once you are within MATE.hearTiles of the living mate. */
@@ -674,6 +677,7 @@ export class Simulation {
                 this.gain('fish_raw', 1);
             else
                 this.put('fish_raw', 1);
+            this.see('fish');
             return ['물고기를 낚았다. 불에 구워 먹어야 한다.'];
         }
         if (a.kind === 'radio') {
@@ -828,6 +832,7 @@ export class Simulation {
         const part = random(s.config.seed, s.config.runId, 'snakeHand', seq) < .5 ? 'handL' : 'handR';
         s.injuries = addInjury(s.injuries, hurt(part, 'cut', this.dirty()));
         s.body = { ...s.body, sick: Math.min(MAX.sick, s.body.sick + SNAKE.sickMs) };
+        this.see('snake');
         return [`덤불 속 뱀에게 ${PART_LABEL[part]}을 물렸다. 독이 퍼져 몸이 무겁다.`];
     }
     /** Terminal transition (TDD T06): one outcome, no further commands, time or events. */
@@ -1213,6 +1218,7 @@ export class Simulation {
         if (!e)
             return '대상이 범위를 벗어났다.';
         const def = ENTITIES[e.kind];
+        this.see(e.kind === 'basecamp' && s.config.scenarioId === 'AIR' ? 'wreck' : e.kind);
         if (kind === 'inspect' && e.kind === 'viewpoint') {
             const c = cellOf(e.x, e.y), before = s.map;
             s.map = reveal(s.map, c.cx, c.cy, VIEWPOINT_REVEAL);
@@ -1394,6 +1400,7 @@ export class Simulation {
             p.ages?.pop(); // the freshest goes
             if (!p.n)
                 this.removePlaced(p);
+            this.see('monkey');
             out.push(`${dist(s, p) < 10 * TILE ? '원숭이 무리가 내려놓은' : '원숭이들이 두고 온'} ${ITEMS[p.item].label} 하나를 채 갔다. 보관함 곁에 두면 안전하다.`);
         }
         return out;
@@ -1435,6 +1442,12 @@ export class Simulation {
         if (this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => this.lit(p)))
             q *= FACILITIES.campfire.sleepQuality;
         return q;
+    }
+    /** Codex (GDD G10): remember a kind of thing met in this run (kept in the save; the records screen unions all runs). */
+    see(id) {
+        const seen = this.state.seen ??= [];
+        if (!seen.includes(id))
+            seen.push(id);
     }
     /** Radio reach (MIL): standing on a ridge, or beside a viewpoint rock. */
     highGround() {

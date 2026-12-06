@@ -521,3 +521,8 @@
 - 검증: `npx tsc --noEmit` 통과, `npm test` 153/153(`tests/records.test.mjs`), `npx playwright test` 105 통과·2 건너뜀(기록 화면 E2E 추가).
 - 미검증: 실기기, 오래된 규칙 버전 원장 항목 표시(형식만 확인하고 건너뜀).
 - 홈 문구 갱신: 'FIELD PROTOTYPE / P0'와 'P1 범위' 안내를 현재 상태(세 시나리오, 시험 중 수치) 설명으로 교체. 레이아웃 E2E 15 통과.
+
+## 도감 — 2026-12-06
+- 변경: `State.seen`(선택, 저장 형식 상위 호환·검증 추가), `Simulation.see()`(행동 대상·멧돼지·거머리·뱀·원숭이·물고기, AIR 잔해는 `wreck`), `CODEX` 17항목·`codexSeen()`, 기록 화면에 도감.
+- 검증: `npx tsc --noEmit` 통과, `npm test` 154/154, `npx playwright test` 105 통과·2 건너뜀.
+- 미검증: 실기기.

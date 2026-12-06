@@ -33,3 +33,27 @@ test('stats count outcomes, longest and farthest; best per profession prefers a 
   assert.equal(ACHIEVEMENTS.length, 8);
   assert.ok(!records(runs.slice(0, 3)).achieved.includes('all_stories'));
 });
+
+test('codex: inspecting a thing records its kind once (AIR camp as the wreck); old saves without seen stay valid; union across runs', async () => {
+  const { Simulation } = await import('../dist/simulation/simulation.js');
+  const { validState } = await import('../dist/storage/schema.js');
+  const { CODEX, codexSeen } = await import('../dist/simulation/records.js');
+  const ww = new World('water'), s = newState(ww, 'codex', 'guide'), sim = new Simulation(ww, s);
+  assert.equal(s.seen, undefined);
+  assert.ok(validState(s), 'no seen list is valid');
+  const water = ww.nearby(s.x, s.y, 4000).find(t => t.kind === 'water');
+  Object.assign(s, { x: water.x, y: water.y + 20 });
+  if (!sim.waterNear()) Object.assign(s, { x: water.x + 20, y: water.y });
+  const e = sim.targets().find(t => CODEX.some(c => c.id === t.kind));
+  assert.ok(e, 'something to inspect by the water');
+  sim.begin(e.id, 'inspect');
+  sim.begin(e.id, 'inspect');
+  assert.deepEqual(s.seen, [e.kind]);
+  assert.ok(validState(s));
+  assert.equal(validState({ ...s, seen: ['tree', 'tree'] }), false, 'no duplicates');
+  const air = newState(new World('camp-a'), 'codex-air', 'cook'), wa = new World('camp-a'), asim = new Simulation(wa, air);
+  for (let i = 0; i < 60 && !asim.targets().some(t => t.id === 'basecamp'); i++) asim.tick(Math.sign(wa.baseCamp.x - air.x) * .7, Math.sign(wa.baseCamp.y - air.y) * .7);
+  asim.begin('basecamp', 'inspect');
+  assert.ok(air.seen.includes('wreck') && !air.seen.includes('basecamp'));
+  assert.deepEqual(codexSeen([{ seen: ['boar'] }, { seen: ['fish', 'boar'] }, {}]), ['boar', 'fish']);
+});

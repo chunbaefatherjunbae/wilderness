@@ -40,3 +40,28 @@ export function records(ledger: readonly State[]): Records {
     achieved: ACHIEVEMENTS.filter(a => a.done(runs)).map(a => a.id),
   };
 }
+/**
+ * [임시 2026-12-06] Codex entries: things met in any run (State.seen). Our own short notes; fruit safety is left out on purpose
+ * (it differs per world, so the codex never answers it).
+ */
+export const CODEX: readonly { id: string; label: string; note: string }[] = [
+  { id: 'tree', label: '큰 활엽수', note: '숲을 덮는 큰 나무. 그늘이 깊고 길을 막는다.' },
+  { id: 'palm', label: '야자', note: '해안 모래밭에 드문드문 선다.' },
+  { id: 'bush', label: '수풀', note: '칼로 베면 섬유를 얻는다. 뱀이 숨어 있을 수 있다.' },
+  { id: 'fruit_red', label: '붉은 열매 덤불', note: '먹을 수 있는지는 섬마다 다르다. 직접 알아봐야 한다.' },
+  { id: 'fruit_yellow', label: '노란 열매 덤불', note: '먹을 수 있는지는 섬마다 다르다. 직접 알아봐야 한다.' },
+  { id: 'water', label: '물가', note: '마실 수 있지만 끓이지 않으면 탈이 날 수 있다.' },
+  { id: 'viewpoint', label: '높은 바위', note: '올라가면 주변 지형이 보인다. 무전이 닿는다.' },
+  { id: 'ruin', label: '옛 구조물', note: '오래된 조사 시설의 흔적.' },
+  { id: 'camp', label: '버려진 야영지', note: '누군가 머물다 떠난 자리.' },
+  { id: 'basecamp', label: '탐사대 야영지', note: '습격당한 우리 탐사대의 자리. 물자가 흩어져 있다.' },
+  { id: 'wreck', label: '추락한 비행기', note: '짐칸에 쓸 만한 것이 남아 있을 수 있다.' },
+  { id: 'mate', label: '다친 동료', note: '붕대나 응급처치 키트로 돌보면 길을 알려 준다.' },
+  { id: 'boar', label: '멧돼지', note: '흔적을 남긴다. 가까이 가면 경고하고 달려든다. 불을 꺼린다.' },
+  { id: 'monkey', label: '원숭이 무리', note: '땅에 둔 음식을 훔쳐 간다. 보관함이 막아 준다.' },
+  { id: 'snake', label: '덤불 뱀', note: '덤불을 뒤지다 물린다. 장갑이 도움이 된다.' },
+  { id: 'leech', label: '거머리', note: '진흙과 여울에서 다리에 붙는다. 등산화가 막아 준다.' },
+  { id: 'fish', label: '민물고기', note: '낚싯줄로 잡는다. 구워 먹어야 안전하다.' },
+];
+/** Codex ids met across the given runs (ledger plus the active run). */
+export const codexSeen = (runs: readonly Pick<State, 'seen'>[]) => CODEX.filter(c => runs.some(s => s.seen?.includes(c.id))).map(c => c.id);
