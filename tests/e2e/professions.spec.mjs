@@ -80,7 +80,7 @@ test('medic sees a diagnosis and can treat from the bag; a guide only feels the 
   await resumeRun(page);
   await expect(page.locator('#symptoms')).toContainText('배탈');
   await page.locator('#journal').click();
-  await expect(page.locator('#panel')).toContainText(/진단\s*먹은 것 때문에 탈이 났다/);
+  await expect(page.locator('#panel')).toContainText(/진단\s*몸에 탈이 났다/);
   await page.getByRole('button', { name: '닫기' }).click();
   await page.locator('#bag').click();
   await page.locator('#panel .row').filter({ hasText: '응급처치 키트' }).getByRole('button', { name: '치료', exact: true }).click();

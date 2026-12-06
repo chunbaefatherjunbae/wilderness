@@ -74,3 +74,19 @@ test('wear and take off gear from the bag; worn gear is listed first and saved',
   await page.getByRole('button', { name: '닫기' }).click();
   await expect.poll(async () => (await idb(page, 'get', 'active')).current.bag).toEqual({ gloves: 1 });
 });
+
+test('by a palm with nothing else in reach, the action button climbs it', async ({ page }) => {
+  const s = newState(world, 'e2e-palm'), sim = new Simulation(world, s);
+  s.config.startMinuteOfDay = 10 * 60;
+  const palm = world.nearby(s.x, s.y, 200_000).filter(e => e.kind === 'palm').find(p => {
+    Object.assign(s, { x: p.x, y: p.y + 20 });
+    return sim.palmNear()?.id === p.id && !sim.target();
+  });
+  expect(palm).toBeTruthy();
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await expect(page.locator('#action')).toHaveText('야자 오르기');
+  await page.locator('#action').click();
+  await expect(page.locator('#toast')).toContainText('야자나무를 오르는 중');
+  await expect(page.locator('#action')).toHaveText('중단');
+});

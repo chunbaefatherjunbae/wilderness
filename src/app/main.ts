@@ -1,6 +1,6 @@
 import { World, TILE } from '../world/world.js';
 import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type Character, type OutcomeKind, type State } from '../simulation/simulation.js';
-import { BOTTLE, DIFFICULTY, ENTITIES, type Difficulty, FACILITIES, ITEMS, RECIPES, TAG_LABEL, TIDE, COCONUT, WEATHER, type ItemId, type RecipeId, type Slot } from '../content/content.js';
+import { BOTTLE, DIFFICULTY, ENTITIES, type Difficulty, FACILITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER, type ItemId, type RecipeId, type Slot } from '../content/content.js';
 import { VOICE } from '../content/voice.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem, type TraitId } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, specialProfessions, skillPointsLeft, type Attributes, type ProfessionId, type ScenarioId, type SkillId } from '../content/professions.js';
@@ -49,6 +49,16 @@ const formatClock = (s: State, ms: number) => {
 const OUTCOME_TITLE: Record<OutcomeKind, string> = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
 const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', ignite: '불 붙이기', search: '뒤지기', hunt: '사냥', aid: '돌보기', rest: '쉬기', inspect: '조사' } as const;
 /** Button word for the default action: cutting a bush reads as cutting, not picking up. */
+/** Work that needs no target, offered on the action button where it can be done: a palm in reach, a beach at low tide. */
+const spot = () => !sim ? undefined : sim.palmNear() ? 'climb' as const : sim.shore() && sim.lowTide() ? 'clam' as const : undefined;
+const SPOT_LABEL = { climb: '야자 오르기', clam: '조개 캐기' };
+const doSpot = () => {
+  const k = spot();
+  if (!k || !sim) return false;
+  toast(sim.beginSelf(k, 0));
+  updateHud();
+  return true;
+};
 const actionLabel = (e: Parameters<Simulation['primary']>[0]) => sim!.primary(e) === 'collect' && ENTITIES[e.kind].collect?.tool ? '베기' : ACTION_LABEL[sim!.primary(e)];
 /** Compressed time while resting/sleeping: game ms per real ms (8 game hours in about 6 real seconds). */
 const COMPRESS_RATE = 4800;
@@ -719,19 +729,7 @@ function showPanel(name: string, reason = '') {
       updateHud();
     };
     buttons(button('휴식 1시간', start('rest', 1)), button('잠 4시간', start('sleep', 4)), button('잠 8시간', start('sleep', 8), true));
-    if (sim.palmNear()) buttons(button(`야자나무 오르기 ${COCONUT.climbMs / 60_000}분`, () => {
-      play();
-      if (sim) toast(sim.beginSelf('climb', 0));
-      updateHud();
-    }));
-    if (sim.shore()) {
-      if (sim.lowTide()) buttons(button(`조개 캐기 ${TIDE.digMs / 60_000}분`, () => {
-        play();
-        if (sim) toast(sim.beginSelf('clam', 0));
-        updateHud();
-      }));
-      else paragraph(`물이 차 있어. 다음 썰물은 ${formatClock(s, s.elapsedMs + sim.untilLowTide())}쯤. 물이 빠지면 모래밭에서 조개를 캘 수 있어.`, true);
-    }
+    if (sim.shore() && !sim.lowTide()) paragraph(`물이 차 있어. 다음 썰물은 ${formatClock(s, s.elapsedMs + sim.untilLowTide())}쯤. 물이 빠지면 모래밭에서 조개를 캘 수 있어.`, true);
     buttons(button('취소', play));
   } else if (name === 'actions') {
     const e = sim.targetById(reason);
@@ -911,8 +909,9 @@ function updateHud() {
   const pile = e?.kind === 'pile' ? sim.placedById(e.id) : undefined;
   target.textContent = pile?.kind === 'pile' ? `${ITEMS[pile.item].label} ${pile.n}개` : e ? sim!.label(e.kind) : '';
   const busy = !!s.action;
-  action.disabled = !e && actionPointer === null && !busy;
-  action.textContent = busy ? '중단' : e ? actionLabel(e) : '행동';
+  const k = e || busy ? undefined : spot();
+  action.disabled = !e && actionPointer === null && !busy && !k;
+  action.textContent = busy ? '중단' : e ? actionLabel(e) : k ? SPOT_LABEL[k] : '행동';
   action.classList.toggle('busy', busy);
   action.style.setProperty('--p', String(sim.progress()));
 }
@@ -1014,7 +1013,10 @@ action.onpointerdown = e => {
     updateHud();
     return
   }
-  if (!sim.target()) return;
+  if (!sim.target()) {
+    if (doSpot()) e.preventDefault();
+    return;
+  }
   e.preventDefault();
   actionPointer = e.pointerId;
   action.setPointerCapture(e.pointerId);
@@ -1040,7 +1042,7 @@ action.onkeydown = e => {
   if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && running() && sim?.target()) {
     e.preventDefault();
     doAction(sim.target()!.id)
-  }
+  } else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && running() && !sim?.state.action && doSpot()) e.preventDefault();
 };
 // Pointer events own tap/hold, keyboard is handled above.
 el('pause').onclick = () => {
