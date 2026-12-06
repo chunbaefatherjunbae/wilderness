@@ -18,8 +18,8 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. v54: tides; clams dug at low tide. v55: climbing palms for coconuts. v56: mosquito fever by water at night. */
-export const RULES_VERSION = 56;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. v54: tides; clams dug at low tide. v55: climbing palms for coconuts. v56: mosquito fever by water at night. v57: storm waves take piles left on the beach. */
+export const RULES_VERSION = 57;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. v33: clams, tide. v34: coconut. */
 export const CONTENT_VERSION = 34;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -383,6 +383,12 @@ export class Simulation {
         });
         return n ? ['불어난 물이 무언가를 물가로 실어 온 것 같다.'] : [];
     }
+    /** [임시] A storm's waves take whatever was left lying on the beach by the sea (TIDE.seaTiles). */
+    surge() {
+        const s = this.state, gone = Object.values(s.placed).flat().filter(p => p.kind === 'pile' && this.shore(p.x, p.y));
+        gone.forEach(p => this.removePlaced(p));
+        return gone.some(p => dist(s, p) < 12 * TILE) ? ['파도가 모래밭까지 밀려와 내려놓은 물건을 쓸어 갔다.'] : [];
+    }
     /** One step of weather: announce changes, burn or drown open fires, wet or dry the explorer. */
     rain(before, ms) {
         const s = this.state, now = this.weather(), out = [];
@@ -390,6 +396,8 @@ export class Simulation {
             out.push({ clear: '하늘이 개었다.', cloudy: '구름이 몰려왔다.', rain: '비가 내리기 시작했다.', storm: '폭우가 쏟아진다.' }[now]);
         if (before === 'storm' && now !== 'storm')
             out.push(...this.washUp());
+        if (now === 'storm' && before !== 'storm')
+            out.push(...this.surge());
         if (now === 'rain' || now === 'storm')
             for (const list of Object.values(s.placed))
                 for (const p of list) {
@@ -1006,13 +1014,12 @@ export class Simulation {
         return this.world.nearby(s.x, s.y, COCONUT.reach).filter(e => e.kind === 'palm' && dist(s, e) < COCONUT.reach).sort((a, b) => dist(s, a) - dist(s, b))[0];
     }
     /** Standing on sand with the sea within TIDE.seaTiles. */
-    shore() {
-        const s = this.state;
-        return this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'sand' && this.nearTerrain(['sea'], TIDE.seaTiles);
+    shore(x = this.state.x, y = this.state.y) {
+        return this.world.terrain(Math.floor(x / TILE), Math.floor(y / TILE)) === 'sand' && this.nearTerrain(['sea'], TIDE.seaTiles, x, y);
     }
-    /** One of `kinds` within `r` tiles of the explorer. */
-    nearTerrain(kinds, r) {
-        const s = this.state, cx = Math.floor(s.x / TILE), cy = Math.floor(s.y / TILE);
+    /** One of `kinds` within `r` tiles of (x, y), the explorer by default. */
+    nearTerrain(kinds, r, x = this.state.x, y = this.state.y) {
+        const cx = Math.floor(x / TILE), cy = Math.floor(y / TILE);
         for (let ty = cy - r; ty <= cy + r; ty++)
             for (let tx = cx - r; tx <= cx + r; tx++)
                 if (kinds.includes(this.world.terrain(tx, ty)))

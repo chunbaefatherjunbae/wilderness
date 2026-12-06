@@ -51,3 +51,16 @@ test('clams: only on the shore at low tide; a dig takes TIDE.digMs and gives 1..
   const inland = newState(world, 'tide-inland', 'guide'), isim = new Simulation(world, inland);
   if (!isim.shore()) assert.equal(isim.beginSelf('clam', 0), '바다에 닿은 모래밭에서 조개를 캘 수 있다.');
 });
+
+test('a storm takes piles left on the beach by the sea', async () => {
+  const { chunkKeyAt } = await import('../dist/world/world.js');
+  const { s, sim } = onShore('surge');
+  const t = Array.from({ length: 7200 }, (_, i) => i * 600_000).find(at => at > 0 && sim.weather(at) === 'storm' && sim.weather(at - 600_000) !== 'storm');
+  assert.ok(t, 'a storm in 50 days');
+  const beach = { id: `pile:${s.nextSeq++}`, kind: 'pile', x: s.x, y: s.y, item: 'stone', n: 1 };
+  s.placed = { [chunkKeyAt(s.x, s.y)]: [beach] };
+  s.elapsedMs = t - 600_000;
+  const out = sim.devSkip(1_200_000, true);
+  assert.ok(out.includes('파도가 모래밭까지 밀려와 내려놓은 물건을 쓸어 갔다.'), out.join('|'));
+  assert.equal(Object.values(s.placed).flat().length, 0);
+});
