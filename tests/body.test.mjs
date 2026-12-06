@@ -99,7 +99,7 @@ test('drink at a water edge restores water', () => {
 test('sleep: compressed time lands exactly, independent of frame budgets; recovers fatigue', () => {
   const runs = [[28.8e6], Array(500).fill(57_601), Array(3000).fill(9_999)].map((budgets, i) => {
     const { s, sim } = fresh('sleep');
-    s.body.fatigue = 15 * H;
+    s.body.fatigue = 15 * H; s.body.water = 40 * H; // watered enough not to wake thirsty
     sim.beginSelf('sleep', 8);
     let left = 0;
     for (const b of budgets) { if (!s.action) break; left = sim.compress(left + b).left }
@@ -135,6 +135,7 @@ test('sleep is interrupted by danger and by the rescue notice, at the exact even
 
 test('saved mid-sleep: valid snapshot, resumes and finishes', () => {
   const { s, sim } = fresh('mid');
+  s.body.water = 40 * H;
   sim.beginSelf('sleep', 4);
   sim.compress(H);
   const restored = JSON.parse(JSON.stringify(s));
@@ -157,4 +158,21 @@ test('hoursLeft: walking-rate estimate matches the drain rules; zero once empty'
   s.body = { ...s.body, water: 0 };
   assert.equal(sim.hoursLeft().water, 0);
   assert.ok(sim.hoursLeft().energy > 0 && sim.hoursLeft().fatigue > 0);
+});
+
+test('midday sun: clear sky 10-16 h on open ground drains water 1.6x; forest shade and morning do not', async () => {
+  const { World } = await import('../dist/world/world.js');
+  const { Simulation, newState } = await import('../dist/simulation/simulation.js');
+  const world = new World('heat'), s = newState(world, 'heat-1', 'guide'), sim = new Simulation(world, s);
+  sim.weather = () => 'clear';
+  s.body = { ...s.body, water: 16 * H, sick: 0 };
+  const find = open => { for (let r = 0; r < 200; r++) for (let dx = -r; dx <= r; dx++) for (const dy of [-r, r]) { const x = Math.floor(s.x / TILE) + dx, y = Math.floor(s.y / TILE) + dy; if ((world.terrain(x, y) === 'forest') !== open) return [x, y]; } };
+  const at = ([x, y]) => { s.x = x * TILE + TILE / 2; s.y = y * TILE + TILE / 2; };
+  at(find(true));
+  assert.equal(sim.sunlit(), false, '08:00 is not midday');
+  s.elapsedMs = 4 * H; // 12:00
+  assert.equal(sim.sunlit(), true);
+  assert.ok(Math.abs(sim.hoursLeft().water - 16 / 1.5 / 1.6) < .01, `${sim.hoursLeft().water}`);
+  at(find(false));
+  assert.equal(sim.sunlit(), false, 'forest shade');
 });

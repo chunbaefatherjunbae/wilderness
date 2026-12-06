@@ -53,6 +53,7 @@ test('simulation: festering wakes the sleeper, brings fever (health loss, no rec
   s.injuries = [hurt('handR', 'cut', true)];
   s.bag = { first_aid_kit: 1 };
   assert.match(sim.diagnosis(), /소독하지 않으면 곪는다/);
+  s.body.water = 40 * 3_600_000; // not woken by thirst first
   sim.beginSelf('sleep', 12);
   const out = [];
   while (s.action) out.push(...sim.compress(60_000).messages);

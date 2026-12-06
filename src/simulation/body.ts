@@ -17,7 +17,7 @@ export type Body = {
 export type Mode = 'idle' | 'walk' | 'haul' | 'rest' | 'sleep';
 export const MAX: Body = { water: 72 * H, energy: 240 * H, fatigue: 20 * H, health: 72 * H, sick: 48 * H };
 /** [임시] Start of an EXP run: woke up after fleeing the camp — already thirsty and hungry (first goal: find water). */
-export const START: Body = { water: 40 * H, energy: 160 * H, fatigue: 6 * H, health: 64 * H, sick: 0 };
+export const START: Body = { water: 24 * H, energy: 160 * H, fatigue: 6 * H, health: 64 * H, sick: 0 };
 /** Drain multipliers per mode (negative fatigue = recovery). */
 const RATE: Record<Mode, { water: number; energy: number; fatigue: number }> = {
   idle: { water: 1, energy: 1, fatigue: 1 },

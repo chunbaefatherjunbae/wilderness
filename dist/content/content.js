@@ -135,6 +135,8 @@ export const WEATHER = {
  * x1.5 in a storm, x0.5 under a shelter). Cooling raises hunger; fully chilled costs health. Warms up otherwise, fast by a fire.
  */
 export const CHILL = { maxMs: 6 * 3_600_000, stormRate: 1.5, shelterRate: .5, warmRate: 1, fireWarmRate: 4, energy: .3 };
+/** [임시] Midday sun (owner asked for more urgency, 2026-12-06): 10–16 h, clear sky, open ground (not forest, not under a roof) dries the body faster. */
+export const HEAT = { from: 10, to: 16, water: 1.6, shade: ['forest'] };
 export const WET = { maxMs: 4 * 3_600_000, stormRate: 2, dryRate: .5, fireDryRate: 4, energy: .25, recover: .3 };
 /** [임시] Lighting a fire: a match (1 min, always) or a bow drill with a cord (30 min, 35% + 15% per survival level, nothing used up on failure). */
 export const IGNITE = { matchMs: 60_000, drillMs: 1_800_000, drillBase: .35, drillPerSurvival: .15 };
