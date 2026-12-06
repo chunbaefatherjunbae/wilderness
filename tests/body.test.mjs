@@ -176,3 +176,12 @@ test('midday sun: clear sky 10-16 h on open ground drains water 1.6x; forest sha
   at(find(false));
   assert.equal(sim.sunlit(), false, 'forest shade');
 });
+
+test('nightfall: one warning when the clock reaches 19:00', () => {
+  const { s, sim } = fresh('dusk');
+  s.body.water = 60 * H; s.body.energy = 200 * H; s.body.fatigue = 0;
+  s.elapsedMs = 11 * H - 120_000; // 18:58
+  const out = [];
+  for (let i = 0; i < 4 * 60_000 / STEP_MS; i++) out.push(...sim.tick(0, 0));
+  assert.equal(out.filter(m => m.startsWith('해가 진다')).length, 1, out.join('|'));
+});

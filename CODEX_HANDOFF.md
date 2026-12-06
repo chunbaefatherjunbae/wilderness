@@ -37,7 +37,7 @@
 
 ## 열려 있는 것
 - 긴박감: HUD에 버틸 시간·경고·붉은 맥동까지 들어감(2026-12-06). 사건/위협 빈도 같은 게임 쪽 긴장은 미설계.
-  - 긴박감 규칙 1차: 시작 물 24h, 한낮 뙤약볕 `HEAT`(물 1.6배, 숲은 그늘), `Simulation.sunlit()`. RULES 44. 다음 후보: 밤 위협·사건 빈도.
+  - 긴박감 규칙 1차: 시작 물 24h, 한낮 뙤약볕 `HEAT`(물 1.6배, 숲은 그늘), `Simulation.sunlit()`. RULES 44. 밤 위협 1차 `BOAR_NIGHT` 1.6·19시 경고, RULES 45. 다음 후보: 사건 빈도.
 1. **"새 버전 적용" 버튼이 실기기에서 안 보인다는 보고** → 9155f51로 수정했지만 실기기 미확인. 사용자에게 홈 하단 버전이 `622c97` (현재 라이브 캐시 `wilderness-622c97c8aa77`)인지 확인 요청. 처음 한 번은 앱을 완전히 종료 후 재실행해야 이 수정이 적용될 수 있음.
 2. **P2-M1(능력치·자유 숙련 배분) 1차 구현 완료(2026-12-06)**, 사용자 지시("묻지 말고 쭉")에 따라 기본안 적용, 수치 전부 [임시]. 데이터·검증 `src/content/professions.ts`(`ATTR`, `allocationProblem`), 효과 `simulation.ts`(`attr/more/less/limits`)·`body.ts`(`Traits`), 화면 `main.ts` `allocate()`. SCHEMA 10, RULES 8(v9 저장은 이전 개발 회차로 보관). 현황 패널에는 높이 한계로 능력치를 표시하지 않음.
    - **P2-M2 특성 1차 구현 완료(2026-12-06)**: `src/content/traits.ts`(점수 교환, `traitProblem`), 효과 `Simulation.trait()`, 화면 `main.ts` `chooseTraits()`. SCHEMA 11, RULES 9.
