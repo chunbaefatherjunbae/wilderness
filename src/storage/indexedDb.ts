@@ -35,6 +35,32 @@ export async function readSave(db: IDBDatabase): Promise<Loaded> {
     t.onerror = () => reject(t.error);
   });
 }
+/** The raw active record, for a backup file (checked on the way back in by importSave, never here). */
+export async function readRaw(db: IDBDatabase): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const r = db.transaction('saves', 'readonly').objectStore('saves').get('active');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+/**
+ * Replace the active save with a backup record after the same checks as loading. The record it replaces is kept under an
+ * archive key in the same transaction, so an import never destroys data. Unreadable backups change nothing.
+ */
+export async function importSave(db: IDBDatabase, raw: unknown): Promise<Loaded> {
+  const parsed = parseRecord(raw);
+  if (parsed.status !== 'ok') return parsed.status === 'empty' ? { status: 'unreadable', reason: '빈 백업 파일이야.' } : parsed;
+  return new Promise((resolve, reject) => {
+    const t = db.transaction('saves', 'readwrite'), store = t.objectStore('saves'), r = store.get('active');
+    r.onsuccess = () => {
+      if (r.result !== undefined) store.put(r.result, `archive:import:${Date.now()}`);
+      store.put(raw, 'active');
+    };
+    t.oncomplete = () => resolve(parsed);
+    t.onabort = () => reject(t.error || Error('가져오기 중단'));
+    t.onerror = () => reject(t.error || Error('가져오기 오류'));
+  });
+}
 /** One transaction: the active snapshot and, for an ended run, its ledger entry commit together or not at all. */
 export async function writeSave(db: IDBDatabase, state: State, expected: number | null): Promise<number> {
   if (!validState(state)) throw Error('유효하지 않은 저장 상태');

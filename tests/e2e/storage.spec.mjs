@@ -111,3 +111,25 @@ test('offline: after the service worker is ready, the app boots and resumes with
   await resumeRun(page);
   await expect(page.locator('#hud')).toBeVisible();
 });
+
+test('backup: export the active save to a file and import it back (the replaced save is archived)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium', 'file download/chooser covered once');
+  await startRun(page, 'backup');
+  await pauseAndSave(page);
+  await page.getByRole('button', { name: '메인으로', exact: true }).click();
+  const saved = await idb(page, 'get', 'active');
+  await page.getByRole('button', { name: '설정', exact: true }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '내보내기', exact: true }).click()]);
+  const file = info.outputPath('backup.json');
+  await download.saveAs(file);
+  expect(JSON.parse(await (await import('node:fs/promises')).readFile(file, 'utf8'))).toEqual(saved);
+  await idb(page, 'delete', 'active');
+  await page.reload();
+  await expect(resumeButtons(page)).toHaveCount(0);
+  await page.getByRole('button', { name: '설정', exact: true }).click();
+  page.once('dialog', d => d.accept());
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: '가져오기', exact: true }).click()]);
+  await chooser.setFiles(file);
+  await expect(resumeButtons(page)).toHaveCount(1);
+  expect((await idb(page, 'get', 'active')).current.config.runId).toBe(saved.current.config.runId);
+});

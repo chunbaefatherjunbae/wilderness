@@ -7,7 +7,7 @@ import { clockAt, playTimeMs, survivalTime, worldClock } from '../simulation/tim
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
 import { drawMap } from '../presentation/mapView.js';
-import { openStore, readSave, writeSave } from '../storage/indexedDb.js';
+import { importSave, openStore, readRaw, readSave, writeSave } from '../storage/indexedDb.js';
 import { SaveQueue } from '../storage/saveQueue.js';
 const el = (id) => document.getElementById(id);
 const targetLabel = el('target');
@@ -444,6 +444,42 @@ function showPanel(name, reason = '') {
             setPref('flip', flip);
             resize();
         }));
+        if (!sim && db) {
+            // Backups (AGENTS: the browser may clear site data): a JSON file of the active save; importing keeps the old one archived.
+            row('저장 백업', '브라우저가 저장을 지울 수 있어. 가끔 파일로 내보내 두면 다시 가져올 수 있어.', button('내보내기', async () => {
+                const raw = await readRaw(db);
+                if (raw === undefined)
+                    return toast('내보낼 저장이 없어.');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([JSON.stringify(raw)], { type: 'application/json' }));
+                a.download = `wilderness-save-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+            }), button('가져오기', () => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'application/json,.json';
+                input.onchange = async () => {
+                    const file = input.files?.[0];
+                    if (!file)
+                        return;
+                    let raw;
+                    try {
+                        raw = JSON.parse(await file.text());
+                    }
+                    catch {
+                        return toast('백업 파일을 읽을 수 없어.');
+                    }
+                    if (!confirm('지금 저장을 이 백업으로 바꿀까? 지금 저장은 따로 보관돼.'))
+                        return;
+                    const r = await importSave(db, raw).catch(e => ({ status: 'unreadable', reason: String(e) }));
+                    if (r.status !== "ok")
+                        return toast(`가져오지 못했어: ${"reason" in r ? r.reason : "빈 파일"}`);
+                    location.reload();
+                };
+                input.click();
+            }));
+        }
         row('개발자 모드', '시간 건너뛰기·구조 지점 이동 등. 사용한 회차는 결과에 표시돼.', button(devMode ? '끄기' : '켜기', () => {
             devMode = !devMode;
             setPref('dev', devMode);
