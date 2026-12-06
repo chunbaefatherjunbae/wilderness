@@ -160,6 +160,8 @@ export const SPOIL = { energy: .5, sickChance: .5, dryMs: 7_200_000 };
 export const COOK_MS = 1_800_000;
 /** [임시] Macaque troops (P3 animals 2nd): once per game hour, each food pile on the ground away from a cache may lose one unit. */
 export const MONKEY = { chance: .15 };
+/** [임시] Snakes in fruit bushes and undergrowth: a bite when gathering there (double at night, gloves halve it): a hand cut and venom sickness. */
+export const SNAKE = { chance: .02, night: 2, gloves: .5, sickMs: 6 * 3_600_000 };
 /** [임시] Fords swell in a storm and stay too deep to wade into until this long after it. */
 export const FLOOD = { afterMs: 3 * 3_600_000 };
 /**

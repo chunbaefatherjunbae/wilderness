@@ -159,3 +159,27 @@ test('monkeys take food from piles left on the ground, never from beside a cache
   assert.equal(msgs.filter(m => m.includes('원숭이')).length, 20 - open.n);
   assert.ok(validState(s));
 });
+
+test('snakes bite now and then when gathering fruit: a hand cut and venom sickness; gloves halve it', () => {
+  const fruit = world.nearby(world.start.x, world.start.y, 3000).find(e => (e.kind === 'fruit_red' || e.kind === 'fruit_yellow') && !world.blocked(e.x, e.y + 10, {}));
+  assert.ok(fruit);
+  const bites = gloves => {
+    let n = 0;
+    for (let i = 0; i < 600; i++) {
+      const { s, sim } = run(`snake${i}`);
+      Object.assign(s, { x: fruit.x, y: fruit.y + 10, facing: 6 });
+      if (gloves) s.worn = { hands: 'gloves' };
+      assert.equal(sim.begin(fruit.id, 'collect').length > 0, true);
+      const out = []; while (s.action) out.push(...sim.tick(0, 0));
+      if (out.some(m => m.includes('뱀'))) {
+        n++;
+        assert.ok(s.body.sick > 0 && s.injuries.some(j => /^hand[LR]$/.test(j.part) && j.kind === 'cut'));
+        assert.ok(validState(s));
+      }
+    }
+    return n;
+  };
+  const bare = bites(false), gloved = bites(true);
+  assert.ok(bare >= 3 && bare <= 30, `bare ${bare}/600`);
+  assert.ok(gloved < bare, `gloves ${gloved} < bare ${bare}`);
+});
