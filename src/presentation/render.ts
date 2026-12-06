@@ -208,10 +208,10 @@ case 'bush':
         if (e.variant) p('#7b9c92', 14, 18, 21, 2);
         break; case 'trap':
         // Fish trap: a woven cone of sticks lashed with cord, lying at the water's edge.
-        p('#22301f', 8, 32, 32, 4);
-        for (let i = 0; i < 5; i++) p(i % 2 ? '#6e563a' : '#8b7755', 10 + i * 2, 18 + i, 26 - i * 4, 3);
-        p('#c9b98f', 18, 18, 2, 14);
-        p('#c9b98f', 28, 19, 2, 12);
+        p('#22301f', 9, 31, 30, 4);
+        p('#8b7755', 13, 20, 18, 3); p('#6e563a', 11, 23, 22, 3); p('#8b7755', 11, 26, 22, 3); p('#6e563a', 13, 29, 18, 2);
+        for (const x of [16, 21, 26]) p('#5a4630', x, 20, 1, 11); // woven ribs
+        p('#2a2418', 31, 22, 5, 7); p('#6e563a', 30, 21, 2, 9); // the funnel mouth
         break; case 'rescue':
         // Signal marker: pole with an orange panel and a stone ring (readable from a distance, ART_GUIDE contrast).
         p('#2b362a', 8, 31, 32, 5);
