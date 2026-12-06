@@ -552,7 +552,7 @@ export class Simulation {
     s.action = null;
     if (a.kind === 'signal') {
       // Reaching here means completion < closeMs: at exactly closeMs the close event (lower seq) already ended the run.
-      if (r.phase === 'window' && a.target === r.siteId) return [this.end('rescued', '구조 지점에서 구조대와 만났다.')];
+      if (r.phase === 'window' && a.target === r.siteId) return [this.end('rescued', '구조 지점에서 구조대와 만났다.' + ({ helped: ' 돌봐 준 동료의 위치를 알려 함께 구조되었다.', dead: ' 흩어진 동료 한 명은 끝내 살아서 만나지 못했다.', looted: ' 숨진 동료의 소식을 구조대에 전했다.', unheard: '', heard: ' 신음 소리가 들리던 동료의 위치를 구조대에 알렸다.' })[s.mate])];
       return ['구조 확인에 실패했다.'];
     }
     if (a.kind === 'rest' || a.kind === 'sleep') return [a.kind === 'sleep' ? '잠에서 깼다.' : '휴식을 마쳤다.'];
