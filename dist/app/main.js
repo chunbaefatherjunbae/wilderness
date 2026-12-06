@@ -149,11 +149,11 @@ function home() {
     hud.hidden = true;
     const eye = document.createElement('div');
     eye.className = 'eyebrow';
-    eye.textContent = 'FIELD PROTOTYPE / P0';
+    eye.textContent = 'FIELD TEST BUILD';
     panel.append(eye);
     title('WILDERNESS', 'h1');
     paragraph('정글에서 깨어나다. 길을 찾고, 주변을 조사하고, 남은 물자를 확보해.');
-    paragraph('기술 프로토타입 · 생존 및 구조의 완결 플레이는 P1 범위.', true);
+    paragraph('7일 뒤 구조대가 온다. 직업에 따라 탐사대 습격 또는 비행기 추락에서 시작하고, 특수모드는 무전으로 직접 구조를 요청해야 해. 수치와 일부 그림은 시험 중이야.', true);
     if (saveIssue)
         paragraph(`${saveIssue} 새 탐사를 시작해도 기존 데이터는 지우지 않고 별도 보관돼.`);
     else if (saveNotice)

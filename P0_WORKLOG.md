@@ -520,3 +520,4 @@
 - 변경: `src/simulation/records.ts`(`records()`, `ACHIEVEMENTS` 8종), `readLedger()`(끝난 회차 원장), 홈 `기록` 버튼과 화면. 해금 없음(GDD [임시]).
 - 검증: `npx tsc --noEmit` 통과, `npm test` 153/153(`tests/records.test.mjs`), `npx playwright test` 105 통과·2 건너뜀(기록 화면 E2E 추가).
 - 미검증: 실기기, 오래된 규칙 버전 원장 항목 표시(형식만 확인하고 건너뜀).
+- 홈 문구 갱신: 'FIELD PROTOTYPE / P0'와 'P1 범위' 안내를 현재 상태(세 시나리오, 시험 중 수치) 설명으로 교체. 레이아웃 E2E 15 통과.
