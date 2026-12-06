@@ -87,3 +87,14 @@
 3. 그래픽: **Redshrike 환경 + 직접 픽셀 제작 B안의 1차 적용(2026-12-06)**. 로컬 기본 빌드는 숲, 숲 경계, 나무·수풀·돌과 탐사대원 8방향 정지·보행을 표시한다. Immunity v1.1은 시각 기준이며 배포 파일에는 Redshrike CC BY 3.0 환경을 사용한다. 재현과 크레딧은 `art/direction/README.md`. iPhone 14 실기기 검토와 나머지 환경·자원 자산 제작이 남아 있다.
 4. 하드코어 모드(구조 지점 화면 표시 없음): 나중에 옵션으로(GDD G02 기록).
 5. 모든 수치 [임시], 균형 미검증.
+
+## 다음 세션: SpriteCook으로 임시 그림 교체 (2026-12-06 준비)
+- 도구: SpriteCook 플러그인(계정에 켜짐, 원격 MCP — 처음 사용 시 `/mcp` 인증 필요할 수 있음). 생성 자산은 **이용 약관(상업적 이용·재배포) 확인 후** 포함(AGENTS.md 라이선스 규칙). 확인 결과를 `art/ASSETS.md`와 `public/art/woodland-credits.txt`에 기록.
+- 교체 대상(현재 코드 그림, `src/presentation/render.ts`):
+  1. 추락 잔해 `wreckSprite()` — 96×80, 기준점(발) (48, 60). AIR 전용(`this.air`).
+  2. 멧돼지 `boarSprite` — 24×36 측면(오른쪽 향함, 좌우 반전으로 왼쪽), 기준점 (16, 18).
+  3. 동료 — 현재 사람 그림(`person:2:idle`)을 눕혀 씀. 눕힌 그림/앉은 그림 별도 제작.
+  4. 야자 `palmSprite()`, 해안 모래 경계 타일(`EDGE_TERRAINS`, 32px 타일 15 마스크).
+- 기준: 1 아트 픽셀 = 1 월드 단위(카메라가 확대), 기존 Redshrike 숲·탐사대원(24×36) 색감과 맞춤, 습하고 그늘진 열대우림(GDD 배경 [합의]).
+- 통합: 아틀라스는 `art/direction/build-wilderness.mjs`로 `public/art/woodland.png/json`에 묶음(`add(key, img, anchor)`). 렌더러는 아틀라스에 키가 있으면 자동으로 우선 사용(`this.woodland?.has(key)`). 새 키 예: `entity:wreck`, `entity:boar0`(현재 boar는 별도 텍스처 — `syncAnimals` 확인).
+- 검증: `npx tsc --noEmit`, `npm test`, `npx playwright test`(art.spec 기준값이 프레임 이름·좌표를 비교하므로 함께 갱신), 화면 캡처로 확인 후 배포.
