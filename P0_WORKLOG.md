@@ -526,3 +526,9 @@
 - 변경: `State.seen`(선택, 저장 형식 상위 호환·검증 추가), `Simulation.see()`(행동 대상·멧돼지·거머리·뱀·원숭이·물고기, AIR 잔해는 `wreck`), `CODEX` 17항목·`codexSeen()`, 기록 화면에 도감.
 - 검증: `npx tsc --noEmit` 통과, `npm test` 154/154, `npx playwright test` 105 통과·2 건너뜀.
 - 미검증: 실기기.
+
+## SpriteCook 임시 그림 교체 — 2026-12-06
+- 변경: SpriteCook으로 나무(소유자 나무 대체, 사용자 승인)·야자·추락 잔해·멧돼지·동료(누움/앉음) 6장 생성 → `art/source/spritecook`(+ `spritecook-assets.json`). `build-wilderness.mjs`가 아틀라스 키 `entity:tree0-3`·`entity:palm0-3`·`entity:wreck`·`animal:boar`·`mate:down`·`mate:sit`로 묶음(`mute()`로 채도·명도 낮춤, 512px 초과 시 오류). `render.ts`: 멧돼지·동료가 아틀라스 그림이 있으면 사용(없으면 기존 코드 그림/눕힌 사람). 규칙·저장 형식 변경 없음.
+- 약관: SpriteCook Terms 6조(사용·복제·배포 허용), 무료 포함 상업적 이용, 표기 불필요 — `art/ASSETS.md`, `public/art/woodland-credits.txt`.
+- 검증: `npx tsc --noEmit` 통과, `npm test` 154/154, `npx playwright test` 105 통과·2 건너뜀(art.spec 첫 실행 2건 실패 → 재실행 2회 8/8 통과, 기존 간헐 실패). 임시 캡처 스펙으로 AIR 잔해, 동료 누움/앉음, 멧돼지, 해변 야자를 Chromium 화면에서 확인 후 삭제.
+- 미검증: 실기기. 미교체: 플레이어 8방향, 해안 모래 경계 타일(크레딧 2 남음).

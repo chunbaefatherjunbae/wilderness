@@ -3,3 +3,9 @@ art/source/option_a). Sprites not in that set (side and walking explorer frames,
 fruit shrubs, non-forest ground tiles) are derived from it by art/direction/build-wilderness.mjs.
 The previous woodland atlas adapted from Stephen Challener (Redshrike) / Open Surge (CC BY 3.0) is no longer used here;
 its source and credits stay in art/direction for the art=pilot comparison build.
+
+SpriteCook-generated temporary art (2026-12-06, https://spritecook.ai, AI image generation): the broadleaf tree
+(entity:tree*, replaces the owner's tree), coastal palm (entity:palm*), crash wreck (entity:wreck), boar (animal:boar)
+and the expedition mate lying/sitting (mate:down, mate:sit). Sources and asset ids: art/source/spritecook.
+SpriteCook Terms (effective 2026-11-12) section 6 allow using, reproducing and distributing generated outputs;
+commercial use on every plan, no credit required. Recorded here for transparency.

@@ -1,4 +1,4 @@
-// Builds public/art/woodland.png/json from the owner-made Option A sprites (art/source/option_a, unified 1x density)
+// Builds public/art/woodland.png/json from the owner-made Option A sprites (art/source/option_a, unified 1x density), the SpriteCook temporary art (art/source/spritecook)
 // plus sprites derived from them here (same palette and pixel size): side and walking explorer frames, tree/bush/item
 // variants, fruit shrubs and the non-forest ground tiles. Run: node art/direction/build-wilderness.mjs
 import { readFile, writeFile, readdir } from 'node:fs/promises';
@@ -9,6 +9,9 @@ const out = new URL('../../public/art/', import.meta.url);
 const anchors = JSON.parse(await readFile(new URL('anchors.json', src), 'utf8')).assets;
 const images = {};
 for (const f of await readdir(src)) if (f.endsWith('.png')) images[f.replace('.png', '')] = (await readFile(new URL(f, src))).toString('base64');
+// SpriteCook-generated temporary art (art/ASSETS.md): tree, palm, wreck, boar, the lying/sitting mate.
+const cook = new URL('../source/spritecook/', import.meta.url);
+for (const f of ['tree', 'palm', 'wreck', 'boar', 'mate-lying', 'mate-sitting']) images['cook_' + f.replace('-', '_')] = (await readFile(new URL(f + '.png', cook))).toString('base64');
 
 const browser = await chromium.launch();
 try {
@@ -49,6 +52,10 @@ try {
       cx += img.width + 1; rowH = Math.max(rowH, img.height);
     }
     const A = name => anchors[name + '.png'].anchor;
+    // Ground contact of a generated sprite: centre of the lowest opaque row.
+    const foot = img => { for (let y = img.height - 1; y >= 0; y--) { const xs = []; for (let x = 0; x < img.width; x++) if (px(img, x, y)[3]) xs.push(x); if (xs.length) return [Math.round((xs[0] + xs[xs.length - 1]) / 2), y]; } };
+    // The generated art is brighter and more saturated than the owner's forest: pull it toward grey and darker (outlines stay black).
+    const mute = (k = .82, grey = .3) => img => shade(img, (r, g, b) => { const l = lum(r, g, b); return [r, g, b].map(v => clamp((v + (l - v) * grey) * k)); });
 
     // Ground: quadrant q = (x % 2) + (y % 2) * 2 of the 64px seamless tiles; set 0-3 from floor 01, 4-7 from floor 02.
     const quads = ['q00', 'q01', 'q10', 'q11'];
@@ -68,9 +75,15 @@ try {
     };
     for (const [t, colors] of Object.entries(grounds)) forest.forEach((tile, i) => add(`tile:${t}:${i}`, colors ? ramp(tile, colors, lo, hi) : tile, [0, 0]));
 
-    // Trees: the owner's broadleaf plus three recoloured variants (the renderer also mirrors and tints per tree).
-    const tree = src.tree_broadleaf_01, ta = A('tree_broadleaf_01');
+    // Trees: the SpriteCook broadleaf (user OK 2026-12-06 to replace the owner's) plus three recoloured variants (the renderer also mirrors and tints per tree).
+    const tree = mute()(src.cook_tree), ta = foot(tree);
     [x => x, tint(-6, -4, -6, .92), tint(10, 6, -8), tint(-4, 2, 6, .96)].forEach((f, v) => add(`entity:tree${v}`, f(tree), ta));
+    const palm = mute(.85, .35)(src.cook_palm), pa = foot(palm);
+    [x => x, mirror, tint(-6, -4, -6, .92), img => mirror(tint(8, 6, -6)(img))].forEach((f, v) => add(`entity:palm${v}`, f(palm), v % 2 ? [palm.width - 1 - pa[0], pa[1]] : pa));
+    add('entity:wreck', mute(.85, .2)(src.cook_wreck), [48, 60]);
+    add('animal:boar', src.cook_boar, [16, 18]);
+    add('mate:down', src.cook_mate_lying, [20, 14]);
+    add('mate:sit', src.cook_mate_sitting, [12, 27]); // the lowest row is one boot only
     const fern = src.bush_fiber_01, fa = A('bush_fiber_01');
     [x => x, img => mirror(tint(4, 6, -2)(img)), tint(-5, -3, -4, .94), img => mirror(img)].forEach((f, v) =>
       add(`entity:bush${v}`, f(fern), v % 2 ? [fern.width - 1 - fa[0], fa[1]] : fa));
@@ -124,6 +137,7 @@ try {
       const flip = d === 1 || d === 4 || d === 5, set3 = d === 0 || d === 4 ? poses.east : d >= 5 && d <= 7 ? poses.north : poses.south;
       ['idle', '0', '1'].forEach((pose, i) => add(`person:${d}:${pose}`, flip ? mirror(set3[i]) : set3[i], flip ? [23 - ca[0], ca[1]] : ca));
     }
+    if (cy + rowH > 512) throw new Error(`atlas overflow: ${cy + rowH}px > 512`);
     return { png: sheet.canvas.toDataURL(), atlas: { frames, meta: { image: 'woodland.png', size: { w: 1024, h: 512 } } } };
   }, { images, anchors });
   await writeFile(new URL('woodland.png', out), Buffer.from(png.split(',')[1], 'base64'));

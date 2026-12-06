@@ -518,11 +518,15 @@ export class Renderer {
       this.syncAnimals(sim);
       const mate = sim.mateSpot();
       if (mate) {
-        // The expedition mate: an explorer figure lying down (upright once tended), greyed when dead.
-        const woodland = this.woodland?.has('person:2:idle');
-        const im = this.mate ??= this.scene!.add.image(0, 0, woodland ? WOODLAND : 'person:2:0', woodland ? 'person:2:idle' : undefined);
-        const up = s.mate === 'helped';
-        im.setOrigin(.5, up ? .94 : .5).setAngle(up ? 0 : -90).setTint(s.mate === 'dead' || s.mate === 'looted' ? 0x8a8a80 : 0xffffff).setPosition(Math.round(mate.x), Math.round(mate.y)).setDepth(mate.y);
+        // The expedition mate: lying down (sitting up once tended), greyed when dead. Without the atlas art, the explorer figure turned on its side.
+        const up = s.mate === 'helped', pose = up ? 'mate:sit' : 'mate:down';
+        const im = this.mate ??= this.scene!.add.image(0, 0, WOODLAND);
+        if (this.woodland?.has(pose)) im.setTexture(WOODLAND, pose).setOrigin(im.frame.pivotX, im.frame.pivotY).setAngle(0);
+        else {
+          const woodland = this.woodland?.has('person:2:idle');
+          im.setTexture(woodland ? WOODLAND : 'person:2:0', woodland ? 'person:2:idle' : undefined).setOrigin(.5, up ? .94 : .5).setAngle(up ? 0 : -90);
+        }
+        im.setTint(s.mate === 'dead' || s.mate === 'looted' ? 0x8a8a80 : 0xffffff).setPosition(Math.round(mate.x), Math.round(mate.y)).setDepth(mate.y);
       }
       const site = s.rescue.phase === 'window' ? sim.site() : undefined;
       this.marker?.setVisible(!!site);
@@ -535,10 +539,11 @@ export class Renderer {
   /** Boars near the player (run state): one image each, moved every frame, facing where they head. */
   private syncAnimals(sim: Simulation) {
     const scene = this.scene!, seen = new Set<string>(), s = sim.state;
-    if (!scene.textures.exists('animal:boar')) scene.textures.addCanvas('animal:boar', boarSprite());
+    const art = this.woodland?.has('animal:boar');
+    if (!art && !scene.textures.exists('animal:boar')) scene.textures.addCanvas('animal:boar', boarSprite());
     for (const a of s.animals) {
       seen.add(a.id);
-      const im = this.animals.get(a.id) ?? scene.add.image(0, 0, 'animal:boar').setOrigin(0);
+      const im = this.animals.get(a.id) ?? (art ? scene.add.image(0, 0, WOODLAND, 'animal:boar') : scene.add.image(0, 0, 'animal:boar')).setOrigin(0);
       const heading = a.mode === 'alert' || a.mode === 'charge' ? s.x - a.x : a.mode === 'flee' ? a.x - s.x : Math.cos(a.dir);
       this.animals.set(a.id, im.setFlipX(heading < 0).setPosition(Math.round(a.x - 16), Math.round(a.y - 18)).setDepth(a.y));
     }

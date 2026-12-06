@@ -41,3 +41,20 @@
 
 [art/source/option_a](source/option_a)의 16장(캐릭터 앞·뒤 24×36, 활엽수 84×94, 섬유 수풀 36×36, 돌 10×8, 나뭇가지 22×10, 숲 바닥 64×64 2종과 32×32 사분면)은 프로젝트 소유자가 직접 만든 그림이다(사용자 확인 2026-12-06). 기준점·충돌 힌트는 같은 폴더의 `anchors.json`.
 [build-wilderness.mjs](direction/build-wilderness.mjs)가 이 그림으로 `public/art/woodland.png/json`을 만들고, 없는 그림을 같은 팔레트·픽셀 크기로 파생한다: 캐릭터 옆모습(픽셀 배치)·걷기 프레임(다리 1px 들기)·대각선(앞·뒤 재사용)·좌우 반전, 나무·수풀·돌·나뭇가지 색 변형, 열매 덤불(섬유 수풀 아래쪽 + 열매), 숲 외 지형 바닥(숲 바닥 명도→색 램프). 파생 그림은 임시이며 소유자 그림이 오면 교체한다.
+
+## SpriteCook 임시 그림 (2026-12-06)
+
+SpriteCook MCP(무료 요금제 계정)로 텍스트 프롬프트만 넣어 생성했다(참조 이미지 없음). 원본은 [art/source/spritecook](source/spritecook), asset_id·sha12는 같은 폴더 `spritecook-assets.json`. 크레딧 40 중 38 사용(6×6 + 2).
+
+| 파일 | 모델 | 크기 | 아틀라스 키 | 후처리(`build-wilderness.mjs`) |
+|---|---|---:|---|---|
+| tree.png | gpt-image-2 low | 100×100 | `entity:tree0-3` (소유자 나무 대체, 사용자 승인) | `mute()` 채도·명도 낮춤 + 기존 색 변형 3종, 기준점 = 가장 아래 행 중앙 |
+| palm.png | pixel-engine-image-v1 | 72×72 | `entity:palm0-3` | `mute(.85,.35)`, 반전·색 변형 |
+| wreck.png | pixel-engine-image-v1 | 96×80 | `entity:wreck` | `mute(.85,.2)`, 기준점 (48, 60). 1차본(풀밭 바닥 포함)은 버림 |
+| boar.png | pixel-engine-image-v1 | 32×20 | `animal:boar` | 없음, 기준점 (16, 18) |
+| mate-lying.png | pixel-engine-image-v1 | 40×20 | `mate:down` | 없음, 기준점 (20, 14) |
+| mate-sitting.png | pixel-engine-image-v1 | 24×28 | `mate:sit` (치료 후) | 없음, 기준점 (12, 27) |
+
+**약관 확인(2026-12-06)**: [SpriteCook Terms](https://spritecook.ai/terms)(시행 2026-11-12) 6조는 생성물을 "use, reproduce, and distribute" 할 수 있다고 허용한다. [요금 페이지](https://www.spritecook.ai/pricing) FAQ: 모든 요금제(무료 포함)에서 상업적 이용 가능, 크레딧 표기 불필요. 주의: 약관은 소유권을 명시하지 않고, 결과물이 고유하거나 비침해임을 보증하지 않으며(12조), 7조는 일반 사용을 넘는 대량 다운로드를 금지한다 — 그래서 게임에 쓰는 6장만 저장소에 둔다. 모델 제공사(OpenAI 등) 정책도 적용된다(8조). 법률 검토는 하지 않았다.
+
+**알려진 차이**: SpriteCook 그림은 검은 외곽선이 있고 소유자 그림(탐사대원·수풀·돌)은 없다. 앉은 동료는 머리가 탐사대원보다 크다. 해안 모래 경계 타일과 플레이어 8방향은 크레딧 부족으로 미교체.

@@ -1,0 +1,11 @@
+{
+  "note": "SpriteCook assets used in public/art/woodland.png (art/ASSETS.md). asset_id is the SpriteCook id; sha12 = first 12 hex of SHA-256 of the local file.",
+  "assets": {
+    "tree.png": { "asset_id": "ef2ebf1a-bdbf-417b-b506-fb51dbf45eae", "sha12": "0fa8e2274721", "model": "gpt-image-2 (low)", "label": "entity:tree0-3" },
+    "palm.png": { "asset_id": "99ce4aa2-e8a8-4ce8-aaf5-68a83d2f31b3", "sha12": "1750735107bc", "model": "pixel-engine-image-v1", "label": "entity:palm0-3" },
+    "wreck.png": { "asset_id": "e2e294e0-f0f2-44b6-8c47-75bfe677bc25", "sha12": "1af6a94bbafc", "model": "pixel-engine-image-v1", "label": "entity:wreck" },
+    "boar.png": { "asset_id": "1169a441-6766-4055-9eb3-f7ba0d99f322", "sha12": "04792c13c141", "model": "pixel-engine-image-v1", "label": "animal:boar" },
+    "mate-lying.png": { "asset_id": "65b52024-2841-47fa-8937-b698107fa82d", "sha12": "80d5565f8529", "model": "pixel-engine-image-v1", "label": "mate:down" },
+    "mate-sitting.png": { "asset_id": "08ba9433-ecd6-4532-a06e-8bfb7e320e36", "sha12": "fe7a3c86effe", "model": "pixel-engine-image-v1", "label": "mate:sit" }
+  }
+}
