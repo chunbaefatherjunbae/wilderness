@@ -150,6 +150,8 @@ export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
  * in the open. Rain wets you outside a shelter; wet makes you hungrier and sleep worse; you dry slowly, fast by a fire.
  */
 export type Weather = 'clear' | 'cloudy' | 'rain' | 'storm';
+/** [임시] A storm is felt coming this long before it breaks (owner asked for more urgency, 2026-12-06). */
+export const STORM_WARN_MS = 3_600_000;
 export const WEATHER = {
   blockMs: 3 * 3_600_000,
   odds: { day: [.5, .3, .15, .05], afternoon: [.25, .25, .35, .15] } as Record<'day' | 'afternoon', readonly [number, number, number, number]>,

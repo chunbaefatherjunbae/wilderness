@@ -124,6 +124,8 @@ export const ENTITIES = {
 };
 /** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */
 export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
+/** [임시] A storm is felt coming this long before it breaks (owner asked for more urgency, 2026-12-06). */
+export const STORM_WARN_MS = 3_600_000;
 export const WEATHER = {
     blockMs: 3 * 3_600_000,
     odds: { day: [.5, .3, .15, .05], afternoon: [.25, .25, .35, .15] },

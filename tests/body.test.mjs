@@ -185,3 +185,14 @@ test('nightfall: one warning when the clock reaches 19:00', () => {
   for (let i = 0; i < 4 * 60_000 / STEP_MS; i++) out.push(...sim.tick(0, 0));
   assert.equal(out.filter(m => m.startsWith('해가 진다')).length, 1, out.join('|'));
 });
+
+test('storm warning: one notice an hour before a storm breaks', () => {
+  const { s, sim } = fresh('storm');
+  s.body.water = 60 * H; s.body.energy = 200 * H; s.body.fatigue = 0;
+  const at = b => b * 3 * H - 8 * H; // weather blocks are on the world clock; the run starts at 08:00
+  let b = 4; while (!(sim.weather(at(b)) === 'storm' && sim.weather(at(b) - 2 * H) !== 'storm')) b++;
+  s.elapsedMs = at(b) - H - 120_000;
+  const out = [];
+  for (let i = 0; i < 4 * 60_000 / STEP_MS; i++) out.push(...sim.tick(0, 0));
+  assert.equal(out.filter(m => m.includes('폭우가 온다')).length, 1, out.join('|'));
+});
