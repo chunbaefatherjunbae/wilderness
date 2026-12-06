@@ -1,4 +1,6 @@
 // Real IndexedDB in the browser: save format v9, P0 archiving, recovery, offline restore.
+import { SCHEMA_VERSION } from '../../dist/storage/schema.js';
+import { RULES_VERSION, CONTENT_VERSION } from '../../dist/simulation/simulation.js';
 import { test, expect } from '@playwright/test';
 import { openHome, startRun, resumeRun, pauseAndSave, panelText, idb, seedActive, archives, trackErrors, chooseProfession, itemCount } from './helpers.mjs';
 
@@ -19,8 +21,8 @@ test('new run is saved as schema v9 with run config, integer time, rescue schedu
   await page.waitForTimeout(300);
   await pauseAndSave(page);
   const rec = await idb(page, 'get', 'active');
-  expect(rec.schemaVersion).toBe(17);
-  expect(rec.current.config).toMatchObject({ seed: 'harvest', generatorVersion: 4, rulesVersion: 18, contentVersion: 11, dayMinutes: 20, startMinuteOfDay: 480, scenarioId: 'EXP', professionId: 'guide' });
+  expect(rec.schemaVersion).toBe(SCHEMA_VERSION);
+  expect(rec.current.config).toMatchObject({ seed: 'harvest', generatorVersion: 4, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 480, scenarioId: 'EXP', professionId: 'guide' });
   expect(rec.current.config.runId).toMatch(/^[0-9a-f]{24}$/);
   expect(rec.current).toMatchObject({ lifecycle: 'active', outcome: null, removed: {}, placed: {}, action: null, rescue: { phase: 'waiting', openMs: 168 * 3.6e6, closeMs: 240 * 3.6e6, siteId: null } });
   expect(rec.current.events.map(e => e.type)).toEqual(['rescueOpen', 'rescueClose']);
@@ -53,12 +55,12 @@ for (const [name, raw] of [['v1', p0v1], ['v3', p0v3]]) test(`P0 ${name} save: e
   await chooseProfession(page);
   await expect(page.locator('#hud')).toBeVisible();
   await expect(page.locator('#saveStatus')).toHaveText('저장됨');
-  expect((await idb(page, 'get', 'active')).schemaVersion).toBe(17);
+  expect((await idb(page, 'get', 'active')).schemaVersion).toBe(SCHEMA_VERSION);
   expect(await archives(page)).toEqual([raw]);
 });
 
 test('corrupt save does not block a new run and is archived, not deleted', async ({ page }) => {
-  const corrupt = { schemaVersion: 17, current: { broken: true } };
+  const corrupt = { schemaVersion: SCHEMA_VERSION, current: { broken: true } };
   await seedActive(page, corrupt);
   expect(await panelText(page)).toContain('손상되어');
   await expect(resumeButtons(page)).toHaveCount(0);
@@ -79,7 +81,7 @@ test('corrupt save does not block a new run and is archived, not deleted', async
 });
 
 test('save from a newer build is refused with an explanation', async ({ page }) => {
-  await seedActive(page, { schemaVersion: 18, current: {} });
+  await seedActive(page, { schemaVersion: SCHEMA_VERSION + 1, current: {} });
   expect(await panelText(page)).toContain('더 새로운 버전');
   await expect(resumeButtons(page)).toHaveCount(0);
   await expect(newRunButton(page)).toBeEnabled();
@@ -89,7 +91,7 @@ test('recovers the previous revision when the latest one is damaged', async ({ p
   await startRun(page);
   await pauseAndSave(page);
   const good = (await idb(page, 'get', 'active')).current;
-  await idb(page, 'put', 'active', { schemaVersion: 17, current: { ...good, revision: good.revision + 1, x: -1 }, previous: good });
+  await idb(page, 'put', 'active', { schemaVersion: SCHEMA_VERSION, current: { ...good, revision: good.revision + 1, x: -1 }, previous: good });
   await openHome(page);
   expect(await panelText(page)).toContain('직전 정상 저장');
   await resumeRun(page);

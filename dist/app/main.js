@@ -37,7 +37,7 @@ const setPref = (k, on) => {
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
 const renderer = new Renderer(el('world'), new URLSearchParams(location.search).get('art'));
 /** What carried gear does (bag notes; the rules live in simulation/content). */
-const ITEM_NOTE = { rope: '가지고 있으면 시설을 더 빨리 짓는다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.' };
+const ITEM_NOTE = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어진다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.' };
 const pad = (n) => String(n).padStart(2, '0');
 const formatDuration = (d) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
 const formatClock = (s, ms) => {
@@ -494,8 +494,16 @@ function showPanel(name, reason = '') {
     else if (name === 'bag') {
         title('가방');
         const entries = Object.entries(s.bag).sort((a, b) => a[0].localeCompare(b[0])), l = sim.load();
-        if (!entries.length)
+        if (!entries.length && !Object.keys(s.worn).length)
             paragraph('아직 확보한 물자가 없어.');
+        // Worn gear first (not in the bag: its volume is free, its mass still counts).
+        for (const [slot, k] of Object.entries(s.worn))
+            row(`${ITEMS[k].label} (착용)`, ITEM_NOTE[k] ?? '', button('벗기', () => {
+                if (sim)
+                    toast(sim.unwear(slot));
+                showPanel('bag');
+                void save(); // instant changes are saved at once, not only when the panel closes
+            }));
         const act = (kind, label, k) => button(label, () => {
             play();
             if (sim)
@@ -509,6 +517,12 @@ function showPanel(name, reason = '') {
             ...(k === 'bottle' && sim.waterNear() ? [act('fill', '물 담기', k)] : []),
             ...(k === 'bottle_raw' && sim.fireNear() ? [act('boil', '끓이기', k)] : []),
             ...(k === 'bandage' && s.injuries.some(i => i.kind === 'cut') ? [act('bandage', '감기', k)] : []),
+            ...(ITEMS[k].wear ? [button('착용', () => {
+                    if (sim)
+                        toast(sim.wear(k));
+                    showPanel('bag');
+                    void save(); // instant changes are saved at once, not only when the panel closes
+                })] : []),
             ...(ITEMS[k].dried && sim.fireNear() && sim.freshCount(k) ? [act('dry', '말리기', k)] : [])
         ];
         const note = (k) => [sim.foodNote(k), sim.freshNote(k), k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : ITEM_NOTE[k] ?? ''].filter(Boolean).join(' ');
@@ -518,8 +532,9 @@ function showPanel(name, reason = '') {
                 if (sim)
                     toast(sim.drop(k, 1));
                 showPanel('bag');
+                void save(); // instant changes are saved at once, not only when the panel closes
             }));
-        line('무게 · 부피 (임시 수치)', `${(l.massG / 1000).toFixed(1)} kg · ${(l.volumeMl / 1000).toFixed(1)} / ${(sim.limits().volumeMl / 1000).toFixed(1)} L`);
+        line('무게 · 부피 (임시 수치)', `${((l.massG + sim.wornMass()) / 1000).toFixed(1)} kg · ${(l.volumeMl / 1000).toFixed(1)} / ${(sim.limits().volumeMl / 1000).toFixed(1)} L`);
         if (l.massG > sim.limits().comfortG)
             paragraph('짐이 무거워 느려지고 쉽게 지쳐.', true);
         buttons(button('제작', () => showPanel('craft')), button('닫기', play, true));

@@ -8,7 +8,7 @@ import { load, noRoom, pickInputs, room } from '../dist/simulation/inventory.js'
 import { validState } from '../dist/storage/schema.js';
 
 const H = 3_600_000, world = new World('items');
-const fresh = (bag = {}, runId = 'i') => { const s = newState(world, runId); s.bag = { ...bag }; return { s, sim: new Simulation(world, s) } };
+const fresh = (bag = {}, runId = 'i') => { const s = newState(world, runId); s.bag = { ...bag }; s.worn = {}; return { s, sim: new Simulation(world, s) } };
 const finish = (sim, s) => { const out = []; while (s.action) out.push(...sim.tick(0, 0)); return out };
 /** Every item the run owns: bag + piles. */
 const owned = s => {

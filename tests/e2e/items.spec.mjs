@@ -51,3 +51,20 @@ test('craft: blocked recipes say why; a campfire gets built where the player sta
   await expect.poll(async () => (await piles(page)).map(p => p.kind)).toEqual(['campfire']);
   expect((await idb(page, 'get', 'active')).current.bag).toEqual({ branch: 1 });
 });
+
+test('wear and take off gear from the bag; worn gear is listed first and saved', async ({ page }) => {
+  const s = newState(world, 'e2e-wear');
+  s.bag = { gloves: 1 };
+  s.worn = {};
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await page.locator('#bag').click();
+  await page.locator('#panel .row').filter({ hasText: '작업 장갑' }).getByRole('button', { name: '착용', exact: true }).click();
+  await expect(page.locator('#toast')).toHaveText('작업 장갑을 착용했다.');
+  await expect(page.locator('#panel .row').first()).toContainText('작업 장갑 (착용)');
+  await expect.poll(async () => (await idb(page, 'get', 'active')).current.worn).toEqual({ hands: 'gloves' });
+  await page.getByRole('button', { name: '벗기', exact: true }).click();
+  await expect(page.locator('#panel')).toContainText('작업 장갑 1개');
+  await page.getByRole('button', { name: '닫기' }).click();
+  await expect.poll(async () => (await idb(page, 'get', 'active')).current.bag).toEqual({ gloves: 1 });
+});

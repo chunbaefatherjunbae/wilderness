@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved, type Entity, type Removed, type World } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, GEAR, BANDAGE, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, GEAR, BANDAGE, WEAR, type Slot, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened, type Body, type Mode } from './body.js';
@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). */
-export const RULES_VERSION = 18;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. */
-export const CONTENT_VERSION = 11;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). */
+export const RULES_VERSION = 19;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. */
+export const CONTENT_VERSION = 12;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -92,6 +92,8 @@ export type State = {
   bag: Partial<Record<ItemId, number>>;
   /** Perishable items (ItemDef.spoilMs): game ms each carried unit was gathered, oldest first; one entry per unit in the bag. */
   ages: Partial<Record<ItemId, number[]>>;
+  /** Worn gear by body slot (not in the bag): mass counts, volume does not. */
+  worn: Partial<Record<Slot, ItemId>>;
   action: ActionState | null;
   events: GameEvent[];
   /** Next event/action sequence number (deterministic tie-break). */
@@ -134,10 +136,19 @@ export function newState(world: World, runId?: string, professionId: ProfessionI
   // Window open/close are queued once at start (seq 1, 2): the close beats any action completing at the same ms.
   const events: GameEvent[] = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
   const config = newConfig(world.seed, runId, professionId, character), c = cellOf(world.start.x, world.start.y), bag = startingGear(config);
+  // Starting gear that is worn goes on the body (one per slot).
+  const worn: Partial<Record<Slot, ItemId>> = {};
+  for (const k of Object.keys(bag) as ItemId[]) {
+    const slot = ITEMS[k].wear;
+    if (slot && !worn[slot]) {
+      worn[slot] = k;
+      take(bag, k, 1);
+    }
+  }
   const ages = Object.fromEntries((Object.keys(bag) as ItemId[]).filter(k => ITEMS[k].spoilMs).map(k => [k, Array<number>(bag[k]!).fill(0)]));
   return {
     config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false, campNoticed: false,
-    ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
+    ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
   };
 }
 export class Simulation {
@@ -206,7 +217,7 @@ export class Simulation {
   private trip(): string[] {
     const s = this.state;
     if (!TRIP.terrains.includes(this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)))) return [];
-    const p = (this.dark() ? TRIP.dark : TRIP.day) * Math.max(0, 1 - TRIP.perSurvival * this.skill('survival')) * this.less('AGI') * this.trait('trip') * (this.dark() ? this.trait('tripDark') : 1);
+    const p = (this.dark() ? TRIP.dark : TRIP.day) * Math.max(0, 1 - TRIP.perSurvival * this.skill('survival')) * this.less('AGI') * this.trait('trip') * (this.dark() ? this.trait('tripDark') : 1) * (s.worn.feet ? WEAR.bootTrip : 1);
     if (random(s.config.seed, s.config.runId, 'trip', Math.floor(s.elapsedMs / 60_000)) >= p) return [];
     // What the fall does: a sprained ankle, a bruised leg, or a hand cut on landing (one roll per fall, run RNG).
     const minute = Math.floor(s.elapsedMs / 60_000), r = random(s.config.seed, s.config.runId, 'tripHurt', minute), left = random(s.config.seed, s.config.runId, 'tripSide', minute) < .5;
@@ -452,7 +463,7 @@ export class Simulation {
   private knapCut(id: RecipeId): string {
     const s = this.state;
     if (id !== 'sharp_stone') return '';
-    const p = .15 * Math.max(0, 1 - .2 * this.skill('crafting')) * this.less('DEX');
+    const p = .15 * Math.max(0, 1 - .2 * this.skill('crafting')) * this.less('DEX') * (s.worn.hands ? WEAR.gloveCut : 1);
     if (random(s.config.seed, s.config.runId, 'knapCut', s.elapsedMs) >= p) return '';
     s.injuries = addInjury(s.injuries, hurt('handL', 'cut', this.dirty()));
     return ' 돌을 깨다 왼손을 베였다.';
@@ -472,9 +483,36 @@ export class Simulation {
     return this.state.config.traits.reduce((f, id) => f * (TRAITS[id].effect[e] ?? 1), 1);
   }
   /** Carry limits for this character: strength scales the mass limits, not the bag volume. */
-  limits(bag = this.state.bag): Limits {
-    const f = this.more('STR'), pack = (Object.keys(bag) as ItemId[]).map(k => ITEMS[k].pack).filter(p => !!p).sort((a, b) => b!.volumeMl - a!.volumeMl)[0];
-    return { volumeMl: CARRY.volumeMl + (pack?.volumeMl ?? 0), comfortG: Math.round((CARRY.comfortG + (pack?.comfortG ?? 0)) * f), maxG: Math.round(CARRY.maxG * f) };
+  limits(worn = this.state.worn): Limits {
+    // Worn gear: a worn pack adds bag room; worn mass is carried too, so it takes from the mass limits of the bag.
+    const f = this.more('STR'), pack = worn.back ? ITEMS[worn.back].pack : undefined, wornG = this.wornMass(worn);
+    return { volumeMl: CARRY.volumeMl + (pack?.volumeMl ?? 0), comfortG: Math.max(0, Math.round((CARRY.comfortG + (pack?.comfortG ?? 0)) * f) - wornG), maxG: Math.max(0, Math.round(CARRY.maxG * f) - wornG) };
+  }
+  wornMass(worn = this.state.worn) {
+    return Object.values(worn).reduce((g, k) => g + ITEMS[k].massG, 0);
+  }
+  /** Put on an item from the bag (instant). A taken slot must be emptied first. */
+  wear(item: ItemId): string {
+    const s = this.state, slot = ITEMS[item]?.wear;
+    if (s.lifecycle !== 'active' || !slot) return '';
+    if (s.action) return '작업 중에는 갈아입을 수 없다.';
+    if (!s.bag[item]) return '가지고 있지 않다.';
+    if (s.worn[slot]) return `먼저 ${obj(ITEMS[s.worn[slot]!].label)} 벗어야 한다.`;
+    this.lose(item, 1);
+    s.worn[slot] = item;
+    return `${obj(ITEMS[item].label)} 착용했다.`;
+  }
+  /** Take off worn gear into the bag (instant); refused when the bag could not hold it - and, for a pack, the rest. */
+  unwear(slot: Slot): string {
+    const s = this.state, item = s.worn[slot];
+    if (s.lifecycle !== 'active' || !item) return '';
+    if (s.action) return '작업 중에는 갈아입을 수 없다.';
+    const after = { ...s.worn };
+    delete after[slot];
+    if (noRoom(s.bag, item, 1, this.limits(after))) return ITEMS[item].pack ? '배낭을 벗으려면 먼저 짐을 줄여야 한다.' : '가방에 넣을 자리가 없다.';
+    s.worn = after;
+    this.gain(item, 1);
+    return `${obj(ITEMS[item].label)} 벗어 가방에 넣었다.`;
   }
   knows(k: KnowledgeId) {
     return PROFESSIONS[this.state.config.professionId].knowledge.includes(k);
@@ -735,12 +773,6 @@ export class Simulation {
     if (s.lifecycle !== 'active' || !(Number.isInteger(n) && n > 0) || !(item in ITEMS)) return '';
     if (s.action) return '작업 중에는 내려놓을 수 없다.';
     if ((s.bag[item] ?? 0) < n) return '그만큼 가지고 있지 않다.';
-    if (ITEMS[item].pack) {
-      // Never leave the rest of the load with nowhere to go: the pack can come off only when the bag fits without it.
-      const rest = { ...s.bag };
-      take(rest, item, n);
-      if (load(rest).volumeMl > this.limits(rest).volumeMl) return '배낭을 내려놓으려면 먼저 짐을 줄여야 한다.';
-    }
     this.put(item, n, this.lose(item, n)); // the oldest go first
     return `${ITEMS[item].label} ${n}개를 내려놓았다.`;
   }

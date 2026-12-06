@@ -1,3 +1,4 @@
+export const SLOT_LABEL = { head: '머리', face: '얼굴', body: '상의', legs: '하의', hands: '손', feet: '발', waist: '허리', back: '등' };
 /** [임시] Masses/volumes are P1 placeholders (ROADMAP: provisional in P1, tuned in P2/P5). */
 export const ITEMS = {
     branch: { id: 'branch', label: '나뭇가지', massG: 300, volumeMl: 600, tags: ['wood', 'fuel'] },
@@ -16,8 +17,11 @@ export const ITEMS = {
     field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
     first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] },
     // [임시] P2-M4 water: one bottle in three states. Filling and boiling swap the item; drinking returns the empty bottle.
-    // [임시] P2 storage gear: carried (worn) pack adds 7 L and 3 kg of comfortable load; its own volume is the folded size.
-    backpack: { id: 'backpack', label: '배낭', massG: 900, volumeMl: 500, tags: ['pack'], pack: { volumeMl: 7000, comfortG: 3000 } },
+    // [임시] P2 storage gear: a worn pack adds 7 L and 3 kg of comfortable load; its own volume is the folded size (in the bag).
+    backpack: { id: 'backpack', label: '배낭', massG: 900, volumeMl: 500, tags: ['pack'], pack: { volumeMl: 7000, comfortG: 3000 }, wear: 'back' },
+    // [임시] Worn protection (WEAR): gloves guard the hands, boots steady the feet.
+    gloves: { id: 'gloves', label: '작업 장갑', massG: 120, volumeMl: 200, tags: ['wear'], wear: 'hands' },
+    boots: { id: 'boots', label: '등산화', massG: 1100, volumeMl: 2500, tags: ['wear'], wear: 'feet' },
     // [임시] Profession gear (P2): rope speeds building (GEAR.cord), a forage kit speeds gathering (GEAR.forage),
     // bandages dress cuts only (stop bleeding, clean against infection) and leave illness alone.
     rope: { id: 'rope', label: '로프', massG: 500, volumeMl: 800, tags: ['cord'] },
@@ -71,7 +75,7 @@ export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
 /** [임시] Searching the expedition camp once (P2-M5): 30 game min; each item rolled once per run (seed + runId). */
-export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }] };
+export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }, { item: 'gloves', chance: .5 }, { item: 'boots', chance: .4 }] };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**
@@ -83,6 +87,8 @@ export const WATER_RISK = { chance: .15, perSurvival: .25, onsetMinMs: 6 * 3_600
 export const SPOIL = { energy: .5, sickChance: .5, dryMs: 7_200_000 };
 /** [임시] Gear time multipliers: carrying rope makes building facilities 25% faster; a forage kit makes gathering 25% faster. */
 export const GEAR = { cord: .75, forage: .75 };
+/** [임시] Worn gear: gloves cut the chance of a knapping cut to 30%; boots cut the chance of tripping to 60%. */
+export const WEAR = { gloveCut: .3, bootTrip: .6 };
 /** [임시] Bandaging cuts: 10 game min, medical skill shortens it; healing cut by the same share as first aid (TREAT). */
 export const BANDAGE = { durationMs: 600_000 };
 /** [임시] First aid: 20 game min; cuts the remaining illness by 25% + 10% per medical level (expert 55%), never cures. */
@@ -119,6 +125,8 @@ export function validateContent() {
             errors.push(`item ${key}: 부피는 양수`);
         if (d.spoilMs !== undefined && !(Number.isInteger(d.spoilMs) && d.spoilMs > 0))
             errors.push(`item ${key}: 상하는 시간은 양의 정수`);
+        if (d.pack && d.wear !== 'back')
+            errors.push(`item ${key}: 배낭은 등에 착용`);
         if (d.dried && (ITEMS[d.dried]?.from !== d.id || !d.spoilMs || ITEMS[d.dried].spoilMs))
             errors.push(`item ${key}: 말린 형태 정의 불일치`);
         if (d.food && ![d.food.energyMs, d.food.waterMs, d.food.durationMs].every(n => Number.isInteger(n) && n >= 0) || d.food?.durationMs === 0)
