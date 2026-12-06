@@ -71,7 +71,11 @@
    - **연쇄 인카운트 1차·구조 결과 동료 문구(2026-12-06)**: `Simulation.signs()`(멧돼지 흔적, 저장 안 하는 `signed`), `BOAR.signTiles`, 생환 문구에 `state.mate`. RULES 38, CONTENT 29.
    - **저장 백업(2026-12-06, P5 선행)**: 설정(홈에서만) `저장 백업` 내보내기(JSON 다운로드)/가져오기(`importSave`: parseRecord 검사, 기존 기록 `archive:import:<ts>` 보관, 성공 시 새로고침). `readRaw`. E2E `storage.spec` 백업 왕복(Chromium만).
    - **결과 공유(2026-12-06)**: 결과 화면 `결과 공유`(navigator.share, 없으면 클립보드). 최신 배포 `wilderness-6a63635cccbd`(fbe234a). 단위 141, E2E 99+2 skip.
-   - **사용자 결정 대기**: P4 시나리오(AIR 추락 배경, 숨긴 직업 8종 공개 방식, MIL 특수모드 흐름) — GDD [미정] 항목이라 기본안으로 진행하지 않음.
+   - **녹화 피드백 수정(2026-12-06)**: 대각선 아래 얼굴 방향(아틀라스 `build-wilderness.mjs` 뒤집기 대상), 나무 가장자리 반투명 깜박임(몸 점 6/15 이상일 때만, 덤불은 1). E2E `rimAlpha`.
+   - **사건 확장(2026-12-06)**: 폭우 뒤 떠밀려 온 물건 `DRIFT`, `Simulation.washUp()`. RULES 39, CONTENT 30.
+   - **P4 AIR 1차(2026-12-06, 사용자가 판단 위임)**: `WRECK`(content), `airStart()`(simulation, 잔해 2칸 옆·부상 1곳), `Simulation.label()`(잔해·동승자 이름), 잔해 수색, 오프닝 `OPENING`(main), 렌더 `wreckSprite()`(2배, `this.air`). 공개 직업 9종(어부·군인 숨김), `BOAR.huntPerHunt`·`trackSigns`. RULES 40. 테스트 `tests/air.test.mjs`, E2E professions AIR. 최신 배포 `wilderness-76f5e87f062d`. 단위 145, E2E 101+2 skip.
+   - **사용자 위임(2026-12-06)**: "중간에 물어볼 것은 자체 판단 후 진행, 완성된 걸 보고 싶다" → P4 미정 항목도 기본안으로 정해 GDD [임시]로 기록하고 진행한다.
+   - **다음 작업**: MIL 특수모드(홈의 별도 진입 → 군인, 무전기 아이템, 높은 바위(viewpoint)에서 구조 요청 → 그때부터 168h? 아니 GDD: 접수 후 72h 창, 요청 전 타이머 없음, 재전송 초기화 금지, 무전기 분실 대체 경로), 어부(낚시), 해금/도감/업적.
    - **다음 후보**: 사건 종류 확장, 장시간 성능 측정(실기기), 수치 균형. 알려진 문제: `art.spec.mjs` 첫 테스트 간헐 실패(재실행 통과, 멧돼지와 무관 확인).
    - **다음 후보(P2 남은 것)**: 저장 시설(야영지 보관함, 위협이 생기는 P3와 함께 권장), 머리·상의 등 나머지 착용 칸은 기상(P3) 이후. WebKit 간헐 오류 "The provided value is non-finite" 원인 미확인.
    - 이후 P2 순서 제안: M3 부위별 부상, M4 식품·물·장비 속성(끓이기, 신선도, 착용 칸/배낭), M5 속성 제작·원래 야영지, M6 장비/능력 기반 인지.
