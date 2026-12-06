@@ -70,3 +70,18 @@ test('a fresh run shows starting symptoms and the 쉬기 button', async ({ page 
   await expect(page.locator('#rest')).toBeVisible();
   await expect(page.locator('#symptoms')).toBeVisible();
 });
+
+test('a shelter: the action button opens the rest choices, which name the effect; the HUD says "쉼터 안"', async ({ page }) => {
+  const { chunkKeyAt } = await import('../../dist/world/world.js');
+  const s = newState(world, 'e2e-shelter');
+  const p = { id: `shelter:${s.nextSeq++}`, kind: 'shelter', x: s.x + 20, y: s.y };
+  s.facing = 0;
+  s.placed = { [chunkKeyAt(p.x, p.y)]: [p] };
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await expect(page.locator('#terrain')).toContainText('쉼터 안');
+  await expect(page.locator('#action')).toHaveText('쉬기');
+  await page.locator('#action').click();
+  await expect(page.locator('#panel')).toContainText('간이 쉼터(회복 1.4배)');
+  await expect(page.getByRole('button', { name: '잠 4시간', exact: true })).toBeVisible();
+});

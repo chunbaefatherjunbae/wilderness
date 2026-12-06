@@ -547,3 +547,8 @@
 - 물: `content.ts` `BOTTLE`(아이템 id와 칸 수·깨끗함), `BOTTLE_Q_MS`, `bottleId()`; 새 id `bottle_raw_1q/_3q`, `bottle_boiled_1q/_3q`(기존 id 유지, 라벨에 %). `returns`/`half` 필드 삭제. 시설 `collector`(`Placed.rainMs`, `FACILITIES.collector`, 레시피, `render.ts` 코드 그림). `RAIN_CATCH`와 'rain' 채우기 삭제(옛 저장의 진행 중 'rain'은 검증 통과, 완료 시 "채울 물병이 없다"로 안전 실패). 저장 형식 v25 상위 호환 확장, RULES 43, CONTENT 32.
 - 검증: `npx tsc --noEmit` 통과, `npm test` 154/154(물·날씨 테스트를 새 규칙으로 교체), `npx playwright test` 105 통과·2 건너뜀.
 - 미검증: 빗물 받이 그림을 화면에서 직접 보지 않음(타입·단위 테스트만), 실기기. 수치 전부 [임시].
+
+## 쉼터·잠자리 행동과 효과 표시 (2026-12-06)
+- 사용자 지적: 쉼터에 따로 행동이 없다. 효과(잠 회복 1.4배, 비·추위 막기)는 원래 곁에 서면 자동이었지만 화면에 안 보였음.
+- 변경: `Simulation.primary`가 쉼터·잠자리에 'rest'를 돌려 행동 버튼이 '쉬기'(쉬기 창 열기). 효과 반경(1칸) 밖에서 누르면 "바짝 붙어야 효과가 있다" 안내. `restBoosts()`(restQuality와 같은 검사), `sheltered()` 추가. HUD 지형 줄에 '쉼터 안', 쉬기 창에 "지금 받는 효과: 간이 쉼터(회복 1.4배)…". 규칙 수치 변화 없음(RULES 그대로).
+- 검증: `npx tsc --noEmit` 통과, `npm test` 154/154, `npx playwright test` 106 통과·2 건너뜀·1 실패(rescue.spec 저장 복원 확인, 전체 병렬에서만; chromium 단독 재실행 6/6 통과, 이번 변경과 무관해 보임). 새 E2E: 쉼터 앞 행동 버튼 → 쉬기 창 효과 문구, HUD '쉼터 안'.

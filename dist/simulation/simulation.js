@@ -1437,15 +1437,16 @@ export class Simulation {
     }
     /** Sleep/rest quality from facilities nearby (shelter around you, a lit fire within reach). */
     restQuality() {
-        const s = this.state;
-        let q = 1;
-        if (this.placedNear(s.x, s.y, FACILITIES.shelter.radiusTiles * TILE).some(p => p.kind === 'shelter'))
-            q *= FACILITIES.shelter.sleepQuality;
-        if (this.placedNear(s.x, s.y, FACILITIES.bed.radiusTiles * TILE).some(p => p.kind === 'bed'))
-            q *= FACILITIES.bed.sleepQuality;
-        if (this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => this.lit(p)))
-            q *= FACILITIES.campfire.sleepQuality;
-        return q;
+        return this.restBoosts().reduce((q, f) => q * FACILITIES[f].sleepQuality, 1);
+    }
+    /** Facilities improving rest right where the player stands (the same checks restQuality multiplies). */
+    restBoosts() {
+        const s = this.state, near = (k) => this.placedNear(s.x, s.y, FACILITIES[k].radiusTiles * TILE).some(p => k === 'campfire' ? this.lit(p) : p.kind === k);
+        return ['shelter', 'bed', 'campfire'].filter(near);
+    }
+    /** Under a shelter's roof: rain does not wet, chill is halved. */
+    sheltered() {
+        return this.roofed(this.state.x, this.state.y, FACILITIES.shelter.radiusTiles);
     }
     /** Codex (GDD G10): remember a kind of thing met in this run (kept in the save; the records screen unions all runs). */
     see(id) {
@@ -1535,6 +1536,8 @@ export class Simulation {
     primary(e) {
         if (e.kind === 'rescue')
             return 'signal';
+        if (e.kind === 'shelter' || e.kind === 'bed')
+            return 'rest'; // the UI opens the rest choices (rest/sleep happen where you stand)
         if (e.kind === 'pile')
             return 'pickup';
         if (e.kind === 'boar')

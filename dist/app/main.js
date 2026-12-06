@@ -1,6 +1,6 @@
 import { World, TILE } from '../world/world.js';
 import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
-import { BOTTLE, ENTITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER } from '../content/content.js';
+import { BOTTLE, ENTITIES, FACILITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, specialProfessions, skillPointsLeft } from '../content/professions.js';
 import { clockAt, duration, playTimeMs, survivalTime, worldClock } from '../simulation/time.js';
@@ -46,7 +46,7 @@ const formatClock = (s, ms) => {
     return `DAY ${pad(c.day)} ${pad(c.hour)}:${pad(c.minute)}`;
 };
 const OUTCOME_TITLE = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
-const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', ignite: '불 붙이기', search: '뒤지기', hunt: '사냥', aid: '돌보기', inspect: '조사' };
+const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', ignite: '불 붙이기', search: '뒤지기', hunt: '사냥', aid: '돌보기', rest: '쉬기', inspect: '조사' };
 /** Button word for the default action: cutting a bush reads as cutting, not picking up. */
 const actionLabel = (e) => sim.primary(e) === 'collect' && ENTITIES[e.kind].collect?.tool ? '베기' : ACTION_LABEL[sim.primary(e)];
 /** Compressed time while resting/sleeping: game ms per real ms (8 game hours in about 6 real seconds). */
@@ -752,6 +752,8 @@ function showPanel(name, reason = '') {
     else if (name === 'rest') {
         title('쉬기');
         paragraph('쉬거나 자는 동안 시간이 빠르게 흘러. 갈증·허기가 심해지거나 구조 통보가 오면 깨어나고, 행동 버튼으로 언제든 멈출 수 있어.', true);
+        const boosts = sim.restBoosts(), NAME = { shelter: '간이 쉼터', bed: '나뭇가지 잠자리', campfire: '모닥불' };
+        paragraph(boosts.length ? `지금 받는 효과: ${boosts.map(f => `${NAME[f]}(회복 ${FACILITIES[f].sleepQuality}배)`).join(', ')}${sim.sheltered() ? ', 비를 맞지 않고 덜 식는다' : ''}.` : '곁에 쉼터·잠자리·불붙은 모닥불이 없어 회복은 보통이야. 시설에 바짝 붙어서 쉬면 더 잘 쉴 수 있어.', true);
         const start = (kind, hours) => () => {
             play();
             if (sim)
@@ -893,7 +895,14 @@ function doAction(id, kind) {
         toast('대상이 바뀌었어.');
         return;
     }
-    toast(sim.begin(id, kind || sim.primary(e)));
+    const k = kind || sim.primary(e);
+    if (k === 'rest') {
+        // Targetable a little farther than the facility helps: say so instead of resting without the bonus.
+        if (!sim.restBoosts().includes(e.kind))
+            return void toast(`${sim.label(e.kind)}에 바짝 붙어야 효과가 있다.`);
+        return void showPanel('rest');
+    }
+    toast(sim.begin(id, k));
     updateHud();
 }
 function updateHud() {
@@ -903,7 +912,7 @@ function updateHud() {
     el('day').textContent = `DAY ${pad(clock.day)}`;
     el('time').textContent = `${pad(clock.hour)}:${pad(clock.minute)}`;
     const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
-    el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ', ' + WEATHER.label[sim.weather()];
+    el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ', ' + WEATHER.label[sim.weather()] + (sim.sheltered() ? ', 쉼터 안' : '');
     el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
     const sym = sim.symptoms().slice(0, 2).join(', '), symEl = el('symptoms');
     symEl.textContent = sym;
