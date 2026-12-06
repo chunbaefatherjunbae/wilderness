@@ -35,8 +35,10 @@ export const ITEMS = {
     forage_kit: { id: 'forage_kit', label: '채집 도구', massG: 400, volumeMl: 600, tags: ['forage_tool'] },
     bandage: { id: 'bandage', label: '붕대', massG: 30, volumeMl: 60, tags: ['medical'] },
     bottle: { id: 'bottle', label: '빈 물병', massG: 150, volumeMl: 1100, tags: ['container'] },
-    bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle' },
-    bottle_boiled: { id: 'bottle_boiled', label: '물병(깨끗한 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle' }
+    bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle', half: 'bottle_raw_half' },
+    bottle_raw_half: { id: 'bottle_raw_half', label: '반 남은 물병(떠 온 물)', massG: 650, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 10_800_000, durationMs: 30_000, raw: true }, returns: 'bottle' },
+    bottle_boiled: { id: 'bottle_boiled', label: '물병(깨끗한 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle', half: 'bottle_boiled_half' },
+    bottle_boiled_half: { id: 'bottle_boiled_half', label: '반 남은 물병(깨끗한 물)', massG: 650, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 10_800_000, durationMs: 30_000 }, returns: 'bottle' }
 };
 /** [임시] Carrying (GDD G06): volume is a hard limit (no room = refused), mass over `comfortG` is overload, over `maxG` refused. */
 export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };

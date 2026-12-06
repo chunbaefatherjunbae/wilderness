@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. */
-export const RULES_VERSION = 30;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. */
-export const CONTENT_VERSION = 20;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. */
+export const RULES_VERSION = 31;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. */
+export const CONTENT_VERSION = 21;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -401,10 +401,13 @@ export class Simulation {
       // Consumed only on completion (G09: cancelling keeps the item).
       if (!food || !s.bag[a.target as ItemId]) return ['먹을 것이 없다.'];
       const def = ITEMS[a.target as ItemId], bad = this.spoiled(def.id, this.lose(def.id, 1, true)?.[0]);
-      if (def.returns) add(s.bag, def.returns, 1);
-      s.body = { ...s.body, energy: Math.min(MAX.energy, s.body.energy + Math.round(food.energyMs * (bad ? SPOIL.energy : 1))), water: Math.min(MAX.water, s.body.water + food.waterMs) };
+      const half = !!def.half && MAX.water - s.body.water <= food.waterMs / 2; // no need to finish a full bottle
+      const back = half ? def.half : def.returns;
+      if (back) add(s.bag, back, 1);
+      s.body = { ...s.body, energy: Math.min(MAX.energy, s.body.energy + Math.round(food.energyMs * (bad ? SPOIL.energy : 1))), water: Math.min(MAX.water, s.body.water + (half ? food.waterMs / 2 : food.waterMs)) };
       if (food.raw) this.waterRisk(a.seq);
-      if (!food.energyMs) return [`${obj(def.label.replace(/^물병\((.*)\)$/, '$1'))} 마셨다.`];
+      if (half) return ['물을 반만 마시고 나머지는 남겨 두었다.'];
+      if (!food.energyMs) return [`${obj(def.label.replace(/^(반 남은 )?물병\((.*)\)$/, '$2'))} 마셨다.`];
       if ((def.from ?? def.id) === this.toxicFruit() || (bad && random(s.config.seed, s.config.runId, 'spoil', a.seq) < SPOIL.sickChance)) {
         // Decided now and queued (saved), never re-rolled: onset time from the run RNG keyed by this meal's seq.
         const span = POISON.onsetMaxMs - POISON.onsetMinMs, at = s.elapsedMs + POISON.onsetMinMs + Math.floor(random(s.config.seed, s.config.runId, 'poison', a.seq) * span / 60_000) * 60_000;
@@ -479,10 +482,11 @@ export class Simulation {
     }
     if (a.kind === 'boil') {
       const fire = this.placedNear(s.x, s.y, 52).find(p => p.id === a.target);
-      if (!s.bag.bottle_raw) return ['끓일 물이 없다.'];
+      const raw = this.rawBottle();
+      if (!raw) return ['끓일 물이 없다.'];
       if (!fire || !this.lit(fire)) return ['불이 꺼져 물을 끓이지 못했다.'];
-      take(s.bag, 'bottle_raw', 1);
-      add(s.bag, 'bottle_boiled', 1);
+      take(s.bag, raw, 1);
+      add(s.bag, raw === 'bottle_raw' ? 'bottle_boiled' : 'bottle_boiled_half', 1);
       return ['물을 끓였다. 이제 안심하고 마실 수 있다.'];
     }
     if (a.kind === 'dry') {
@@ -799,7 +803,7 @@ export class Simulation {
     }
     if (kind === 'boil') {
       const fire = this.fireNear();
-      if (!s.bag.bottle_raw) return '끓일 물이 없다.';
+      if (!this.rawBottle()) return '끓일 물이 없다.';
       return fire ? this.start('boil', fire.id, WATER_RISK.boilMs, '물을 끓이는 중…') : '불이 붙은 모닥불 가까이에서 끓일 수 있다.';
     }
     if (kind === 'eat') {
@@ -1020,6 +1024,10 @@ export class Simulation {
     return load(this.state.bag);
   }
   /** Cancel the running action: game time already spent stays spent, nothing is gained. */
+  /** The raw-water bottle boiling takes: a full one first. */
+  rawBottle(): ItemId | undefined {
+    return this.state.bag.bottle_raw ? 'bottle_raw' : this.state.bag.bottle_raw_half ? 'bottle_raw_half' : undefined;
+  }
   cancel(): string {
     const s = this.state, a = s.action;
     if (!a) return '';

@@ -446,7 +446,7 @@ function showPanel(name: string, reason = '') {
     const skip = (ms: number, keep = false) => () => devDone(sim!.devSkip(ms, keep));
     buttons(button('+1시간', skip(HOUR_MS)), button('+6시간', skip(6 * HOUR_MS)), button('+1일', skip(24 * HOUR_MS)));
     buttons(s.rescue.phase === 'waiting' ? button('구조 통보까지', skip(s.rescue.openMs - s.elapsedMs, true)) : button('구조 지점으로', () => devDone([sim!.devToSite()])),
-      button('몸 회복', () => devDone([sim!.devHeal()])), button('물자 받기', () => devDone((['branch', 'stone', 'fruit_red', 'fruit_yellow'] as const).map(k => sim!.devGive(k, 4)).concat(s.bag.bottle || s.bag.bottle_raw || s.bag.bottle_boiled ? [] : [sim!.devGive('bottle', 1)]))));
+      button('몸 회복', () => devDone([sim!.devHeal()])), button('물자 받기', () => devDone((['branch', 'stone', 'fruit_red', 'fruit_yellow'] as const).map(k => sim!.devGive(k, 4)).concat(s.bag.bottle || s.bag.bottle_raw || s.bag.bottle_boiled || s.bag.bottle_raw_half || s.bag.bottle_boiled_half ? [] : [sim!.devGive('bottle', 1)]))));
     paragraph('시간 건너뛰기는 실제 규칙대로 몸이 소모돼(사망 가능). \'구조 통보까지\'만 몸을 유지해.', true);
     buttons(button('돌아가기', () => showPanel('pause'), true));
   } else if (name === 'bag') {
@@ -470,7 +470,7 @@ function showPanel(name: string, reason = '') {
       ...(k === 'first_aid_kit' && (s.body.sick || s.injuries.length) ? [act('treat', '치료', k)] : []),
       ...(k === 'bottle' && sim!.waterNear() ? [act('fill', '물 담기', k)] : []),
       ...(k === 'bottle' && sim!.raining() ? [act('fill', '빗물 받기', 'rain')] : []),
-      ...(k === 'bottle_raw' && sim!.fireNear() ? [act('boil', '끓이기', k)] : []),
+      ...((k === 'bottle_raw' || k === 'bottle_raw_half') && sim!.fireNear() ? [act('boil', '끓이기', k)] : []),
       ...(k === 'bandage' && s.injuries.some(i => i.kind === 'cut') ? [act('bandage', '감기', k)] : []),
       ...(ITEMS[k].wear ? [button('착용', () => {
         if (sim) toast(sim.wear(k));
@@ -479,7 +479,7 @@ function showPanel(name: string, reason = '') {
       })] : []),
       ...(ITEMS[k].dried && sim!.fireNear() && sim!.freshCount(k) ? [act('dry', '말리기', k)] : [])
     ];
-    const note = (k: ItemId) => [sim!.foodNote(k), sim!.freshNote(k), k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : k === 'flashlight' ? (s.battery ? `어두우면 저절로 켜진다. 배터리 약 ${Math.ceil(s.battery / 3_600_000)}시간 남음.` : '배터리가 다 됐다.') : ITEM_NOTE[k] ?? ''].filter(Boolean).join(' ');
+    const note = (k: ItemId) => [sim!.foodNote(k), sim!.freshNote(k), k === 'bottle_raw' || k === 'bottle_raw_half' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : k === 'flashlight' ? (s.battery ? `어두우면 저절로 켜진다. 배터리 약 ${Math.ceil(s.battery / 3_600_000)}시간 남음.` : '배터리가 다 됐다.') : ITEM_NOTE[k] ?? ''].filter(Boolean).join(' ');
     // One item per row (the list scrolls; the footer buttons stay pinned).
     for (const [k, n] of entries) row(`${ITEMS[k].label} ${n}개`, note(k), ...uses(k), button('내려놓기', () => {
       if (sim) toast(sim.drop(k, 1));

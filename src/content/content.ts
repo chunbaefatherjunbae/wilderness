@@ -2,7 +2,7 @@
 import type { Kind } from '../world/world.js';
 import type { SkillId } from './professions.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches';
+export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches';
 /** Body slots for worn gear (GDD G06). Only some have items yet. */
 export type Slot = 'head' | 'face' | 'body' | 'legs' | 'hands' | 'feet' | 'waist' | 'back';
 export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', body: '상의', legs: '하의', hands: '손', feet: '발', waist: '허리', back: '등' };
@@ -11,7 +11,7 @@ export type FoodDef = { energyMs: number; waterMs: number; durationMs: number; /
 /** returns: the container left after consuming (a bottle stays a bottle: one item, never created or lost). */
 /** pack: storage gear (GDD G06) - extra bag volume and comfortable mass while carried; only the best one counts. */
 /** spoilMs: perishable - each unit spoils this long after it was gathered (State.ages). dried/from: drying at a fire swaps a fresh unit for its dried form. */
-export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId; pack?: { volumeMl: number; comfortG: number }; /** Worn in this slot (State.worn): its mass still counts, its volume does not; effects need it worn. */ wear?: Slot; /** Tool wear: chance to break each time it is used as a tool. */ breakChance?: number; spoilMs?: number; dried?: ItemId; from?: ItemId };
+export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId; pack?: { volumeMl: number; comfortG: number }; /** Worn in this slot (State.worn): its mass still counts, its volume does not; effects need it worn. */ wear?: Slot; /** Tool wear: chance to break each time it is used as a tool. */ breakChance?: number; spoilMs?: number; dried?: ItemId; from?: ItemId; /** A full bottle: when the body needs half of it or less, drinking leaves this half bottle instead. */ half?: ItemId };
 /** [임시] Masses/volumes are P1 placeholders (ROADMAP: provisional in P1, tuned in P2/P5). */
 export const ITEMS: Record<ItemId, ItemDef> = {
   branch: { id: 'branch', label: '나뭇가지', massG: 300, volumeMl: 600, tags: ['wood', 'fuel'] },
@@ -48,8 +48,10 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   forage_kit: { id: 'forage_kit', label: '채집 도구', massG: 400, volumeMl: 600, tags: ['forage_tool'] },
   bandage: { id: 'bandage', label: '붕대', massG: 30, volumeMl: 60, tags: ['medical'] },
   bottle: { id: 'bottle', label: '빈 물병', massG: 150, volumeMl: 1100, tags: ['container'] },
-  bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle' },
-  bottle_boiled: { id: 'bottle_boiled', label: '물병(깨끗한 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle' }
+  bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle', half: 'bottle_raw_half' },
+  bottle_raw_half: { id: 'bottle_raw_half', label: '반 남은 물병(떠 온 물)', massG: 650, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 10_800_000, durationMs: 30_000, raw: true }, returns: 'bottle' },
+  bottle_boiled: { id: 'bottle_boiled', label: '물병(깨끗한 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle', half: 'bottle_boiled_half' },
+  bottle_boiled_half: { id: 'bottle_boiled_half', label: '반 남은 물병(깨끗한 물)', massG: 650, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 10_800_000, durationMs: 30_000 }, returns: 'bottle' }
 };
 /** [임시] Carrying (GDD G06): volume is a hard limit (no room = refused), mass over `comfortG` is overload, over `maxG` refused. */
 export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };

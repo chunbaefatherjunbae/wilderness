@@ -84,3 +84,31 @@ test('fill needs water in reach and an empty bottle; boil needs a lit fire; the 
   assert.equal(bottles(s), 1);
   assert.ok(validState(s));
 });
+
+test('half bottle: a nearly full body drinks half and keeps the rest; the half bottle boils and empties into the same bottle', async () => {
+  const { MAX } = await import('../dist/simulation/body.js');
+  const { s, sim } = run('run-half');
+  s.bag = { bottle_boiled: 1 };
+  s.body = { ...s.body, water: MAX.water - 3_000_000 };
+  sim.beginSelf('eat', 'bottle_boiled');
+  assert.deepEqual(finish(s, sim), ['물을 반만 마시고 나머지는 남겨 두었다.']);
+  assert.deepEqual(s.bag, { bottle_boiled_half: 1 });
+  assert.equal(s.body.water, MAX.water);
+  s.body = { ...s.body, water: 0 };
+  sim.beginSelf('eat', 'bottle_boiled_half');
+  assert.deepEqual(finish(s, sim), ['깨끗한 물을 마셨다.']);
+  assert.deepEqual(s.bag, { bottle: 1 });
+  assert.equal(s.body.water, 10_800_000);
+  // A thirsty body still drinks a full bottle whole.
+  s.bag = { bottle_raw: 1 };
+  sim.beginSelf('eat', 'bottle_raw');
+  finish(s, sim);
+  assert.deepEqual(s.bag, { bottle: 1 });
+  // Boiling takes a full raw bottle first, then a half one.
+  s.bag = { bottle_raw_half: 1 };
+  s.placed = { [chunkKeyAt(s.x + 10, s.y)]: [{ id: `campfire:${s.nextSeq++}`, kind: 'campfire', x: s.x + 10, y: s.y, fuelUntilMs: s.elapsedMs + 3_600_000 }] };
+  sim.beginSelf('boil', 'bottle_raw_half');
+  while (s.action) sim.compress(1e9).messages;
+  assert.deepEqual(s.bag, { bottle_boiled_half: 1 });
+  assert.ok(validState(s));
+});
