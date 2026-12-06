@@ -117,6 +117,11 @@ export const WEATHER = {
 };
 /** [임시] Catching rain in an empty bottle: clean water (like boiled), faster in a storm. */
 export const RAIN_CATCH = { rainMs: 1_200_000, stormMs: 600_000 };
+/**
+ * [임시] Chill: soaked (half wet or more) at night or in a storm, away from a lit fire, the body cools (faster the wetter,
+ * x1.5 in a storm, x0.5 under a shelter). Cooling raises hunger; fully chilled costs health. Warms up otherwise, fast by a fire.
+ */
+export const CHILL = { maxMs: 6 * 3_600_000, stormRate: 1.5, shelterRate: .5, warmRate: 1, fireWarmRate: 4, energy: .3 };
 export const WET = { maxMs: 4 * 3_600_000, stormRate: 2, dryRate: .5, fireDryRate: 4, energy: .25, recover: .3 };
 /** [임시] Lighting a fire: a match (1 min, always) or a bow drill with a cord (30 min, 35% + 15% per survival level, nothing used up on failure). */
 export const IGNITE = { matchMs: 60_000, drillMs: 1_800_000, drillBase: .35, drillPerSurvival: .15 };

@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved, type Entity, type Removed, type World } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, WET, RAIN_CATCH, type Weather, GEAR, BANDAGE, WEAR, FLASHLIGHT, type Slot, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, WET, RAIN_CATCH, CHILL, type Weather, GEAR, BANDAGE, WEAR, FLASHLIGHT, type Slot, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened, type Body, type Mode } from './body.js';
@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. */
-export const RULES_VERSION = 28;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. */
-export const CONTENT_VERSION = 19;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. */
+export const RULES_VERSION = 29;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. */
+export const CONTENT_VERSION = 20;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -98,6 +98,8 @@ export type State = {
   battery: number;
   /** Rain soaked into clothes, game ms (0..WET.maxMs). */
   wet: number;
+  /** Body heat lost to cold and wet, game ms (0..CHILL.maxMs). */
+  chill: number;
   /** Gathered things that come back: `${chunk}|${id}` -> game ms when they return to the world (removed is cleared then). */
   regrowAt: Record<string, number>;
   action: ActionState | null;
@@ -154,7 +156,7 @@ export function newState(world: World, runId?: string, professionId: ProfessionI
   const ages = Object.fromEntries((Object.keys(bag) as ItemId[]).filter(k => ITEMS[k].spoilMs).map(k => [k, Array<number>(bag[k]!).fill(0)]));
   return {
     config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false, campNoticed: false,
-    ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, wet: 0, regrowAt: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
+    ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, wet: 0, chill: 0, regrowAt: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
   };
 }
 export class Simulation {
@@ -251,6 +253,15 @@ export class Simulation {
     s.wet = Math.round(Math.min(WET.maxMs, Math.max(0, s.wet + (wetting ? ms * (now === 'storm' ? WET.stormRate : 1) : -ms * (byFire ? WET.fireDryRate : WET.dryRate)))));
     if (s.wet === WET.maxMs && was < WET.maxMs) out.push('흠뻑 젖었다.');
     if (!s.wet && was) out.push('옷이 다 말랐다.');
+    const cold0 = s.chill, cooling = s.wet >= WET.maxMs / 2 && (this.night() || now === 'storm') && !byFire;
+    const roof = this.roofed(s.x, s.y, FACILITIES.shelter.radiusTiles) ? CHILL.shelterRate : 1;
+    s.chill = Math.round(Math.min(CHILL.maxMs, Math.max(0, s.chill + (cooling ? ms * (s.wet / WET.maxMs) * (now === 'storm' ? CHILL.stormRate : 1) * roof : -ms * (byFire ? CHILL.fireWarmRate : CHILL.warmRate)))));
+    if (s.chill >= CHILL.maxMs / 2 && cold0 < CHILL.maxMs / 2) out.push('몸이 덜덜 떨린다. 마르고 따뜻한 곳이 필요하다.');
+    if (s.chill === CHILL.maxMs && cold0 < CHILL.maxMs) {
+      out.push('체온이 위험하게 떨어졌다. 불을 피우거나 쉼터로 가야 한다.');
+      if (s.action && COMPRESSED.includes(s.action.kind)) this.cancel(); // danger wakes the sleeper
+    }
+    if (!s.chill && cold0) out.push('몸이 따뜻해졌다.');
     return out;
   }
   /** Night hours (before any light source). */
@@ -327,8 +338,8 @@ export class Simulation {
       if (!s.battery) messages.push('손전등 배터리가 다 됐다.');
     }
     const bled = bleeding(s.injuries), fever = festering(s.injuries);
-    s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover') * (1 - WET.recover * s.wet / WET.maxMs), water: this.trait('water'), energy: this.trait('energy') * (1 + WET.energy * s.wet / WET.maxMs), bleeding: bled, fever: fever > 0 });
-    if (s.body.health === 0) return [this.end('dead', DEATH_CAUSE[critical(s.body) ?? (bled ? 'bleed' : fever ? 'fever' : 'water')])];
+    s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover') * (1 - WET.recover * s.wet / WET.maxMs), water: this.trait('water'), energy: this.trait('energy') * (1 + WET.energy * s.wet / WET.maxMs + CHILL.energy * s.chill / CHILL.maxMs), bleeding: bled, fever: fever > 0, cold: s.chill >= CHILL.maxMs });
+    if (s.body.health === 0) return [this.end('dead', DEATH_CAUSE[critical(s.body) ?? (bled ? 'bleed' : fever ? 'fever' : s.chill >= CHILL.maxMs ? 'cold' : 'water')])];
     if (s.injuries.length) {
       s.injuries = healInjuries(s.injuries, ms, mode === 'walk' || mode === 'haul');
       if (bled && !bleeding(s.injuries)) messages.push('상처의 피가 멎었다.');
@@ -586,7 +597,7 @@ export class Simulation {
   /** What the character feels now: injuries first when bleeding or festering (news that must not be missed), then the body. */
   symptoms(): string[] {
     const hurts = injurySymptoms(this.state.injuries), bleed = bleeding(this.state.injuries) || festering(this.state.injuries) > 0;
-    const wet = this.state.wet >= WET.maxMs / 2 ? ['젖음'] : [];
+    const s = this.state, wet = [...(s.chill >= CHILL.maxMs ? ['저체온'] : s.chill >= CHILL.maxMs / 2 ? ['오한'] : []), ...(s.wet >= WET.maxMs / 2 ? ['젖음'] : [])];
     return bleed ? [...hurts, ...symptoms(this.state.body), ...wet] : [...symptoms(this.state.body).slice(0, 1), ...hurts, ...symptoms(this.state.body).slice(1), ...wet];
   }
   /** Product of the character's trait multipliers for one rule hook (1 when no trait touches it). */

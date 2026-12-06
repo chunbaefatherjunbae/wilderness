@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World, chunkKeyAt, TILE } from '../dist/world/world.js';
 import { Simulation, newState } from '../dist/simulation/simulation.js';
-import { WEATHER, WET } from '../dist/content/content.js';
+import { WEATHER, WET, CHILL } from '../dist/content/content.js';
 import { validState } from '../dist/storage/schema.js';
 
 const world = new World('weather'), H = 3_600_000;
@@ -79,4 +79,22 @@ test('rain catch: an empty bottle fills with clean water in the rain (faster in 
   storm.s.bag = { bottle: 1 };
   storm.sim.beginSelf('fill', 'rain');
   assert.equal(storm.s.action.endMs - storm.s.action.startMs, 600_000);
+});
+
+test('chill: soaked at night you cool (half under a shelter, not by a fire); fully chilled you lose health and can die of cold', () => {
+  const at = (runId, extra = () => []) => { const x = run(runId); x.s.elapsedMs = 14 * H; x.s.wet = WET.maxMs; place(x.s, extra(x.s)); return x; }; // 22:00
+  const open = at('c-open'), roofed = at('c-roof', s => [{ id: `shelter:${s.nextSeq++}`, kind: 'shelter', x: s.x, y: s.y }]);
+  const fire = at('c-fire', s => [{ id: `campfire:${s.nextSeq++}`, kind: 'campfire', x: s.x + 20, y: s.y, fuelUntilMs: s.elapsedMs + 6 * H }]);
+  for (const x of [open, roofed, fire]) idle(x.s, x.sim, 30 * 60_000);
+  assert.ok(open.s.chill > roofed.s.chill && roofed.s.chill > 0, `${open.s.chill} > ${roofed.s.chill} > 0`);
+  assert.ok(Math.abs(roofed.s.chill - open.s.chill * CHILL.shelterRate) < open.s.chill * .2 || open.sim.weather() !== roofed.sim.weather());
+  assert.equal(fire.s.chill, 0, 'a fire keeps you warm');
+  assert.ok(validState(open.s));
+  // Fully chilled: health falls; the cause of death is the cold.
+  const cold = at('c-cold');
+  Object.assign(cold.s, { chill: CHILL.maxMs });
+  cold.s.body.health = 10 * 60_000;
+  idle(cold.s, cold.sim, 60 * 60_000);
+  assert.equal(cold.s.lifecycle, 'ended');
+  assert.match(cold.s.outcome.cause, /식어/);
 });

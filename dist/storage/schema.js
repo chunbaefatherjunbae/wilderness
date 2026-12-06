@@ -1,6 +1,6 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
-import { FLASHLIGHT, WET, ITEMS, RECIPES, SLOT_LABEL } from '../content/content.js';
+import { FLASHLIGHT, WET, CHILL, ITEMS, RECIPES, SLOT_LABEL } from '../content/content.js';
 import { PROFESSIONS, allocationProblem } from '../content/professions.js';
 import { traitProblem } from '../content/traits.js';
 import { validBody } from '../simulation/body.js';
@@ -32,9 +32,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v20: state.regrowAt (fruit regrowth; rules v23, content v16).
  * v21: campfire.ready (laid, never lit), matches (rules v26, content v17).
  * v22: state.wet (weather; rules v27, content v18).
- * v4-v21 were short-lived development builds: archived with an explanation, not migrated.
+ * v23: state.chill (cold; rules v29, content v20).
+ * v4-v22 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 22;
+export const SCHEMA_VERSION = 23;
 function record(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 }
@@ -155,7 +156,7 @@ export function validState(v) {
     return [s.x, s.y, s.distance].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.distance >= 0
         && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
         && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
-        && nonNegativeInt(s.battery) && s.battery <= FLASHLIGHT.batteryMs && nonNegativeInt(s.wet) && s.wet <= WET.maxMs
+        && nonNegativeInt(s.battery) && s.battery <= FLASHLIGHT.batteryMs && nonNegativeInt(s.wet) && s.wet <= WET.maxMs && nonNegativeInt(s.chill) && s.chill <= CHILL.maxMs
         && record(s.regrowAt) && Object.entries(s.regrowAt).every(([k, at]) => { const [chunk, id] = k.split('|'); return nonNegativeInt(at) && at > s.elapsedMs && s.removed[chunk]?.[id] === true && /:fruit_(red|yellow)$|^starter:1$/.test(id); })
         && record(s.worn) && Object.entries(s.worn).every(([slot, k]) => Object.hasOwn(SLOT_LABEL, slot) && typeof k === 'string' && k in ITEMS && ITEMS[k].wear === slot)
         && record(s.ages) && Object.keys(s.ages).every(k => k in ITEMS && k in s.bag) && Object.keys(ITEMS).every(k => !s.bag[k] && !(k in s.ages) || validAges(s.ages[k], ITEMS[k], s.bag[k] ?? 0, s.elapsedMs))
@@ -176,7 +177,7 @@ export function parseRecord(raw) {
         return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
     if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3))
         return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-    if (typeof version === 'number' && version >= 4 && version <= 21)
+    if (typeof version === 'number' && version >= 4 && version <= 22)
         return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
     if (version !== SCHEMA_VERSION)
         return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };
