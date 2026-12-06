@@ -30,7 +30,7 @@ export const EFFECTIVE_SKILLS = ['survival', 'navigation', 'medical', 'forage', 
 export const SKILL_NOTE = {
     survival: '넘어질 확률이 줄고 모닥불을 빨리 만든다', navigation: '기초: 내 위치 · 숙련: 구조 지점 방향', medical: '응급처치가 빠르고 잘 듣는다',
     forage: '열매를 빨리 딴다', crafting: '뗀석기를 빨리 만든다', building: '쉼터를 빨리 짓는다',
-    hunt: '창 사냥이 잘 맞는다', cooking: '고기를 굽고 열매를 말리는 시간이 짧다'
+    hunt: '창 사냥과 낚시가 잘 된다', cooking: '고기를 굽고 열매를 말리는 시간이 짧다'
 };
 export const skillPointsLeft = (professionId, skills) => PROFESSIONS[professionId].freeSkillPoints
     - Object.keys(SKILL_LABEL).reduce((n, k) => n + Math.max(0, (skills[k] ?? 0) - (PROFESSIONS[professionId].skills[k] ?? 0)), 0);
@@ -93,8 +93,8 @@ export const PROFESSIONS = {
     },
     fisher: {
         id: 'fisher', label: '어부', summary: '물에서 식량을 구하고 수생생물을 알아본다.', scenario: 'AIR',
-        skills: { hunt: 2, swimming: 2 }, knowledge: ['aquatic'], freeSkillPoints: 2, attributeBonus: {}, playable: false,
-        gear: [{ label: '낚싯줄', chance: .4 }, { label: '낚시 도구', chance: .25 }]
+        skills: { hunt: 2, swimming: 2 }, knowledge: ['aquatic'], freeSkillPoints: 2, attributeBonus: {}, playable: true,
+        gear: [{ label: '낚싯줄', item: 'fishing_line', chance: .6 }, { label: '낚시칼', item: 'knife', chance: .3 }]
     },
     hunter: {
         id: 'hunter', label: '사냥꾼', summary: '동물을 추적하고 사냥한다.', scenario: 'AIR',

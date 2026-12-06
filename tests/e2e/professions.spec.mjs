@@ -19,7 +19,7 @@ test('new run: choose a profession; only playable ones are listed; the choice is
   await page.getByRole('button', { name: '새 탐사', exact: true }).click();
   await expect(page.getByRole('heading', { name: '직업 선택' })).toBeVisible();
   const list = page.locator('.choices button');
-  await expect(list).toHaveText(['탐사 가이드', '식물학자', '동물학자', '탐사대 의료진', '목수', '요리사', '사냥꾼', '운동선수', '무직']);
+  await expect(list).toHaveText(['탐사 가이드', '식물학자', '동물학자', '탐사대 의료진', '목수', '요리사', '어부', '사냥꾼', '운동선수', '무직']);
   await expect(page.locator('#panel')).toContainText('항법 전문');
   await page.getByRole('button', { name: '식물학자', exact: true }).click();
   await expect(page.locator('#panel')).toContainText('전문 지식: 식물 식별');

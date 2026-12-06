@@ -510,3 +510,8 @@
 - 구현: `RADIO`, 아이템 `radio`, `RescueState.phase 'unrequested'`, 행동 `radio`(`beginSelf`), `Simulation.highGround()/acceptCall()/devRadio()`, 저장 검증(MIL 일정·이벤트·행동, SCHEMA 25 상위 호환), `specialProfessions()`, 현황·개발자 화면 문구. RULES 41.
 - 검증: `npx tsc --noEmit` 통과, `npm test` 149/149(`tests/mil.test.mjs`), `npx playwright test` 101 통과·2 건너뜀·WebKit 2건 간헐 실패(재실행 통과, 기존 알려진 문제).
 - 미검증: iPhone 실기기, MIL 난이도(능선까지 거리).
+
+## 낚시·어부 공개 — 2026-12-06
+- 변경: `FISH`, 아이템 `fishing_line`/`fish_raw`/`fish_cooked`, 제작 `fishing_line`, 행동 `fish`(가방 낚싯줄 `낚시`, 물가에서만), 구운 생선 문구. 어부 공개. 직업 화면 4열(10종이 iPhone SE 가로에서 스크롤 없이 보임 — 기존 레이아웃 검사는 패널 안 스크롤 잘림을 못 잡음). RULES 42, CONTENT 31.
+- 검증: `npx tsc --noEmit` 통과, `npm test` 151/151(`tests/fish.test.mjs`), `npx playwright test` 103 통과·2 건너뜀.
+- 미검증: 실기기, 낚시 확률 균형.

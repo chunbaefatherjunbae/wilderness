@@ -106,7 +106,8 @@ function validAction(a) {
         case 'craft': return x.target in RECIPES;
         case 'treat':
         case 'bandage':
-        case 'radio': return x.target === '';
+        case 'radio':
+        case 'fish': return x.target === '';
         case 'fill': return x.target === 'bottle' || x.target === 'rain';
         case 'search': return x.target === 'basecamp' || x.target === 'mate';
         case 'aid': return x.target === 'mate';

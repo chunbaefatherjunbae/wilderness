@@ -15,10 +15,10 @@ const run = (professionId, runId = 'run-p') => {
   return { s, sim: new Simulation(world, s) };
 };
 
-test('11 professions, valid data; EXP and AIR professions with working strengths are offered (fisher, soldier not yet)', () => {
+test('11 professions, valid data; EXP and AIR professions with working strengths are offered (soldier: special mode)', () => {
   assert.deepEqual(validateProfessions(), []);
   assert.equal(Object.keys(PROFESSIONS).length, 11);
-  assert.deepEqual(playableProfessions().map(p => p.id), ['guide', 'botanist', 'zoologist', 'medic', 'carpenter', 'cook', 'hunter', 'athlete', 'unemployed']);
+  assert.deepEqual(playableProfessions().map(p => p.id), ['guide', 'botanist', 'zoologist', 'medic', 'carpenter', 'cook', 'fisher', 'hunter', 'athlete', 'unemployed']);
   const soldier = PROFESSIONS.soldier;
   assert.ok(soldier.specialMode && soldier.scenario === 'MIL');
   assert.ok(soldier.gear.some(g => g.label === '무전기' && g.required && g.chance === 1), 'radio never lost at start');

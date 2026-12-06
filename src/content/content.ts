@@ -2,7 +2,7 @@
 import type { Kind } from '../world/world.js';
 import type { SkillId } from './professions.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked' | 'poncho' | 'leaf_cape' | 'jungle_hat' | 'radio';
+export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked' | 'poncho' | 'leaf_cape' | 'jungle_hat' | 'radio' | 'fishing_line' | 'fish_raw' | 'fish_cooked';
 /** Body slots for worn gear (GDD G06). Only some have items yet. */
 export type Slot = 'head' | 'face' | 'body' | 'legs' | 'hands' | 'feet' | 'waist' | 'back';
 export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', body: '상의', legs: '하의', hands: '손', feet: '발', waist: '허리', back: '등' };
@@ -28,6 +28,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   // Starting gear (M5). Each has a rule behind it: bearing (compass), cutting tool (knife), plant ID (guide), treatment (kit).
   compass: { id: 'compass', label: '나침반', massG: 60, volumeMl: 50, tags: ['compass'] },
   radio: { id: 'radio', label: '무전기', massG: 900, volumeMl: 600, tags: ['radio'] },
+  fishing_line: { id: 'fishing_line', label: '낚싯줄', massG: 60, volumeMl: 100, tags: ['fishing'] },
+  fish_raw: { id: 'fish_raw', label: '날생선', massG: 250, volumeMl: 300, tags: ['food', 'meat', 'raw'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 150_000 }, spoilMs: 43_200_000, dried: 'fish_cooked' },
+  fish_cooked: { id: 'fish_cooked', label: '구운 생선', massG: 200, volumeMl: 300, tags: ['food', 'meat'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 150_000 }, spoilMs: 172_800_000, from: 'fish_raw' },
   knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
   field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
   first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] },
@@ -77,7 +80,7 @@ export const FACILITIES = {
   // [임시] P3 animals 2nd: piles within radiusTiles of a cache are safe from monkeys (no inventory of its own).
   cache: { label: '보관함', radiusTiles: 1.5, sleepQuality: 1 }
 } as const;
-export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter' | 'bed' | 'cordage' | 'spear' | 'leaf_cape' | 'cache';
+export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter' | 'bed' | 'cordage' | 'spear' | 'leaf_cape' | 'cache' | 'fishing_line';
 /**
  * Role-based recipes (GDD G06): inputs name a tag, so any item with that tag can serve; tools are needed, not consumed.
  * [임시] P1 minimal set. Ignition for the campfire is not modelled yet (starting gear is decided in M5).
@@ -90,6 +93,7 @@ export const RECIPES: Record<RecipeId, RecipeDef> = {
   bed: { id: 'bed', label: '나뭇가지 잠자리', skill: 'building', inputs: [{ tag: 'wood', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'bed' } },
   cordage: { id: 'cordage', label: '노끈', skill: 'crafting', inputs: [{ tag: 'fiber', n: 3 }], tools: [], durationMs: 1_800_000, make: { item: 'cordage' } },
   spear: { id: 'spear', label: '나무창', skill: 'crafting', inputs: [{ tag: 'wood', n: 1 }, { tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 1_200_000, make: { item: 'spear' } },
+  fishing_line: { id: 'fishing_line', label: '낚싯줄', skill: 'crafting', inputs: [{ tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 900_000, make: { item: 'fishing_line' } },
   leaf_cape: { id: 'leaf_cape', label: '잎 망토', skill: 'crafting', inputs: [{ tag: 'fiber', n: 4 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { item: 'leaf_cape' } },
   cache: { id: 'cache', label: '보관함', skill: 'building', inputs: [{ tag: 'wood', n: 6 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { facility: 'cache' } }
 };
@@ -163,6 +167,11 @@ export const WRECK = {
  * and high ground (a ridge, or beside a viewpoint rock) and takes `callMs`; once accepted, help comes after `waitMs`
  * and the usual 72 h window follows. A second call never resets the wait. The radio is never destroyed: dropped, it stays.
  */
+/**
+ * [임시 2026-12-06] Fishing (P4 기본안, opens the fisher): with a fishing line by drinkable water, `ms` per try; a catch is one
+ * raw fish (cook it like meat). Hunting/fishing skill and aquatic knowledge raise the odds (run RNG per try).
+ */
+export const FISH = { ms: 1_800_000, base: .35, perHunt: .1, aquatic: .15, max: .85 };
 export const RADIO = { callMs: 600_000, waitMs: 72 * 3_600_000, viewpointTiles: 2 };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
