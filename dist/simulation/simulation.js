@@ -630,10 +630,15 @@ export class Simulation {
                 messages.push('손전등 배터리가 다 됐다.');
         }
         else if (this.torch()) {
+            if (s.torchMs === undefined)
+                messages.push('어두워 횃불에 불을 붙였다.');
             s.torchMs = (s.torchMs ?? TORCH.burnMs) - ms;
             if (s.torchMs <= 0) {
-                delete s.torchMs;
                 this.lose('torch_wood', 1);
+                if (s.bag.torch_wood)
+                    s.torchMs = TORCH.burnMs;
+                else
+                    delete s.torchMs;
                 messages.push(s.bag.torch_wood ? '횃불이 다 타서 새 횃불에 옮겨 붙였다.' : '횃불이 다 탔다.');
             }
         }

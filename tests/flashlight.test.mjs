@@ -60,6 +60,7 @@ test('torches: light the dark when there is no flashlight; each burns TORCH.burn
   const out = [];
   while (s.elapsedMs - start < TORCH.burnMs + 60_000) out.push(...sim.tick(0, 0));
   assert.equal(s.bag.torch_wood, 1, 'one burnt');
+  assert.equal(out.filter(m => m === '어두워 횃불에 불을 붙였다.').length, 1, 'lit once; the next catches from it');
   assert.ok(out.includes('횃불이 다 타서 새 횃불에 옮겨 붙였다.'));
   assert.ok(validState(s));
   s.bag.flashlight = 1;
