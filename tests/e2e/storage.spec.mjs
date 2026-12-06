@@ -1,4 +1,5 @@
 // Real IndexedDB in the browser: save format v9, P0 archiving, recovery, offline restore.
+import { GENERATOR_VERSION } from '../../dist/world/world.js';
 import { SCHEMA_VERSION } from '../../dist/storage/schema.js';
 import { RULES_VERSION, CONTENT_VERSION } from '../../dist/simulation/simulation.js';
 import { test, expect } from '@playwright/test';
@@ -22,7 +23,7 @@ test('new run is saved as schema v9 with run config, integer time, rescue schedu
   await pauseAndSave(page);
   const rec = await idb(page, 'get', 'active');
   expect(rec.schemaVersion).toBe(SCHEMA_VERSION);
-  expect(rec.current.config).toMatchObject({ seed: 'harvest', generatorVersion: 4, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 480, scenarioId: 'EXP', professionId: 'guide' });
+  expect(rec.current.config).toMatchObject({ seed: 'harvest', generatorVersion: GENERATOR_VERSION, rulesVersion: RULES_VERSION, contentVersion: CONTENT_VERSION, dayMinutes: 20, startMinuteOfDay: 480, scenarioId: 'EXP', professionId: 'guide' });
   expect(rec.current.config.runId).toMatch(/^[0-9a-f]{24}$/);
   expect(rec.current).toMatchObject({ lifecycle: 'active', outcome: null, removed: {}, placed: {}, action: null, rescue: { phase: 'waiting', openMs: 168 * 3.6e6, closeMs: 240 * 3.6e6, siteId: null } });
   expect(rec.current.events.map(e => e.type)).toEqual(['rescueOpen', 'rescueClose']);

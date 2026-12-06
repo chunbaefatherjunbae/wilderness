@@ -4,9 +4,10 @@ import { idb, pauseAndSave, resumeRun, seedActive, trackErrors } from './helpers
 import { CHUNK, TILE, World } from '../../dist/world/world.js';
 import { newState } from '../../dist/simulation/simulation.js';
 import { SCHEMA_VERSION } from '../../dist/storage/schema.js';
+import { random } from '../../dist/core/rng.js';
 
 const world = new World('art-pilot');
-const tree = world.nearby(25008, 25968, 1).find(e => e.id === '781:811:tree');
+const tree = world.nearby(25008, 25968, 400).find(e => e.kind === 'tree' && e.variant === 0 && random('tree-look', e.id) >= .32 && random('tree-mirror', e.id) >= .5 && !world.blocked(e.x, e.y - 21, {}) && !world.blocked(e.x, e.y + 21, {}));
 const preview = './?art=pilot';
 const capture = process.env.WILDERNESS_ART_CAPTURE;
 const assets = ['./art/pilot.png', './art/pilot.json'];
@@ -131,7 +132,7 @@ test('art frames keep their feet, depth, canopy fade and chunk lifecycle', async
   }, { entity: tree, span: CHUNK * TILE });
   expect(snapshot).toEqual({
     frontFrame: {
-      tree: ['entity:tree0', tree.x - 36, tree.y - 57, tree.y, 1],
+      tree: ['entity:tree0', tree.x - 36 * 2, tree.y - 57 * 2, tree.y, 1], // TREE_SCALE 2
       player: ['art-pilot', 'person:2:0', tree.x - 24, tree.y + 21 - 62, tree.y + 21],
     },
     canopy: { alpha: .35, playerDepth: tree.y - 21 }, alphaAfter: 1,

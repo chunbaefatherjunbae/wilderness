@@ -55,6 +55,58 @@ function treeSprite(v) {
             px(c, ['#557245', '#698657', '#3e5d38'][i % 3], 14 + random(k, 'leafx', i) * 43, 12 + random(k, 'leafy', i) * 34, 2, 2);
     });
 }
+// Extra tree shapes drawn in code (1x, scaled like atlas trees). Anchor: trunk base.
+const TREE_SHAPES = {
+    palm: { w: 64, h: 80, ax: 30, ay: 77 },
+    slender: { w: 44, h: 84, ax: 22, ay: 80 },
+};
+function palmSprite(v) {
+    const { w, h } = TREE_SHAPES.palm, k = 'palm' + v, lean = v % 2 ? -1 : 1;
+    return bitmap(w, h, c => {
+        px(c, '#1c2c21', 22, 75, 18, 5);
+        let top = { x: 30, y: 24 };
+        for (let y = 76; y > 24; y--) {
+            const x = 30 + Math.round(lean * ((76 - y) / 52) ** 2 * 7);
+            px(c, (y >> 2) % 2 ? '#7a6644' : '#5f4f35', x - 1, y, 4, 1);
+            px(c, '#9a8460', x, y, 1, 1);
+            top = { x: x + 1, y };
+        }
+        for (let i = 0; i < 9; i++) {
+            const a = (i / 9) * Math.PI * 2 + random(k, i, 'a') * .4, len = 20 + random(k, i, 'l') * 8;
+            for (let t = 2; t < len; t++) {
+                const x = top.x + Math.cos(a) * t, y = top.y + Math.sin(a) * t * .55 + (t / len) ** 2 * 10;
+                px(c, ['#2a4830', '#355735', '#46663d'][i % 3], x, y, 2, 2);
+                if (t % 2 && t < len - 2)
+                    px(c, '#56784a', x + Math.sin(a) * 2, y + 2, 1, 2);
+            }
+        }
+        px(c, '#4d3f2a', top.x - 2, top.y - 1, 4, 3);
+    });
+}
+function slenderSprite(v) {
+    const { w, h } = TREE_SHAPES.slender, k = 'slender' + v;
+    return bitmap(w, h, c => {
+        px(c, '#1c2c21', 13, 77, 18, 5);
+        px(c, '#5f5139', 20, 36, 5, 44);
+        px(c, '#857250', 21, 44, 1, 30);
+        const blobs = Array.from({ length: 34 }, (_, i) => ({ x: 22 + (random(k, i, 'x') - .5) * 26, y: 26 + (random(k, i, 'y') - .5) * 42, r: 5 + Math.floor(random(k, i, 'r') * 7) }));
+        for (const { x, y, r } of blobs)
+            px(c, '#122017', x - r / 2 - 1, y - r / 2 + 1, r + 5, r + 2); // dark rim, like the atlas trees
+        blobs.forEach(({ x, y, r }, i) => {
+            px(c, ['#1a2f22', '#213b29', '#2a4830', '#355735'][i % 4], x - r / 2, y - r / 2, r + 3, r);
+            px(c, ['#2c4a30', '#3a5c38'][i % 2], x - r / 2 + 1, y - r / 2 - 1, r, 2);
+        });
+        for (let i = 0; i < 18; i++)
+            px(c, ['#4a6a3e', '#577648'][i % 2], 10 + random(k, 'lx', i) * 24, 8 + random(k, 'ly', i) * 38, 2, 2);
+    });
+}
+/** Visual-only tree look from the entity id: shape, mirror, tint (never touches world rules). */
+function treeLook(e) {
+    const r = random('tree-look', e.id), m = random('tree-mirror', e.id) < .5;
+    const shape = r < .18 ? 'palm' : r < .32 ? 'slender' : undefined;
+    const tint = [0xffffff, 0xeef5e6, 0xdde8d6, 0xfff6e8][Math.floor(random('tree-tint', e.id) * 4)];
+    return { shape, mirror: m, tint };
+}
 function sprite(e) {
     const k = e.kind + e.variant;
     if (sprites.has(k))
@@ -226,8 +278,8 @@ const TILE_COLUMNS = TERRAINS.length * VARIANTS;
 const edgeIndex = (terrain, mask) => TILE_COLUMNS + EDGE_TERRAINS.indexOf(terrain) * 15 + mask - 1;
 // The 24×36 explorer is drawn at 2× (whole pixels stay crisp) so it reads larger than bushes and props (user review 2026-12-06).
 const PERSON_SCALE = 2;
-// Scale baseline (2026-12-06): 2x trees (explorer pixel size) bury the floor at the current tree density; kept 1x until density is decided.
-const TREE_SCALE = 1;
+// Scale baseline (2026-12-06): trees share the explorer's 2x pixel size and stand ~2.4x their height (sparse: world v5).
+const TREE_SCALE = 2;
 const PILOT_FLOOR = 'tile:forest:0', PILOT_TREE = 'entity:tree0', PILOT_PERSON = 'person:2:0';
 function ringBitmap() {
     return bitmap(36, 20, c => {
@@ -384,18 +436,24 @@ export class Renderer {
         map.createLayer(0, map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0), cx * span, cy * span).setDepth(-1);
         const ims = new Map();
         for (const e of world.chunk(cx, cy)) {
-            const key = `entity:${e.kind}${e.variant}`;
+            const tree = e.kind === 'tree', look = tree ? treeLook(e) : undefined;
+            const key = look?.shape ? `${look.shape}${e.variant % 2}` : `entity:${e.kind}${e.variant}`;
             const pilot = this.pilotTree && key === PILOT_TREE;
             // The atlas stone is a tile-sized boulder; a pick-up stone uses the small code sprite (scale review 2026-12-06).
             const artKey = e.kind !== 'stone' && this.woodland?.has(key) ? key : undefined;
             const art = artKey ? this.woodland.get(artKey) : undefined;
             if (!pilot && !art && !scene.textures.exists(key))
-                scene.textures.addCanvas(key, sprite(e));
-            const tree = e.kind === 'tree';
-            const k = tree ? TREE_SCALE : 1;
-            const ax = (art ? art.pivotX * art.width : tree ? 36 : 24) * k;
-            const ay = (art ? art.pivotY * art.height : tree ? 57 : 30) * k;
+                scene.textures.addCanvas(key, look?.shape === 'palm' ? palmSprite(e.variant % 2) : look?.shape === 'slender' ? slenderSprite(e.variant % 2) : sprite(e));
+            const k = tree ? TREE_SCALE : 1, shape = look?.shape && TREE_SHAPES[look.shape];
+            const w = art ? art.width : shape ? shape.w : tree ? 72 : 48;
+            let ax = art ? art.pivotX * art.width : shape ? shape.ax : tree ? 36 : 24;
+            const ay = (art ? art.pivotY * art.height : shape ? shape.ay : tree ? 57 : 30) * k;
+            if (look?.mirror)
+                ax = w - ax; // flipX mirrors around the frame, so the trunk anchor mirrors too
+            ax *= k;
             const image = scene.add.image(Math.round(e.x - ax), Math.round(e.y - ay), art ? WOODLAND : pilot ? PILOT : key, art ? artKey : pilot ? key : undefined);
+            if (look)
+                image.setFlipX(look.mirror).setTint(look.tint);
             ims.set(e.id, image.setOrigin(0).setScale(k).setDepth(e.y).setVisible(!isRemoved(removed, e)));
         }
         this.loaded.set(cy * CHUNKS + cx, { key: `${cx},${cy}`, map, ims });
@@ -475,9 +533,7 @@ export class Renderer {
                 const im = this.image(e);
                 if (!im)
                     continue;
-                const hidesPlayer = im.texture.key === WOODLAND
-                    ? p.x + 8 > im.x && p.x - 8 < im.x + im.displayWidth && p.y > im.y && p.y < e.y + 3
-                    : Math.abs(e.x - p.x) < 30 * TREE_SCALE && p.y > e.y - 47 * TREE_SCALE && p.y < e.y + 3;
+                const hidesPlayer = p.x + 8 > im.x && p.x - 8 < im.x + im.displayWidth && p.y > im.y && p.y < e.y + 3;
                 if (hidesPlayer)
                     this.faded.push(im.setAlpha(.35));
             }

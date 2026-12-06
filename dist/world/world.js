@@ -1,6 +1,6 @@
 import { hash, random } from '../core/rng.js';
 /** Bump when terrain/entity generation output changes for the same seed. Saved runs from another version cannot resume. v3: two fruit species. */
-export const GENERATOR_VERSION = 4;
+export const GENERATOR_VERSION = 5;
 /** 1024 x 1024 tiles (P1 decision 2026-12-05): straight crossing ~8 game h at the 20-minute day. */
 export const TILE = 32, CHUNK = 16, SIZE = 1024, WORLD = SIZE * TILE, CHUNKS = SIZE / CHUNK;
 const TERRAINS = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge', 'sea', 'sand'];
@@ -433,7 +433,8 @@ export class World {
                 const p = { x: (x + .5) * TILE, y: (y + .5) * TILE };
                 let kind;
                 if (type === 'forest')
-                    kind = r < .27 ? 'tree' : r < .34 ? 'bush' : r < .39 ? 'branch' : r < .42 ? 'fruit' : r < .445 ? 'stone' : undefined;
+                    kind = r < .05 ? 'tree' : r < .16 ? 'bush' : r < .21 ? 'branch' : r < .24 ? 'fruit' : r < .265 ? 'stone' : undefined;
+                // v5: trees drawn 2x (scale baseline) so far fewer of them (27% -> 5%); more undergrowth; item odds unchanged.
                 else if (type === 'clearing' || type === 'ridge' || type === 'mud')
                     kind = r < .035 ? 'stone' : r < .07 ? 'branch' : r < .095 ? 'fruit' : undefined;
                 else if (type === 'sand')
