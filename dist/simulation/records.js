@@ -6,11 +6,13 @@ const DAY = 24 * 3_600_000;
 export const ACHIEVEMENTS = [
     { id: 'first_rescue', label: '첫 생환', note: '구조대와 만나 섬을 벗어났다.', done: r => r.some(rescued) },
     { id: 'week', label: '일주일', note: '한 회차에서 7일을 버텼다.', done: r => r.some(s => s.elapsedMs >= 7 * DAY) },
-    { id: 'boar', label: '멧돼지 사냥', note: '창으로 멧돼지를 잡았다.', done: r => r.some(s => Object.keys(s.culled ?? {}).length > 0) },
+    { id: 'boar', label: '멧돼지 사냥', note: '창으로 멧돼지를 잡았다.', done: r => r.some(s => Object.keys(s.culled ?? {}).some(k => k.startsWith('boar:'))) }, // culled also holds picked palms
     { id: 'together', label: '함께 나가다', note: '돌봐 준 동료와 함께 구조되었다.', done: r => r.some(s => rescued(s) && s.mate === 'helped') },
     { id: 'salvage', label: '흩어진 물자', note: '탐사대 야영지나 추락 잔해를 뒤졌다.', done: r => r.some(s => s.campLooted) },
     { id: 'radio', label: '교신 성공', note: '특수모드에서 무전으로 구조 요청을 접수시켰다.', done: r => r.some(s => s.config.scenarioId === 'MIL' && s.rescue.openMs > 0) },
     { id: 'far', label: '먼 길', note: '한 회차에서 1000칸 넘게 걸었다.', done: r => r.some(s => s.distance >= 1000 * TILE) },
+    { id: 'fever', label: '열병을 이겨내다', note: '모기가 옮긴 열병을 앓고도 생환했다.', done: r => r.some(s => rescued(s) && !!s.seen?.includes('mosquito')) },
+    { id: 'shore', label: '바닷가 사람', note: '썰물 때 조개를 캤다.', done: r => r.some(s => !!s.seen?.includes('clam')) },
     { id: 'hard_rescue', label: '극한 생환', note: '극한 난이도에서 생환했다.', done: r => r.some(s => rescued(s) && s.config.difficulty === 'hard') },
     { id: 'all_stories', label: '세 갈래 길', note: '탐사대·추락·특수모드에서 모두 생환했다.', done: r => ['EXP', 'AIR', 'MIL'].every(k => r.some(s => rescued(s) && s.config.scenarioId === k)) },
 ];

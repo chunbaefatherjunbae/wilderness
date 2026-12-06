@@ -139,7 +139,7 @@ test('records screen opens from home and shows stats and achievements (empty led
   await page.getByRole('button', { name: '기록', exact: true }).click();
   await expect(page.getByRole('heading', { name: '기록' })).toBeVisible();
   await expect(page.locator('#panel')).toContainText('끝난 회차');
-  await expect(page.locator('#panel')).toContainText('업적 0/9');
+  await expect(page.locator('#panel')).toContainText('업적 0/11');
   await expect(page.locator('#panel')).toContainText('도감 0/20');
   await page.getByRole('button', { name: '돌아가기', exact: true }).click();
   await expect(page.getByRole('button', { name: '새 탐사', exact: true })).toBeVisible();
