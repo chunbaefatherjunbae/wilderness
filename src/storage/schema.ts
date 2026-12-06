@@ -1,6 +1,6 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
-import { FLASHLIGHT, RADIO, WET, CHILL, ITEMS, RECIPES, SLOT_LABEL, type ItemDef, type ItemId } from '../content/content.js';
+import { BOTTLE, FACILITIES, FLASHLIGHT, RADIO, WET, CHILL, ITEMS, RECIPES, SLOT_LABEL, type ItemDef, type ItemId } from '../content/content.js';
 import { PROFESSIONS, allocationProblem } from '../content/professions.js';
 import { traitProblem } from '../content/traits.js';
 import { validBody } from '../simulation/body.js';
@@ -37,6 +37,7 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v24: state.animals, state.culled (boars; rules v32, content v23).
  * v25: state.mate (an injured expedition mate; rules v37, content v28).
  * v25 (same format, superset 2026-12-06): rescue.phase 'unrequested' and the 'radio' action for MIL (rules v41); optional state.seen (codex). Older v25 saves stay valid.
+ * v25 (same format, superset 2026-12-06): bottles in quarters (new item ids), the 'collector' facility, fill targets a bottle id. Older v25 saves stay valid.
  * v4-v22 were short-lived development builds: archived with an explanation, not migrated.
  */
 export const SCHEMA_VERSION = 25;
@@ -102,7 +103,7 @@ function validAction(a: unknown) {
     case 'stoke': case 'ignite': return /^campfire:\d+$/.test(x.target);
     case 'craft': return x.target in RECIPES;
     case 'treat': case 'bandage': case 'radio': case 'fish': return x.target === '';
-    case 'fill': return x.target === 'bottle' || x.target === 'rain';
+    case 'fill': return x.target in BOTTLE || x.target === 'rain'; // 'rain': a pre-collector held-up rain catch (fails safely on completion)
     case 'search': return x.target === 'basecamp' || x.target === 'mate';
     case 'aid': return x.target === 'mate';
     case 'boil': return /^campfire:\d+$/.test(x.target);
@@ -145,9 +146,10 @@ function validPlaced(s: State) {
     for (const p of list as unknown[]) {
       if (!record(p) || typeof p.id !== 'string' || ids.has(p.id)) return false;
       ids.add(p.id);
-      const x = p.x as number, y = p.y as number, m = /^(pile|campfire|shelter|bed|cache):(\d+)$/.exec(p.id);
+      const x = p.x as number, y = p.y as number, m = /^(pile|campfire|shelter|bed|cache|collector):(\d+)$/.exec(p.id);
       if (!m || m[1] !== p.kind || Number(m[2]) >= s.nextSeq || ![x, y].every(Number.isFinite) || x < 0 || y < 0 || x >= WORLD || y >= WORLD || chunkKeyAt(x, y) !== key) return false;
       if (p.kind === 'pile' && !(typeof p.item === 'string' && p.item in ITEMS && positiveInt(p.n) && validAges(p.ages, ITEMS[p.item as ItemId], p.n as number, s.elapsedMs))) return false;
+      if (p.kind === 'collector' && !(nonNegativeInt(p.rainMs) && (p.rainMs as number) <= FACILITIES.collector.capQ * FACILITIES.collector.rainMsPerQ)) return false;
       if (p.kind === 'campfire' && !(nonNegativeInt(p.fuelUntilMs) && (p.ready === undefined || p.ready === true))) return false;
     }
   }

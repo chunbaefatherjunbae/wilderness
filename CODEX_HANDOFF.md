@@ -106,3 +106,10 @@
 - 기준: 1 아트 픽셀 = 1 월드 단위(카메라가 확대), 기존 Redshrike 숲·탐사대원(24×36) 색감과 맞춤, 습하고 그늘진 열대우림(GDD 배경 [합의]).
 - 통합: 아틀라스는 `art/direction/build-wilderness.mjs`로 `public/art/woodland.png/json`에 묶음(`add(key, img, anchor)`). 렌더러는 아틀라스에 키가 있으면 자동으로 우선 사용(`this.woodland?.has(key)`). 새 키 예: `entity:wreck`, `entity:boar0`(현재 boar는 별도 텍스처 — `syncAnimals` 확인).
 - 검증: `npx tsc --noEmit`, `npm test`, `npx playwright test`(art.spec 기준값이 프레임 이름·좌표를 비교하므로 함께 갱신), 화면 캡처로 확인 후 배포.
+
+## 물병 25% 단위·빗물 받이·증상 명사 (2026-12-06)
+- 사용자 지적: "목이 마르다 대신 갈증처럼 상태로만", "빗물 받기는 설치형", "물을 나눠 채우고 마시기". 셋 다 반영.
+- 증상: `body.ts` WORDS, `injury.ts` injurySymptoms를 명사형으로. 사건 알림 문장(예: '배가 아프고 메스껍다.')은 상태 표시가 아니라 그대로 둠.
+- 물: `content.ts` `BOTTLE`(아이템 id와 칸 수·깨끗함), `BOTTLE_Q_MS`, `bottleId()`; 새 id `bottle_raw_1q/_3q`, `bottle_boiled_1q/_3q`(기존 id 유지, 라벨에 %). `returns`/`half` 필드 삭제. 시설 `collector`(`Placed.rainMs`, `FACILITIES.collector`, 레시피, `render.ts` 코드 그림). `RAIN_CATCH`와 'rain' 채우기 삭제(옛 저장의 진행 중 'rain'은 검증 통과, 완료 시 "채울 물병이 없다"로 안전 실패). 저장 형식 v25 상위 호환 확장, RULES 43, CONTENT 32.
+- 검증: `npx tsc --noEmit` 통과, `npm test` 154/154(물·날씨 테스트를 새 규칙으로 교체), `npx playwright test` 105 통과·2 건너뜀.
+- 미검증: 빗물 받이 그림을 화면에서 직접 보지 않음(타입·단위 테스트만), 실기기. 수치 전부 [임시].

@@ -192,6 +192,14 @@ case 'bush':
         p('#6e563a', 10, 18, 28, 14);
         for (let i = 0; i < 4; i++) p('#8b7755', 10, 19 + i * 4, 28, 2);
         p('#c9b98f', 22, 18, 3, 14); // cord
+        break; case 'collector':
+        // Rain catch: four stakes holding a sagging leaf basin; water shows once a quarter bottle has collected.
+        p('#22301f', 8, 32, 32, 4);
+        for (const x of [10, 36]) p('#6e563a', x, 16, 3, 17);
+        p('#3e5d38', 9, 16, 31, 4);
+        p('#557245', 12, 20, 25, 4);
+        p('#3e5d38', 16, 24, 17, 2);
+        if (e.variant) p('#7b9c92', 14, 18, 21, 2);
         break; case 'rescue':
         // Signal marker: pole with an orange panel and a stone ring (readable from a distance, ART_GUIDE contrast).
         p('#2b362a', 8, 31, 32, 5);
@@ -554,10 +562,10 @@ export class Renderer {
   }
   private syncPlaced(sim: Simulation) {
     const scene = this.scene!, s = sim.state, seen = new Set<string>();
-    const look: Record<ItemId, Entity['kind']> = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile', bottle: 'pile', bottle_raw: 'pile', bottle_boiled: 'pile', bottle_raw_half: 'pile', bottle_boiled_half: 'pile', backpack: 'pile', fruit_red_dried: 'pile', fruit_yellow_dried: 'pile', rope: 'pile', forage_kit: 'pile', bandage: 'pile', gloves: 'pile', boots: 'pile', fiber: 'pile', cordage: 'pile', flashlight: 'pile', matches: 'pile', spear: 'pile', meat_raw: 'pile', meat_cooked: 'pile', poncho: 'pile', leaf_cape: 'pile', jungle_hat: 'pile', radio: 'pile', fishing_line: 'pile', fish_raw: 'pile', fish_cooked: 'pile' };
+    const look: Record<ItemId, Entity['kind']> = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile', bottle: 'pile', bottle_raw: 'pile', bottle_boiled: 'pile', bottle_raw_half: 'pile', bottle_boiled_half: 'pile', bottle_raw_1q: 'pile', bottle_raw_3q: 'pile', bottle_boiled_1q: 'pile', bottle_boiled_3q: 'pile', backpack: 'pile', fruit_red_dried: 'pile', fruit_yellow_dried: 'pile', rope: 'pile', forage_kit: 'pile', bandage: 'pile', gloves: 'pile', boots: 'pile', fiber: 'pile', cordage: 'pile', flashlight: 'pile', matches: 'pile', spear: 'pile', meat_raw: 'pile', meat_cooked: 'pile', poncho: 'pile', leaf_cape: 'pile', jungle_hat: 'pile', radio: 'pile', fishing_line: 'pile', fish_raw: 'pile', fish_cooked: 'pile' };
     for (const c of this.loaded.values()) for (const p of s.placed[c.key] ?? []) {
       seen.add(p.id);
-      const kind = p.kind === 'pile' ? look[p.item] : p.kind, variant = p.kind === 'campfire' && sim.lit(p) ? 1 : 0, key = `placed:${kind}${variant}`;
+      const kind = p.kind === 'pile' ? look[p.item] : p.kind, variant = (p.kind === 'campfire' && sim.lit(p)) || (p.kind === 'collector' && p.rainMs >= FACILITIES.collector.rainMsPerQ) ? 1 : 0, key = `placed:${kind}${variant}`;
       if (!scene.textures.exists(key)) scene.textures.addCanvas(key, sprite({ id: key, kind, x: 0, y: 0, radius: 0, variant }));
       const im = this.placed.get(p.id) ?? scene.add.image(0, 0, key).setOrigin(0);
       if (SMALL_THINGS.includes(p.kind)) im.setAlpha(fade(im.alpha, sim.sees(p.x, p.y)));

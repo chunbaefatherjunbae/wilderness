@@ -22,7 +22,7 @@ test('drain: integer, clamped, activity-scaled; health only falls while somethin
   assert.equal(drain({ ...START, water: 0 }, H, 'idle').health, START.health - 4 * H, 'no water: ~18 h to collapse from full');
   assert.ok(speedFactor(b) >= .4);
   assert.deepEqual(symptoms({ ...MAX, fatigue: 0, sick: 0 }), []);
-  assert.ok(symptoms({ ...MAX, fatigue: 0, sick: 0, water: 0 }).includes('탈수로 어지럽다'));
+  assert.ok(symptoms({ ...MAX, fatigue: 0, sick: 0, water: 0 }).includes('탈수'));
 });
 
 test('one real second idle drains exactly 72 game s of water; walking drains more and slows when exhausted', () => {
@@ -46,7 +46,7 @@ test('no water: warnings come first, then death with a cause; the end is termina
   while (s.lifecycle === 'active') warnings.push(...sim.tick(0, 0));
   assert.equal(s.outcome.kind, 'dead');
   assert.match(s.outcome.cause, /탈수/);
-  assert.ok(warnings.includes('몸 상태가 나쁘다') && warnings.includes('의식이 흐려진다'), warnings.join());
+  assert.ok(warnings.includes('쇠약') && warnings.includes('의식 흐림'), warnings.join());
   assert.ok(s.elapsedMs > 10 * H, 'not sudden: hours of warning');
   assert.ok(validState(JSON.parse(JSON.stringify(s))));
 });

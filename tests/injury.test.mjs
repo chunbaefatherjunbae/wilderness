@@ -38,8 +38,8 @@ test('legs slow walking, hands slow handwork; symptoms put bleeding first', () =
   assert.equal(walkFactor([hurt('footL', 'sprain'), hurt('footR', 'sprain'), hurt('legL', 'cut')]), .4);
   assert.equal(workFactor([hurt('footL', 'sprain')]), 1);
   assert.ok(workFactor([hurt('handL', 'cut')]) > 1 && workFactor([hurt('handL', 'cut'), hurt('handR', 'cut'), hurt('armL', 'sprain')]) === 2);
-  assert.deepEqual(injurySymptoms([hurt('legR', 'bruise'), hurt('footL', 'sprain'), hurt('handR', 'cut')]), ['오른손 상처에서 피가 난다', '왼발목이 붓고 아프다', '오른다리에 멍이 들었다']);
-  assert.deepEqual(injurySymptoms([{ ...hurt('legL', 'sprain') }]), ['왼다리가 붓고 아프다']);
+  assert.deepEqual(injurySymptoms([hurt('legR', 'bruise'), hurt('footL', 'sprain'), hurt('handR', 'cut')]), ['오른손 출혈', '왼발목 염좌', '오른다리 타박상']);
+  assert.deepEqual(injurySymptoms([{ ...hurt('legL', 'sprain') }]), ['왼다리 염좌']);
 });
 
 test('simulation: bleeding costs health and can kill; a hand cut slows picking; saves validate injuries', () => {
@@ -60,5 +60,5 @@ test('simulation: bleeding costs health and can kill; a hand cut slows picking; 
   for (let i = 0; i < 300 && d.s.lifecycle === 'active'; i++) d.sim.tick(0, 0);
   assert.equal(d.s.lifecycle, 'ended');
   assert.match(d.s.outcome.cause, /피를 많이 흘려/);
-  assert.match(d.sim.symptoms()[0], /피가 난다/);
+  assert.match(d.sim.symptoms()[0], /출혈/);
 });

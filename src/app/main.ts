@@ -1,6 +1,6 @@
 import { World, TILE } from '../world/world.js';
 import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type Character, type OutcomeKind, type State } from '../simulation/simulation.js';
-import { ENTITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER, type ItemId, type RecipeId, type Slot } from '../content/content.js';
+import { BOTTLE, ENTITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER, type ItemId, type RecipeId, type Slot } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem, type TraitId } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, specialProfessions, skillPointsLeft, type Attributes, type ProfessionId, type ScenarioId, type SkillId } from '../content/professions.js';
 import { clockAt, duration, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
@@ -577,7 +577,7 @@ function showPanel(name: string, reason = '') {
     const skip = (ms: number, keep = false) => () => devDone(sim!.devSkip(ms, keep));
     buttons(button('+1시간', skip(HOUR_MS)), button('+6시간', skip(6 * HOUR_MS)), button('+1일', skip(24 * HOUR_MS)));
     buttons(s.rescue.phase === 'unrequested' ? button('무전 요청 접수', () => devDone([sim!.devRadio()])) : s.rescue.phase === 'waiting' ? button('구조 통보까지', skip(s.rescue.openMs - s.elapsedMs, true)) : button('구조 지점으로', () => devDone([sim!.devToSite()])),
-      button('몸 회복', () => devDone([sim!.devHeal()])), button('물자 받기', () => devDone((['branch', 'stone', 'fruit_red', 'fruit_yellow'] as const).map(k => sim!.devGive(k, 4)).concat(s.bag.bottle || s.bag.bottle_raw || s.bag.bottle_boiled || s.bag.bottle_raw_half || s.bag.bottle_boiled_half ? [] : [sim!.devGive('bottle', 1)]))));
+      button('몸 회복', () => devDone([sim!.devHeal()])), button('물자 받기', () => devDone((['branch', 'stone', 'fruit_red', 'fruit_yellow'] as const).map(k => sim!.devGive(k, 4)).concat((Object.keys(BOTTLE) as ItemId[]).some(k => s.bag[k]) ? [] : [sim!.devGive('bottle', 1)]))));
     paragraph('시간 건너뛰기는 실제 규칙대로 몸이 소모돼(사망 가능). \'구조 통보까지\'만 몸을 유지해.', true);
     buttons(button('돌아가기', () => showPanel('pause')));
   } else if (name === 'bag') {
@@ -590,7 +590,7 @@ function showPanel(name: string, reason = '') {
       showPanel('bag');
       void save(); // instant changes are saved at once, not only when the panel closes
     }));
-    const act = (kind: 'eat' | 'treat' | 'fill' | 'boil' | 'dry' | 'bandage' | 'radio' | 'fish', label: string, k: ItemId | 'rain') => button(label, () => {
+    const act = (kind: 'eat' | 'treat' | 'fill' | 'boil' | 'dry' | 'bandage' | 'radio' | 'fish', label: string, k: ItemId) => button(label, () => {
       play();
       if (sim) toast(sim.beginSelf(kind, k));
       updateHud();
@@ -599,9 +599,8 @@ function showPanel(name: string, reason = '') {
     const uses = (k: ItemId) => [
       ...(ITEMS[k].food ? [act('eat', ITEMS[k].food!.energyMs ? '먹기' : '마시기', k)] : []),
       ...(k === 'first_aid_kit' && (s.body.sick || s.injuries.length) ? [act('treat', '치료', k)] : []),
-      ...(k === 'bottle' && sim!.waterNear() ? [act('fill', '물 담기', k)] : []),
-      ...(k === 'bottle' && sim!.raining() ? [act('fill', '빗물 받기', 'rain')] : []),
-      ...((k === 'bottle_raw' || k === 'bottle_raw_half') && sim!.fireNear() ? [act('boil', '끓이기', k)] : []),
+      ...(BOTTLE[k] && BOTTLE[k].q < 4 && (sim!.collectorNear() || sim!.waterNear()) ? [act('fill', sim!.collectorNear() ? '빗물 담기' : '물 담기', k)] : []),
+      ...(BOTTLE[k] && !BOTTLE[k].clean && sim!.fireNear() ? [act('boil', '끓이기', k)] : []),
       ...(k === 'bandage' && s.injuries.some(i => i.kind === 'cut') ? [act('bandage', '감기', k)] : []),
       ...(k === 'radio' && s.rescue.phase === 'unrequested' ? [act('radio', '구조 요청', k)] : []),
       ...(k === 'fishing_line' && sim!.waterNear() ? [act('fish', '낚시', k)] : []),
@@ -612,7 +611,7 @@ function showPanel(name: string, reason = '') {
       })] : []),
       ...(ITEMS[k].dried && sim!.fireNear() && sim!.freshCount(k) ? [act('dry', ITEMS[k].tags.includes('meat') ? '굽기' : '말리기', k)] : [])
     ];
-    const note = (k: ItemId) => [sim!.foodNote(k), sim!.freshNote(k), k === 'bottle_raw' || k === 'bottle_raw_half' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : k === 'flashlight' ? (s.battery ? `어두우면 저절로 켜진다. 배터리 약 ${Math.ceil(s.battery / 3_600_000)}시간 남음.` : '배터리가 다 됐다.') : ITEM_NOTE[k] ?? ''].filter(Boolean).join(' ');
+    const note = (k: ItemId) => [sim!.foodNote(k), sim!.freshNote(k), BOTTLE[k] && !BOTTLE[k].clean ? '끓이지 않은 물. 마시면 탈이 날 수 있다. 목마른 만큼만 마신다.' : k === 'bottle' ? '물가나 빗물 받이에서 물을 담을 수 있다.' : BOTTLE[k] ? '목마른 만큼만 마시고 나머지는 남긴다.' : k === 'flashlight' ? (s.battery ? `어두우면 저절로 켜진다. 배터리 약 ${Math.ceil(s.battery / 3_600_000)}시간 남음.` : '배터리가 다 됐다.') : ITEM_NOTE[k] ?? ''].filter(Boolean).join(' ');
     // One item per row (the list scrolls; the footer buttons stay pinned).
     for (const [k, n] of entries) row(`${ITEMS[k].label} ${n}개`, note(k), ...uses(k), button('내려놓기', () => {
       if (sim) toast(sim.drop(k, 1));

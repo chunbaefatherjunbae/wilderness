@@ -21,7 +21,7 @@ test('rule: a dirty cut festers when the countdown ends: longer, slower healing;
   assert.equal(l[0].dirtyMs, 0);
   assert.equal(l[0].healMs, INJURY.cut.healMs - INFECT.afterMs + INFECT.extraHealMs);
   assert.equal(healInjuries(l, H, false)[0].healMs, l[0].healMs - H * INFECT.healRate);
-  assert.equal(injurySymptoms(l)[0], '왼손 상처가 곪아 열이 난다');
+  assert.equal(injurySymptoms(l)[0], '왼손 상처 감염');
   assert.ok(validInjuries(l));
   for (const bad of [{ ...l[0], dirtyMs: 5 }, { ...l[0], infected: 'yes' }, { ...hurt('footL', 'sprain'), infected: true }, { ...cut, dirtyMs: INFECT.afterMs + 1 }]) assert.equal(validInjuries([bad]), false, JSON.stringify(bad));
   // Merging: a festering wound stays festering; otherwise the earliest pending infection wins.
@@ -59,7 +59,7 @@ test('simulation: festering wakes the sleeper, brings fever (health loss, no rec
   assert.ok(out.includes('상처가 곪아 열이 오른다. 응급처치로 소독해야 한다.'), out.join('|'));
   assert.ok(s.elapsedMs <= INFECT.afterMs + 60_000);
   assert.equal(festering(s.injuries), 1);
-  assert.match(sim.symptoms()[0], /곪아 열이 난다/);
+  assert.match(sim.symptoms()[0], /상처 감염/);
   assert.ok(validState(s));
   const before = s.body.health;
   sim.beginSelf('rest', 1);

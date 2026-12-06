@@ -73,7 +73,7 @@ test('toxic fruit: delayed onset queued once, survives save, then illness; the o
   while (!copy.body.sick) msgs.push(...sim2.tick(0, 0));
   assert.equal(copy.elapsedMs, ev[0].at);
   assert.ok(msgs.includes('배가 아프고 메스껍다.'));
-  assert.ok(symptoms(copy.body).includes('배가 아프고 메스껍다'));
+  assert.ok(symptoms(copy.body).includes('배탈'));
   assert.equal(copy.events.filter(e => e.type === 'poison').length, 0, 'fires once');
   // Illness costs water and health and blocks recovery; it can kill with its own cause.
   const sick = drain({ ...START, sick: 10 * H }, H, 'idle');

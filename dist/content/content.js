@@ -21,7 +21,6 @@ export const ITEMS = {
     knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
     field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
     first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] },
-    // [임시] P2-M4 water: one bottle in three states. Filling and boiling swap the item; drinking returns the empty bottle.
     // [임시] P2 storage gear: a worn pack adds 7 L and 3 kg of comfortable load; its own volume is the folded size (in the bag).
     backpack: { id: 'backpack', label: '배낭', massG: 900, volumeMl: 500, tags: ['pack'], pack: { volumeMl: 7000, comfortG: 3000 }, wear: 'back' },
     // [임시] Worn protection (WEAR): gloves guard the hands, boots steady the feet.
@@ -47,11 +46,26 @@ export const ITEMS = {
     forage_kit: { id: 'forage_kit', label: '채집 도구', massG: 400, volumeMl: 600, tags: ['forage_tool'] },
     bandage: { id: 'bandage', label: '붕대', massG: 30, volumeMl: 60, tags: ['medical'] },
     bottle: { id: 'bottle', label: '빈 물병', massG: 150, volumeMl: 1100, tags: ['container'] },
-    bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle', half: 'bottle_raw_half' },
-    bottle_raw_half: { id: 'bottle_raw_half', label: '반 남은 물병(떠 온 물)', massG: 650, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 10_800_000, durationMs: 30_000, raw: true }, returns: 'bottle' },
-    bottle_boiled: { id: 'bottle_boiled', label: '물병(깨끗한 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle', half: 'bottle_boiled_half' },
-    bottle_boiled_half: { id: 'bottle_boiled_half', label: '반 남은 물병(깨끗한 물)', massG: 650, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 10_800_000, durationMs: 30_000 }, returns: 'bottle' }
+    bottle_raw_1q: { id: 'bottle_raw_1q', label: '물병(떠 온 물 25%)', massG: 400, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 5400000, durationMs: 30_000, raw: true } },
+    bottle_raw_half: { id: 'bottle_raw_half', label: '물병(떠 온 물 50%)', massG: 650, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 10800000, durationMs: 30_000, raw: true } },
+    bottle_raw_3q: { id: 'bottle_raw_3q', label: '물병(떠 온 물 75%)', massG: 900, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 16200000, durationMs: 30_000, raw: true } },
+    bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물 100%)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21600000, durationMs: 30_000, raw: true } },
+    bottle_boiled_1q: { id: 'bottle_boiled_1q', label: '물병(깨끗한 물 25%)', massG: 400, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 5400000, durationMs: 30_000 } },
+    bottle_boiled_half: { id: 'bottle_boiled_half', label: '물병(깨끗한 물 50%)', massG: 650, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 10800000, durationMs: 30_000 } },
+    bottle_boiled_3q: { id: 'bottle_boiled_3q', label: '물병(깨끗한 물 75%)', massG: 900, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 16200000, durationMs: 30_000 } },
+    bottle_boiled: { id: 'bottle_boiled', label: '물병(깨끗한 물 100%)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21600000, durationMs: 30_000 } }
 };
+/**
+ * [임시 2026-12-06, owner: fill and drink in parts] One bottle, filled in quarters (25% = 1.5 h of water), raw or clean.
+ * Filling, boiling and drinking swap the item for another level: the bottle count never changes.
+ */
+export const BOTTLE = {
+    bottle: { q: 0, clean: true },
+    bottle_raw_1q: { q: 1, clean: false }, bottle_raw_half: { q: 2, clean: false }, bottle_raw_3q: { q: 3, clean: false }, bottle_raw: { q: 4, clean: false },
+    bottle_boiled_1q: { q: 1, clean: true }, bottle_boiled_half: { q: 2, clean: true }, bottle_boiled_3q: { q: 3, clean: true }, bottle_boiled: { q: 4, clean: true }
+};
+export const BOTTLE_Q_MS = 5_400_000;
+export const bottleId = (q, clean) => Object.keys(BOTTLE).find(k => BOTTLE[k].q === q && (!q || BOTTLE[k].clean === clean));
 /** [임시] Carrying (GDD G06): volume is a hard limit (no room = refused), mass over `comfortG` is overload, over `maxG` refused. */
 export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };
 /**
@@ -64,7 +78,9 @@ export const FACILITIES = {
     // [임시] P2 camp facility: a raised bed of branches keeps you off the wet ground.
     bed: { label: '나뭇가지 잠자리', radiusTiles: 1, sleepQuality: 1.2 },
     // [임시] P3 animals 2nd: piles within radiusTiles of a cache are safe from monkeys (no inventory of its own).
-    cache: { label: '보관함', radiusTiles: 1.5, sleepQuality: 1 }
+    cache: { label: '보관함', radiusTiles: 1.5, sleepQuality: 1 },
+    // [임시 2026-12-06] Installed rain catch: fills while it rains (storm twice as fast), holds capQ quarters; fill a bottle beside it.
+    collector: { label: '빗물 받이', radiusTiles: 1.5, sleepQuality: 1, capQ: 8, rainMsPerQ: 600_000 }
 };
 export const RECIPES = {
     sharp_stone: { id: 'sharp_stone', label: '뗀석기', skill: 'crafting', inputs: [{ tag: 'stone', n: 2 }], tools: [], durationMs: 600_000, make: { item: 'sharp_stone' } },
@@ -75,7 +91,8 @@ export const RECIPES = {
     spear: { id: 'spear', label: '나무창', skill: 'crafting', inputs: [{ tag: 'wood', n: 1 }, { tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 1_200_000, make: { item: 'spear' } },
     fishing_line: { id: 'fishing_line', label: '낚싯줄', skill: 'crafting', inputs: [{ tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 900_000, make: { item: 'fishing_line' } },
     leaf_cape: { id: 'leaf_cape', label: '잎 망토', skill: 'crafting', inputs: [{ tag: 'fiber', n: 4 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { item: 'leaf_cape' } },
-    cache: { id: 'cache', label: '보관함', skill: 'building', inputs: [{ tag: 'wood', n: 6 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { facility: 'cache' } }
+    cache: { id: 'cache', label: '보관함', skill: 'building', inputs: [{ tag: 'wood', n: 6 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { facility: 'cache' } },
+    collector: { id: 'collector', label: '빗물 받이', skill: 'building', inputs: [{ tag: 'wood', n: 3 }, { tag: 'fiber', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'collector' } }
 };
 export const TAG_LABEL = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구', fiber: '식물 섬유', cord: '끈' };
 /** [임시] Durations in game ms (1 game min = 0.83 real s at the 20-minute day). */
@@ -102,6 +119,7 @@ export const ENTITIES = {
     shelter: { label: '간이 쉼터', inspect: '나뭇가지로 엮은 비스듬한 쉼터다. 안에서 자면 더 잘 쉴 수 있다.' },
     bed: { label: '나뭇가지 잠자리', inspect: '땅에서 조금 띄워 엮은 잠자리다. 위에서 자면 덜 축축하다.' },
     mate: { label: '탐사대 동료', inspect: '습격 때 흩어진 우리 탐사대원이다.' },
+    collector: { label: '빗물 받이', inspect: '나뭇가지 틀에 넓은 잎을 깔아 빗물이 고이게 했다.' },
     cache: { label: '보관함', inspect: '나뭇가지를 엮어 끈으로 묶은 상자다. 곁에 내려놓은 물건은 원숭이가 가져가지 못한다.' }
 };
 /** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */
@@ -112,8 +130,6 @@ export const WEATHER = {
     label: { clear: '맑음', cloudy: '흐림', rain: '비', storm: '폭우' },
     fireShelterTiles: 2,
 };
-/** [임시] Catching rain in an empty bottle: clean water (like boiled), faster in a storm. */
-export const RAIN_CATCH = { rainMs: 1_200_000, stormMs: 600_000 };
 /**
  * [임시] Chill: soaked (half wet or more) at night or in a storm, away from a lit fire, the body cools (faster the wetter,
  * x1.5 in a storm, x0.5 under a shelter). Cooling raises hunger; fully chilled costs health. Warms up otherwise, fast by a fire.

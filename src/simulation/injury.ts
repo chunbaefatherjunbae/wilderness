@@ -57,9 +57,9 @@ export function injurySymptoms(list: readonly Injury[]): string[] {
   const rank = (i: Injury) => (i.bleedMs ? 0 : i.infected ? 1 : 2) * 10 + ['sprain', 'cut', 'bruise'].indexOf(i.kind);
   return [...list].sort((a, b) => rank(a) - rank(b)).map(i => {
     const p = PART_LABEL[i.part];
-    if (i.bleedMs) return `${p} 상처에서 피가 난다`;
-    if (i.infected) return `${p} 상처가 곪아 열이 난다`;
-    return i.kind === 'sprain' ? `${p}${(p.charCodeAt(p.length - 1) - 0xac00) % 28 ? '이' : '가'} 붓고 아프다` : i.kind === 'cut' ? `${p}에 상처가 쓰라리다` : `${p}에 멍이 들었다`;
+    if (i.bleedMs) return `${p} 출혈`;
+    if (i.infected) return `${p} 상처 감염`;
+    return `${p} ${i.kind === 'sprain' ? '염좌' : i.kind === 'cut' ? '베인 상처' : '타박상'}`;
   });
 }
 export function validInjuries(v: unknown): v is Injury[] {

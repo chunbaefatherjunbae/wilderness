@@ -30,7 +30,7 @@ test('sleep 4 h: time races, the player wakes at the chosen time, fatigue sympto
   s.body = { ...s.body, fatigue: 17 * H, water: 70 * H, energy: 230 * H };
   await seedActive(page, record(s));
   await resumeRun(page);
-  await expect(page.locator('#symptoms')).toContainText('몹시 졸리다');
+  await expect(page.locator('#symptoms')).toContainText('심한 피로');
   await page.locator('#rest').click();
   await page.getByRole('button', { name: '잠 4시간', exact: true }).click();
   await expect(page.locator('#sleeping')).toBeVisible();
@@ -38,7 +38,7 @@ test('sleep 4 h: time races, the player wakes at the chosen time, fatigue sympto
   await expect(page.locator('#toast')).toHaveText('잠에서 깼다.', { timeout: 10_000 });
   await expect(page.locator('#time')).toHaveText(/^12:0\d$/);
   await expect(page.locator('#sleeping')).toBeHidden();
-  await expect(page.locator('#symptoms')).not.toContainText('졸리다');
+  await expect(page.locator('#symptoms')).not.toContainText('피로');
 });
 
 test('eat from the bag: takes time, then the item is gone and saved', async ({ page }) => {

@@ -81,11 +81,12 @@ export function levels(b: Body) {
 }
 export type Levels = ReturnType<typeof levels>;
 const WORDS: Record<keyof Levels, string[]> = {
-  sick: ['', '배가 아프고 메스껍다', '구토와 복통이 심하다', ''],
-  water: ['', '목이 마르다', '심한 갈증', '탈수로 어지럽다'],
-  energy: ['', '배가 고프다', '허기로 힘이 빠진다', '기력이 바닥났다'],
-  fatigue: ['', '피곤하다', '몹시 졸리다', '탈진 직전'],
-  health: ['', '', '몸 상태가 나쁘다', '의식이 흐려진다']
+  // Status nouns only (owner 2026-12-06: '갈증', not '목이 마르다').
+  sick: ['', '배탈', '심한 배탈', ''],
+  water: ['', '갈증', '심한 갈증', '탈수'],
+  energy: ['', '허기', '심한 허기', '기력 고갈'],
+  fatigue: ['', '피로', '심한 피로', '탈진'],
+  health: ['', '', '쇠약', '의식 흐림']
 };
 /** Current symptoms, most severe first. */
 export function symptoms(b: Body): string[] {

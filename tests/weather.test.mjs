@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World, chunkKeyAt, TILE } from '../dist/world/world.js';
 import { Simulation, newState } from '../dist/simulation/simulation.js';
-import { WEATHER, WET, CHILL } from '../dist/content/content.js';
+import { WEATHER, WET, CHILL, FACILITIES } from '../dist/content/content.js';
 import { validState } from '../dist/storage/schema.js';
 
 const world = new World('weather'), H = 3_600_000;
@@ -63,22 +63,33 @@ test('rain soaks you outside, a shelter keeps you dry, a fire dries you; wet mak
   assert.ok(wet.s.wet < WET.maxMs, 'dries when the rain stops');
 });
 
-test('rain catch: an empty bottle fills with clean water in the rain (faster in a storm); not when dry; bottle count kept', () => {
-  const { s, sim } = run();
+test('rain collector: fills while it rains (storm twice as fast) up to its cap; a bottle takes what is there, clean; count kept', () => {
+  const c = FACILITIES.collector, { s, sim } = run();
   s.elapsedMs = when(sim, 'clear');
+  const col = { id: `collector:${s.nextSeq++}`, kind: 'collector', x: s.x + 20, y: s.y, rainMs: 0 };
+  place(s, [col]);
   s.bag = { bottle: 1 };
-  assert.match(sim.beginSelf('fill', 'rain'), /비가 올 때/);
-  s.elapsedMs = when(sim, 'rain');
-  sim.beginSelf('fill', 'rain');
-  assert.equal(s.action.endMs - s.action.startMs, 1_200_000);
+  assert.match(sim.beginSelf('fill', 'bottle'), /빗물 받이/);
+  idle(s, sim, 20 * 60_000);
+  assert.equal(col.rainMs, 0, 'nothing collects in dry weather');
+  const rain = when(sim, 'rain');
+  s.elapsedMs = rain;
+  idle(s, sim, c.rainMsPerQ + 60_000); // a quarter and a bit
+  assert.ok(col.rainMs >= c.rainMsPerQ && col.rainMs < 2 * c.rainMsPerQ, String(col.rainMs));
   assert.ok(validState(s));
-  while (s.action) sim.tick(0, 0);
-  if (sim.raining()) assert.deepEqual(s.bag, { bottle_boiled: 1 }); else assert.deepEqual(s.bag, { bottle: 1 });
+  sim.beginSelf('fill', 'bottle');
+  assert.deepEqual((() => { const out = []; while (s.action) out.push(...sim.tick(0, 0)); return out; })(), ['빗물을 담았다. 물병 25%.']);
+  assert.deepEqual(s.bag, { bottle_boiled_1q: 1 });
+  assert.ok(col.rainMs < c.rainMsPerQ);
   const storm = run('w-storm');
   storm.s.elapsedMs = when(storm.sim, 'storm');
-  storm.s.bag = { bottle: 1 };
-  storm.sim.beginSelf('fill', 'rain');
-  assert.equal(storm.s.action.endMs - storm.s.action.startMs, 600_000);
+  const sc = { id: `collector:${storm.s.nextSeq++}`, kind: 'collector', x: storm.s.x + 20, y: storm.s.y, rainMs: 0 };
+  place(storm.s, [sc]);
+  idle(storm.s, storm.sim, 5 * 60_000);
+  assert.ok(sc.rainMs >= 2 * 5 * 60_000 - 2 * 2000, String(sc.rainMs));
+  sc.rainMs = c.capQ * c.rainMsPerQ;
+  idle(storm.s, storm.sim, 60_000);
+  assert.equal(sc.rainMs, c.capQ * c.rainMsPerQ, 'capped');
 });
 
 test('chill: soaked at night you cool (half under a shelter, not by a fire); fully chilled you lose health and can die of cold', () => {
