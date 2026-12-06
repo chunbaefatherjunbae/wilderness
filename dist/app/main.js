@@ -6,6 +6,7 @@ import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FR
 import { clockAt, duration, playTimeMs, survivalTime, worldClock } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
+import { Sound } from '../presentation/sound.js';
 import { drawMap } from '../presentation/mapView.js';
 import { importSave, openStore, readLedger, readRaw, readSave, writeSave } from '../storage/indexedDb.js';
 import { ACHIEVEMENTS, CODEX, codexSeen, records } from '../simulation/records.js';
@@ -36,6 +37,10 @@ const setPref = (k, on) => {
     catch { /* private mode: lasts this session */ }
 };
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
+const sound = new Sound(!pref('mute'));
+// Audio may only start inside a gesture (iOS); unlock() is a no-op once done.
+for (const ev of ['pointerdown', 'keydown'])
+    document.addEventListener(ev, () => sound.unlock(), { capture: true });
 const renderer = new Renderer(el('world'), new URLSearchParams(location.search).get('art'));
 /** What carried gear does (bag notes; the rules live in simulation/content). */
 const ITEM_NOTE = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어지고 거머리가 덜 붙는다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', cordage: '로프처럼 가지고 있으면 시설을 더 빨리 짓는다.', fiber: '세 묶음으로 노끈을 꼴 수 있다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.', poncho: '입고 있으면 비에 훨씬 덜 젖는다.', leaf_cape: '두르고 있으면 비에 덜 젖는다.', jungle_hat: '쓰고 있으면 비에 조금 덜 젖는다.', spear: '멧돼지를 사냥할 수 있다. 실패하면 달려든다.', meat_raw: '불에 구워 먹어야 안전하다.', radio: '능선이나 높은 바위 곁에서 구조를 요청할 수 있다. 부서지지 않는다.', fishing_line: '물가에서 낚시할 수 있다.', fish_raw: '불에 구워 먹어야 안전하다.' };
@@ -597,6 +602,11 @@ function showPanel(name, reason = '') {
                 input.click();
             }));
         }
+        row('소리', '꺼도 동물·사람 소리가 나는 곳은 화면에 표시돼.', button(sound.on ? '소리 끄기' : '소리 켜기', () => {
+            sound.setOn(!sound.on);
+            setPref('mute', !sound.on);
+            showPanel('settings');
+        }));
         row('개발자 모드', '시간 건너뛰기·구조 지점 이동 등. 사용한 회차는 결과에 표시돼.', button(devMode ? '끄기' : '켜기', () => {
             devMode = !devMode;
             setPref('dev', devMode);
@@ -990,6 +1000,41 @@ function siteGuide(view, origin) {
     siteArrow.style.transform = `translate(${Math.round(W / 2 + dx * t)}px, ${Math.round(H / 2 + dy * t)}px) translate(-50%, -50%)`;
     siteArrow.firstElementChild.style.transform = `rotate(${Math.round(angle)}deg)`;
 }
+/**
+ * Owner request 2026-12-06: things that make a sound are also marked where they are (a ripple and a word on screen, an
+ * arrow at the screen edge when off screen), so play with the sound off still hears them. Pulses repeat per source.
+ */
+const CUE = { boar: { everyMs: 2600, word: '그르릉' }, charge: { everyMs: 750, word: '꾸에엑!' }, mate: { everyMs: 7000, word: '으으…' } };
+let cueNext = {}, nextStep = 0;
+function soundCues(view, origin, now, walking) {
+    if (!sim)
+        return;
+    const s = sim.state, W = controls.clientWidth, H = controls.clientHeight, m = 56, live = new Set();
+    if (walking && now >= nextStep) {
+        nextStep = now + 380;
+        sound.step(['water', 'ford', 'mud', 'sea'].includes(sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE))));
+    }
+    for (const src of sim.sounds()) {
+        const key = src.id + src.kind;
+        live.add(key);
+        if (now < (cueNext[key] ?? 0))
+            continue;
+        cueNext[key] = now + CUE[src.kind].everyMs;
+        const p = toScreen(view, origin, src.x, src.y - 4), dx = p.x - W / 2, dy = p.y - H / 2;
+        const inside = Math.abs(dx) < W / 2 - m && Math.abs(dy) < H / 2 - m;
+        const t = inside ? 1 : Math.min((W / 2 - m) / Math.max(Math.abs(dx), .001), (H / 2 - m) / Math.max(Math.abs(dy), .001));
+        sound.cue(src.kind, dx / (W / 2), Math.max(.15, 1 - Math.hypot(src.x - s.x, src.y - s.y) / (22 * TILE)));
+        const c = document.createElement('div');
+        c.className = `soundCue ${src.kind}${inside ? '' : ' edge'}`;
+        c.innerHTML = `<i></i><b style="transform:rotate(${Math.round(Math.atan2(dy, dx) * 180 / Math.PI + 90)}deg)"></b><small>${CUE[src.kind].word}</small>`;
+        c.style.transform = `translate(${Math.round(W / 2 + dx * t)}px, ${Math.round(H / 2 + dy * t)}px) translate(-50%, -50%)`;
+        controls.append(c);
+        setTimeout(() => c.remove(), 1400);
+    }
+    for (const k of Object.keys(cueNext))
+        if (!live.has(k))
+            delete cueNext[k]; // gone quiet: the next time it is heard pulses at once
+}
 function joyMove(e) {
     const r = joystick.getBoundingClientRect(), sx = e.clientX - r.left - r.width / 2, sy = e.clientY - r.top - r.height / 2;
     // Screen delta back into the turned game's axes (see resize).
@@ -1165,6 +1210,7 @@ window.addEventListener('pagehide', () => {
 function frame(now) {
     const dt = (now - last) / 1000;
     last = now;
+    sound.setActive(running() && !!sim);
     if (running() && sim) {
         if (dt > .25) {
             pauseFor('긴 실행 중단이 감지됐어.');
@@ -1226,7 +1272,10 @@ function frame(now) {
                 targetLabel.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(above ? p.y - 30 : p.y + 18)}px) translate(-50%, ${above ? '-100%' : '0'})`;
             }
             siteGuide(frameInfo.view, frameInfo.origin);
+            soundCues(frameInfo.view, frameInfo.origin, now, Math.hypot(x, y) > .05 && !sim.state.action);
             if (now - lastHud > 120) {
+                const w = sim.weather();
+                sound.ambient(w === 'storm' ? 2 : w === 'rain' ? 1 : 0, sim.night());
                 updateHud();
                 sim.world.prune(sim.state.x, sim.state.y);
                 lastHud = now;

@@ -109,7 +109,7 @@ test('developer mode: settings toggle, skip to the notice, jump to the site, res
   await page.locator('#pause').click();
   await expect(page.getByRole('button', { name: '개발자', exact: true })).toHaveCount(0); // off by default
   await page.getByRole('button', { name: '설정' }).click();
-  await page.getByRole('button', { name: '켜기' }).click();
+  await page.getByRole('button', { name: '켜기', exact: true }).click();
   await page.getByRole('button', { name: '돌아가기' }).click();
   await page.getByRole('button', { name: '개발자', exact: true }).click();
   await page.getByRole('button', { name: '구조 통보까지' }).click();
@@ -127,5 +127,5 @@ test('developer mode: settings toggle, skip to the notice, jump to the site, res
   // The setting is a device preference: still on after reload, outside any save.
   await page.reload();
   await page.getByRole('button', { name: '설정' }).click();
-  await expect(page.getByRole('button', { name: '끄기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '끄기', exact: true })).toBeVisible();
 });

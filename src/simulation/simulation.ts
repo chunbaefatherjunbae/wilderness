@@ -485,6 +485,18 @@ export class Simulation {
     this.see('boar');
     return ['멧돼지 발자국과 파헤친 흙이 보인다. 가까이에 멧돼지가 있다.'];
   }
+  /**
+   * What the explorer can hear now and where it comes from (read-only: presentation plays it and marks it on screen, so
+   * it also reads with the sound off). Boars grunt within twice the alert range or while alert/charging; the living
+   * mate groans within MATE.hearTiles.
+   */
+  sounds(): { id: string; kind: 'boar' | 'charge' | 'mate'; x: number; y: number }[] {
+    const s = this.state, out: { id: string; kind: 'boar' | 'charge' | 'mate'; x: number; y: number }[] = [];
+    for (const a of s.animals) if (a.mode === 'charge' || a.mode === 'alert' || (a.mode === 'wander' && dist(s, a) <= BOAR.alertTiles * 2 * TILE)) out.push({ id: a.id, kind: a.mode === 'charge' ? 'charge' : 'boar', x: a.x, y: a.y });
+    const m = this.mateSpot();
+    if (m && (s.mate === 'unheard' || s.mate === 'heard') && dist(s, m) <= MATE.hearTiles * TILE) out.push({ id: 'mate', kind: 'mate', x: m.x, y: m.y });
+    return out;
+  }
   /** A groan carries through the trees once you are within MATE.hearTiles of the living mate. */
   private groan(): string[] {
     const s = this.state, m = this.mateSpot();

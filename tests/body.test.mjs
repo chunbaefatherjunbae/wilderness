@@ -219,3 +219,19 @@ test('night raid: asleep in the dark without a fire, a boar may take one food an
   while (s.action) sim.compress(60_000);
   assert.equal(s.bag.fruit_red, 3);
 });
+
+test('sounds: a near boar grunts (charging louder kind), the living mate groans within hearing; nothing far away', () => {
+  const { s, sim } = fresh('snd');
+  const m = sim.mateSpot();
+  assert.ok(m);
+  s.x = m.x + 10 * TILE; s.y = m.y;
+  assert.deepEqual(sim.sounds().map(x => x.kind), ['mate']);
+  s.mate = 'helped';
+  assert.deepEqual(sim.sounds(), []);
+  s.animals = [{ id: 'b1', kind: 'boar', x: s.x + 3 * TILE, y: s.y, hx: s.x, hy: s.y, mode: 'wander', dir: 0, untilMs: 0 }];
+  assert.deepEqual(sim.sounds().map(x => x.kind), ['boar']);
+  s.animals[0].mode = 'charge';
+  assert.deepEqual(sim.sounds().map(x => x.kind), ['charge']);
+  s.animals[0] = { ...s.animals[0], mode: 'wander', x: s.x + 40 * TILE };
+  assert.deepEqual(sim.sounds(), []);
+});

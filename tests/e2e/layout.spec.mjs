@@ -65,7 +65,7 @@ test('panels: every button is fully visible without scrolling (list panels: the 
   await check('pause');
   await page.getByRole('button', { name: '설정' }).click();
   await check('settings');
-  await page.getByRole('button', { name: '켜기' }).click();
+  await page.getByRole('button', { name: '켜기', exact: true }).click();
   await page.getByRole('button', { name: '돌아가기' }).click();
   await check('pause-dev');
   await page.getByRole('button', { name: '개발자', exact: true }).click();

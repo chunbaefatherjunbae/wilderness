@@ -211,3 +211,13 @@ test('MIL special mode: its own home button, soldier only, starts with the radio
   await expect(page.locator('#panel')).toContainText('무전기');
   await expect(page.getByRole('button', { name: '구조 요청', exact: true })).toBeVisible();
 });
+
+test('sound cue: the groaning mate is marked on screen (works with the sound off)', async ({ page }) => {
+  const s = newState(world, 'e2e-cue', 'botanist'), m = new Simulation(world, s).mateSpot();
+  s.x = m.x + 160; s.y = m.y; // 5 tiles away: on screen
+  await page.addInitScript(() => localStorage.setItem('wilderness.mute', '1'));
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await expect(page.locator('.soundCue.mate').first()).toBeVisible();
+  await expect(page.locator('.soundCue.mate small').first()).toHaveText('으으…');
+});

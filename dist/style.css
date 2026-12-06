@@ -183,3 +183,16 @@ input::placeholder{color:#5e5840}
 .home .intro p{font-size:14px}}
 .panel>:first-child:not(h2){margin-top:var(--pad)}
 .panel.home>:first-child{margin-top:0}
+/* Sound cues: a ripple and a word where a sound comes from; at the screen edge an arrow points to it. */
+.soundCue{position:absolute;left:0;top:0;pointer-events:none;display:grid;place-items:center;animation:cueFade 1.4s steps(7) forwards}
+.soundCue i{grid-area:1/1;width:34px;height:20px;border:2px solid var(--canvas);border-radius:50%;box-shadow:0 0 0 2px #0006;animation:cueRing 1.4s steps(7) forwards}
+.soundCue small{grid-area:1/1;transform:translateY(-30px);font-size:12px;font-weight:850;color:var(--ink);background:var(--canvas);padding:1px 5px;white-space:nowrap;box-shadow:var(--notch)}
+.soundCue b{display:none}
+.soundCue.edge b{display:block;grid-area:1/1;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid var(--canvas);filter:drop-shadow(1px 1px 0 var(--ink));translate:0 0}
+.soundCue.edge i{display:none}
+.soundCue.charge small,.soundCue.charge i{background:var(--blood);color:var(--canvas);border-color:var(--blood)}
+.soundCue.charge i{background:none}
+.soundCue.edge.charge b{border-bottom-color:var(--blood)}
+@keyframes cueRing{from{transform:scale(.6)}to{transform:scale(2.4);opacity:0}}
+@keyframes cueFade{0%,70%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.soundCue i{animation:none}}
