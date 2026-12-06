@@ -33,9 +33,10 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v21: campfire.ready (laid, never lit), matches (rules v26, content v17).
  * v22: state.wet (weather; rules v27, content v18).
  * v23: state.chill (cold; rules v29, content v20).
+ * v24: state.animals, state.culled (boars; rules v32, content v23).
  * v4-v22 were short-lived development builds: archived with an explanation, not migrated.
  */
-export const SCHEMA_VERSION = 23;
+export const SCHEMA_VERSION = 24;
 function record(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 }
@@ -73,6 +74,12 @@ function validEvents(s) {
         return list.length === 0;
     return r.phase === 'waiting' ? has('rescueOpen', r.openMs) && has('rescueClose', r.closeMs) : r.phase === 'window' ? none('rescueOpen') && has('rescueClose', r.closeMs) : false;
 }
+function validAnimal(a) {
+    if (!record(a))
+        return false;
+    const x = a;
+    return /^boar:\d+:\d+$/.test(x.id) && x.kind === 'boar' && [x.x, x.y, x.hx, x.hy, x.dir].every(Number.isFinite) && ['wander', 'alert', 'charge', 'flee'].includes(x.mode) && nonNegativeInt(x.untilMs);
+}
 function validAction(a) {
     if (a === null)
         return true;
@@ -98,6 +105,7 @@ function validAction(a) {
         case 'fill': return x.target === 'bottle' || x.target === 'rain';
         case 'search': return x.target === 'basecamp';
         case 'boil': return /^campfire:\d+$/.test(x.target);
+        case 'hunt': return /^boar:\d+:\d+$/.test(x.target);
         case 'dry': return x.target in ITEMS && !!ITEMS[x.target].dried;
         default: return false;
     }
@@ -157,6 +165,8 @@ export function validState(v) {
         && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
         && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
         && nonNegativeInt(s.battery) && s.battery <= FLASHLIGHT.batteryMs && nonNegativeInt(s.wet) && s.wet <= WET.maxMs && nonNegativeInt(s.chill) && s.chill <= CHILL.maxMs
+        && Array.isArray(s.animals) && s.animals.every(validAnimal) && new Set(s.animals.map(a => a.id)).size === s.animals.length
+        && record(s.culled) && Object.entries(s.culled).every(([id, at]) => /^boar:\d+:\d+$/.test(id) && nonNegativeInt(at))
         && record(s.regrowAt) && Object.entries(s.regrowAt).every(([k, at]) => { const [chunk, id] = k.split('|'); return nonNegativeInt(at) && at > s.elapsedMs && s.removed[chunk]?.[id] === true && /:fruit_(red|yellow)$|^starter:1$/.test(id); })
         && record(s.worn) && Object.entries(s.worn).every(([slot, k]) => Object.hasOwn(SLOT_LABEL, slot) && typeof k === 'string' && k in ITEMS && ITEMS[k].wear === slot)
         && record(s.ages) && Object.keys(s.ages).every(k => k in ITEMS && k in s.bag) && Object.keys(ITEMS).every(k => !s.bag[k] && !(k in s.ages) || validAges(s.ages[k], ITEMS[k], s.bag[k] ?? 0, s.elapsedMs))
@@ -177,7 +187,7 @@ export function parseRecord(raw) {
         return { status: 'unreadable', reason: `더 새로운 버전(저장 형식 v${version})에서 만든 저장이라 이 버전에서는 이어할 수 없어.` };
     if (version === undefined || (typeof version === 'number' && version >= 2 && version <= 3))
         return { status: 'unreadable', reason: 'P0 기술 테스트 회차라 P1에서는 이어할 수 없어.' };
-    if (typeof version === 'number' && version >= 4 && version <= 22)
+    if (typeof version === 'number' && version >= 4 && version <= 23)
         return { status: 'unreadable', reason: '규칙이 바뀌기 전의 P1 개발 테스트 회차라 이어할 수 없어.' };
     if (version !== SCHEMA_VERSION)
         return { status: 'unreadable', reason: '저장 데이터가 손상되어 읽을 수 없어.' };

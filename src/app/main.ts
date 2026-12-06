@@ -37,7 +37,7 @@ const formatClock = (s: State, ms: number) => {
   return `DAY ${pad(c.day)} ${pad(c.hour)}:${pad(c.minute)}`;
 };
 const OUTCOME_TITLE: Record<OutcomeKind, string> = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
-const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', ignite: '불 붙이기', search: '뒤지기', inspect: '조사' } as const;
+const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', ignite: '불 붙이기', search: '뒤지기', hunt: '사냥', inspect: '조사' } as const;
 /** Button word for the default action: cutting a bush reads as cutting, not picking up. */
 const actionLabel = (e: Parameters<Simulation['primary']>[0]) => sim!.primary(e) === 'collect' && ENTITIES[e.kind].collect?.tool ? '베기' : ACTION_LABEL[sim!.primary(e)];
 /** Compressed time while resting/sleeping: game ms per real ms (8 game hours in about 6 real seconds). */
@@ -477,7 +477,7 @@ function showPanel(name: string, reason = '') {
         showPanel('bag');
         void save(); // instant changes are saved at once, not only when the panel closes
       })] : []),
-      ...(ITEMS[k].dried && sim!.fireNear() && sim!.freshCount(k) ? [act('dry', '말리기', k)] : [])
+      ...(ITEMS[k].dried && sim!.fireNear() && sim!.freshCount(k) ? [act('dry', ITEMS[k].tags.includes('meat') ? '굽기' : '말리기', k)] : [])
     ];
     const note = (k: ItemId) => [sim!.foodNote(k), sim!.freshNote(k), k === 'bottle_raw' || k === 'bottle_raw_half' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : k === 'flashlight' ? (s.battery ? `어두우면 저절로 켜진다. 배터리 약 ${Math.ceil(s.battery / 3_600_000)}시간 남음.` : '배터리가 다 됐다.') : ITEM_NOTE[k] ?? ''].filter(Boolean).join(' ');
     // One item per row (the list scrolls; the footer buttons stay pinned).

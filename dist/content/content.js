@@ -31,6 +31,10 @@ export const ITEMS = {
     // [임시] P2-M6 gear perception: lights the dark like a fire while its battery lasts (FLASHLIGHT, State.battery).
     flashlight: { id: 'flashlight', label: '손전등', massG: 200, volumeMl: 200, tags: ['light'] },
     matches: { id: 'matches', label: '성냥', massG: 2, volumeMl: 5, tags: ['ignite'] },
+    // [임시] P3 animals 1st: a sharpened pole for hunting; boar meat must be cooked at a fire (the drying mechanism: raw -> cooked).
+    spear: { id: 'spear', label: '나무창', massG: 900, volumeMl: 1200, tags: ['weapon'] },
+    meat_raw: { id: 'meat_raw', label: '날고기', massG: 300, volumeMl: 300, tags: ['food', 'meat', 'raw'], food: { energyMs: 64_800_000, waterMs: 0, durationMs: 180_000 }, spoilMs: 86_400_000, dried: 'meat_cooked' },
+    meat_cooked: { id: 'meat_cooked', label: '구운 고기', massG: 250, volumeMl: 300, tags: ['food', 'meat'], food: { energyMs: 64_800_000, waterMs: 0, durationMs: 180_000 }, spoilMs: 259_200_000, from: 'meat_raw' },
     rope: { id: 'rope', label: '로프', massG: 500, volumeMl: 800, tags: ['cord'] },
     forage_kit: { id: 'forage_kit', label: '채집 도구', massG: 400, volumeMl: 600, tags: ['forage_tool'] },
     bandage: { id: 'bandage', label: '붕대', massG: 30, volumeMl: 60, tags: ['medical'] },
@@ -57,13 +61,15 @@ export const RECIPES = {
     campfire: { id: 'campfire', label: '모닥불', skill: 'survival', inputs: [{ tag: 'fuel', n: 5 }, { tag: 'stone', n: 3 }], tools: [], durationMs: 1_200_000, make: { facility: 'campfire' } },
     shelter: { id: 'shelter', label: '간이 쉼터', skill: 'building', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } },
     bed: { id: 'bed', label: '나뭇가지 잠자리', skill: 'building', inputs: [{ tag: 'wood', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'bed' } },
-    cordage: { id: 'cordage', label: '노끈', skill: 'crafting', inputs: [{ tag: 'fiber', n: 3 }], tools: [], durationMs: 1_800_000, make: { item: 'cordage' } }
+    cordage: { id: 'cordage', label: '노끈', skill: 'crafting', inputs: [{ tag: 'fiber', n: 3 }], tools: [], durationMs: 1_800_000, make: { item: 'cordage' } },
+    spear: { id: 'spear', label: '나무창', skill: 'crafting', inputs: [{ tag: 'wood', n: 1 }, { tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 1_200_000, make: { item: 'spear' } }
 };
 export const TAG_LABEL = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구', fiber: '식물 섬유', cord: '끈' };
 /** [임시] Durations in game ms (1 game min = 0.83 real s at the 20-minute day). */
 export const ENTITIES = {
     tree: { label: '나무', inspect: '굵은 활엽수다. 덩굴이 감겨 있다.' },
     palm: { label: '야자나무', inspect: '바닷바람에 기운 야자나무다.' },
+    boar: { label: '멧돼지', inspect: '수염이 덥수룩한 멧돼지다. 너무 가까이 가면 들이받는다.' },
     // [임시] Cutting a bush for fibre clears it (3 game min, a cutting tool needed).
     bush: { label: '수풀', inspect: '빽빽한 수풀이다. 자르는 도구가 있으면 섬유를 얻을 수 있다.', collect: { item: 'fiber', durationMs: 180_000, skill: 'forage', tool: 'cutting' } },
     stone: { label: '돌', inspect: '손에 들 수 있는 돌이다.', collect: { item: 'stone', durationMs: 60_000 } },
@@ -114,6 +120,16 @@ export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, si
 export const WATER_RISK = { chance: .15, perSurvival: .25, onsetMinMs: 6 * 3_600_000, onsetMaxMs: 24 * 3_600_000, sickMs: 12 * 3_600_000, fillMs: 60_000, boilMs: 900_000 };
 /** [임시] Spoiled food (P2-M4): half the energy, 50% chance of the food-poisoning illness. Drying one fruit at a lit fire: 2 game h (cooking skill shortens it). */
 export const SPOIL = { energy: .5, sickChance: .5, dryMs: 7_200_000 };
+/** [임시] Cooking raw meat at a lit fire (the drying action); eating it raw counts as spoiled food (half energy, sickness roll). */
+export const COOK_MS = 1_800_000;
+/**
+ * [임시] Boars (P3 animals 1st). Homes are fixed per chunk by the world seed; a boar exists in the run only while the player
+ * is within `activeChunks` chunks of its home (farther ones are not tracked: the aggregate is "somewhere in its range").
+ * Speeds in px per real second (walking is 82); timers in game ms. A killed boar's home stays empty for `cullMs`.
+ */
+export const BOAR = { chance: .08, rangeTiles: 6, alertTiles: 4, chargeTiles: 2.5, calmTiles: 7, wanderSpeed: 28, chargeSpeed: 125, fleeSpeed: 95, alertMs: 216_000, chargeMs: 180_000, fleeMs: 600_000, activeChunks: 2, cullMs: 7 * 24 * 3_600_000, huntMs: 60_000, huntBase: .3, huntPerSurvival: .1, huntTiles: 2, meat: 2, bruise: .7 };
+/** [임시] Leeches: walking through mud or a ford, each game minute; boots halve it. A small bleeding bite on a leg. */
+export const LEECH = { chance: .03, boots: .5, healMs: 24 * 3_600_000, bleedMs: 1_800_000 };
 /** [임시] Gear time multipliers: carrying rope makes building facilities 25% faster; a forage kit makes gathering 25% faster. */
 export const GEAR = { cord: .75, forage: .75 };
 /** [임시] Worn gear: gloves cut the chance of a knapping cut to 30%; boots cut the chance of tripping to 60%. */
@@ -164,7 +180,7 @@ export function validateContent() {
             errors.push(`item ${key}: 부서질 확률은 0과 1 사이`);
         if (d.pack && d.wear !== 'back')
             errors.push(`item ${key}: 배낭은 등에 착용`);
-        if (d.dried && (ITEMS[d.dried]?.from !== d.id || !d.spoilMs || ITEMS[d.dried].spoilMs))
+        if (d.dried && (ITEMS[d.dried]?.from !== d.id || !d.spoilMs || (ITEMS[d.dried].spoilMs ?? Infinity) <= d.spoilMs))
             errors.push(`item ${key}: 말린 형태 정의 불일치`);
         if (d.food && ![d.food.energyMs, d.food.waterMs, d.food.durationMs].every(n => Number.isInteger(n) && n >= 0) || d.food?.durationMs === 0)
             errors.push(`item ${key}: 음식 값은 0 이상의 정수`);

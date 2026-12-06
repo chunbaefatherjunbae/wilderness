@@ -70,6 +70,21 @@ function palmSprite(v) {
         }
     });
 }
+/** Code-drawn boar, side view facing right, on the same pixel scale as the explorer (24x36): about knee-to-hip high. */
+function boarSprite() {
+    return bitmap(32, 20, c => {
+        px(c, '#0e161044', 5, 17, 22, 3);
+        px(c, '#3a2e24', 6, 6, 19, 9); // body
+        px(c, '#2c231c', 8, 4, 14, 3); // bristly back
+        px(c, '#4a3b2d', 22, 8, 7, 6); // head
+        px(c, '#6d5a45', 28, 11, 3, 3); // snout
+        px(c, '#d8cfb8', 27, 13, 2, 1); // tusk
+        px(c, '#8a7a62', 23, 13, 5, 2); // beard
+        px(c, '#111', 25, 9, 1, 1); // eye
+        for (const x of [8, 11, 19, 22])
+            px(c, '#241c16', x, 15, 2, 4); // legs
+    });
+}
 /** Visual-only tree look from the entity id: mirror and tint (never touches world rules). */
 function treeLook(e) {
     const m = random('tree-mirror', e.id) < .5;
@@ -289,6 +304,7 @@ export class Renderer {
     pilotPerson = false;
     /** Player-placed piles/facilities currently shown (id -> image), synced each frame for loaded chunks only. */
     placed = new Map();
+    animals = new Map();
     shade = document.createElement('div');
     /** Darkens what the explorer is not facing (visual only; perception rules are unchanged). */
     cone = document.createElement('div');
@@ -550,6 +566,7 @@ export class Renderer {
             const f = this.player.frame, ax = woodland ? f.pivotX * f.width : 12, ay = woodland ? f.pivotY * f.height : 31;
             this.player.setPosition(Math.round(p.x - ax), Math.round(p.y - ay)).setDepth(p.y);
             this.syncPlaced(sim);
+            this.syncAnimals(sim);
             const site = s.rescue.phase === 'window' ? sim.site() : undefined;
             this.marker?.setVisible(!!site);
             if (site)
@@ -560,9 +577,26 @@ export class Renderer {
         }
         return { view, origin, target, rebuilt };
     }
+    /** Boars near the player (run state): one image each, moved every frame, facing where they head. */
+    syncAnimals(sim) {
+        const scene = this.scene, seen = new Set(), s = sim.state;
+        if (!scene.textures.exists('animal:boar'))
+            scene.textures.addCanvas('animal:boar', boarSprite());
+        for (const a of s.animals) {
+            seen.add(a.id);
+            const im = this.animals.get(a.id) ?? scene.add.image(0, 0, 'animal:boar').setOrigin(0);
+            const heading = a.mode === 'alert' || a.mode === 'charge' ? s.x - a.x : a.mode === 'flee' ? a.x - s.x : Math.cos(a.dir);
+            this.animals.set(a.id, im.setFlipX(heading < 0).setPosition(Math.round(a.x - 16), Math.round(a.y - 18)).setDepth(a.y));
+        }
+        for (const [id, im] of this.animals)
+            if (!seen.has(id)) {
+                im.destroy();
+                this.animals.delete(id);
+            }
+    }
     syncPlaced(sim) {
         const scene = this.scene, s = sim.state, seen = new Set();
-        const look = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile', bottle: 'pile', bottle_raw: 'pile', bottle_boiled: 'pile', bottle_raw_half: 'pile', bottle_boiled_half: 'pile', backpack: 'pile', fruit_red_dried: 'pile', fruit_yellow_dried: 'pile', rope: 'pile', forage_kit: 'pile', bandage: 'pile', gloves: 'pile', boots: 'pile', fiber: 'pile', cordage: 'pile', flashlight: 'pile', matches: 'pile' };
+        const look = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile', bottle: 'pile', bottle_raw: 'pile', bottle_boiled: 'pile', bottle_raw_half: 'pile', bottle_boiled_half: 'pile', backpack: 'pile', fruit_red_dried: 'pile', fruit_yellow_dried: 'pile', rope: 'pile', forage_kit: 'pile', bandage: 'pile', gloves: 'pile', boots: 'pile', fiber: 'pile', cordage: 'pile', flashlight: 'pile', matches: 'pile', spear: 'pile', meat_raw: 'pile', meat_cooked: 'pile' };
         for (const c of this.loaded.values())
             for (const p of s.placed[c.key] ?? []) {
                 seen.add(p.id);
