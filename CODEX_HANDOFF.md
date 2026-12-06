@@ -61,7 +61,8 @@
    - **체온 1차(2026-12-06)**: `CHILL`, `state.chill`, `DAMAGE.cold`, 증상 오한·저체온, 사인 "젖은 몸이 식어…". SCHEMA 23, RULES 29, CONTENT 20. 배포 `wilderness-9218b7dd7cd8`(31c70d0). 단위 124, E2E 98+1 skip.
    - **장시간 작업 압축(2026-12-06)**: `LONG_ACTION_MS`(10게임분) 이상 작업은 `compressed()`로 휴식처럼 압축, 위험 시 중단. RULES 30.
    - **반 남은 물병(2026-12-06)**: `bottle_raw_half`/`bottle_boiled_half`, `ItemDef.half`, `Simulation.rawBottle()`. RULES 31, CONTENT 21(저장 형식 v23 유지).
-   - **다음 후보**: 위협(동물) 또는 보관함, 머리·상의 착용 칸(비·추위 대비), 수치 균형.
+   - **배경 확정 + 섬 지형(2026-12-06)**: 보르네오풍 가상 열대섬(GDD [합의]). `World` 생성기 v6: `sides` 전부 sea, 중심 거리 감쇠(`rn`), 모래 3칸, `palm`(Kind, 반경 9, 코드 그림 `palmSprite`), 높은 강둑은 `ridge`. CONTENT 22.
+   - **다음 후보**: 동물 1차(멧돼지·원숭이 무리·거머리/뱀 모티브, 사용자에게 제안함), 보관함, 머리·상의 착용 칸, 수치 균형.
    - **다음 후보(P2 남은 것)**: 저장 시설(야영지 보관함, 위협이 생기는 P3와 함께 권장), 머리·상의 등 나머지 착용 칸은 기상(P3) 이후. WebKit 간헐 오류 "The provided value is non-finite" 원인 미확인.
    - 이후 P2 순서 제안: M3 부위별 부상, M4 식품·물·장비 속성(끓이기, 신선도, 착용 칸/배낭), M5 속성 제작·원래 야영지, M6 장비/능력 기반 인지.
 3. 그래픽: **Redshrike 환경 + 직접 픽셀 제작 B안의 1차 적용(2026-12-06)**. 로컬 기본 빌드는 숲, 숲 경계, 나무·수풀·돌과 탐사대원 8방향 정지·보행을 표시한다. Immunity v1.1은 시각 기준이며 배포 파일에는 Redshrike CC BY 3.0 환경을 사용한다. 재현과 크레딧은 `art/direction/README.md`. iPhone 14 실기기 검토와 나머지 환경·자원 자산 제작이 남아 있다.

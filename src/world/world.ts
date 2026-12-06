@@ -1,6 +1,6 @@
 import { hash, random } from '../core/rng.js';
-/** Bump when terrain/entity generation output changes for the same seed. Saved runs from another version cannot resume. v3: two fruit species. */
-export const GENERATOR_VERSION = 5;
+/** Bump when terrain/entity generation output changes for the same seed. Saved runs from another version cannot resume. v3: two fruit species. v6: island (sea on every side), wider beaches with a few palms, rocky banks on higher river stretches. */
+export const GENERATOR_VERSION = 6;
 /** 1024 x 1024 tiles (P1 decision 2026-12-05): straight crossing ~8 game h at the 20-minute day. */
 export const TILE = 32, CHUNK = 16, SIZE = 1024, WORLD = SIZE * TILE, CHUNKS = SIZE / CHUNK;
 export type Point = { x: number; y: number };
@@ -10,7 +10,7 @@ const T = Object.fromEntries(TERRAINS.map((t, i) => [t, i])) as Record<Terrain, 
 const BLOCKING = new Set<number>([T.rock, T.water, T.sea]);
 export type PoiKind = 'camp' | 'ruin' | 'viewpoint' | 'basecamp';
 /** 'rescue', 'pile', 'campfire', 'shelter', 'bed' never come from generation: they are run state shown as entities. */
-export type Kind = 'tree' | 'bush' | 'stone' | 'branch' | 'fruit_red' | 'fruit_yellow' | 'water' | PoiKind | 'rescue' | 'pile' | 'campfire' | 'shelter' | 'bed';
+export type Kind = 'tree' | 'palm' | 'bush' | 'stone' | 'branch' | 'fruit_red' | 'fruit_yellow' | 'water' | PoiKind | 'rescue' | 'pile' | 'campfire' | 'shelter' | 'bed';
 export type Entity = {
   id: string;
   kind: Kind;
@@ -65,8 +65,8 @@ export class World {
   private readonly starters: Point[];
   constructor(readonly seed: string) {
     const S = SIZE, grid = this.grid;
-    this.sides = [0, 1, 2, 3].map(i => random(seed, 'side', i) < .6 ? 'sea' : 'mountain');
-    if (!this.sides.includes('sea')) this.sides[0] = 'sea';
+    // v6 setting (GDD 2026-12-06): a tropical island, sea on every side; mountains are interior ranges only.
+    this.sides = ['sea', 'sea', 'sea', 'sea'];
     const e = new Float32Array(S * S);
     const o = [256, 128, 64, 32].map(s => octave(seed, 'elev', s)), detail = octave(seed, 'rock', 16);
     const range = octave(seed, 'range', 128), rangeMask = octave(seed, 'rangeMask', 256);
@@ -76,6 +76,9 @@ export class World {
       // Interior mountain ranges: ridged noise, only where the large-scale mask allows (not everywhere).
       const ridge = 1 - Math.abs(2 * range(x, y) - 1), mask = Math.min(1, Math.max(0, (rangeMask(x, y) - .45) * 4));
       v += .34 * ridge ** 4 * mask;
+      // Island shape: ground falls away with distance from the centre, so the coast is round and ragged, not the map frame.
+      const rn = Math.hypot(x - S / 2, y - S / 2) / (S / 2);
+      v -= 1.6 * Math.max(0, rn - .7) ** 1.5;
       const ds = [y, S - 1 - x, S - 1 - y, x];
       let hard = 0;
       for (let k = 0; k < 4; k++) {
@@ -101,11 +104,11 @@ export class World {
         : v < .42 && .6 * m1(x, y) + .4 * m2(x, y) > .6 ? T.mud : .6 * c1(x, y) + .4 * c2(x, y) > .66 ? T.clearing : T.forest;
     }
     this.carveRivers(e, ocean);
-    // Beaches: low land within 2 tiles of the ocean.
-    for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) {
+    // Beaches: low land within 3 tiles of the ocean.
+    for (let y = 3; y < S - 3; y++) for (let x = 3; x < S - 3; x++) {
       const k = y * S + x;
       if (e[k] >= SEA + .06 || grid[k] === T.sea || BLOCKING.has(grid[k])) continue;
-      outer: for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (ocean[k + dy * S + dx]) { grid[k] = T.sand; break outer }
+      outer: for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (ocean[k + dy * S + dx]) { grid[k] = T.sand; break outer }
     }
     this.start = this.pickStart();
     this.starters = this.starterSpots();
@@ -190,7 +193,8 @@ export class World {
           const px = a.x + (b.x - a.x) * t / len, py = a.y + (b.y - a.y) * t / len, w = 1.2 + 2.6 * Math.min(1, (i + t / len) / 40);
           stamp(px, py, w + 2, (k, d) => {
             if (ocean[k]) return;
-            if (d <= w) { if (grid[k] !== T.ford) grid[k] = T.water } else if (grid[k] !== T.water && grid[k] !== T.ford) grid[k] = T.mud;
+            // Banks: muddy in the lowlands, bare rock and gravel (open ground) on higher stretches.
+            if (d <= w) { if (grid[k] !== T.ford) grid[k] = T.water } else if (grid[k] !== T.water && grid[k] !== T.ford) grid[k] = e[k] > .55 ? T.ridge : T.mud;
           });
           if (++walked >= nextFord) {
             nextFord += 48 + random(seed, 'ford', c, walked) * 16;
@@ -355,12 +359,12 @@ export class World {
       if (type === 'forest') kind = r < .05 ? 'tree' : r < .16 ? 'bush' : r < .21 ? 'branch' : r < .24 ? 'fruit' : r < .265 ? 'stone' : undefined;
       // v5: trees drawn 2x (scale baseline) so far fewer of them (27% -> 5%); more undergrowth; item odds unchanged.
       else if (type === 'clearing' || type === 'ridge' || type === 'mud') kind = r < .035 ? 'stone' : r < .07 ? 'branch' : r < .095 ? 'fruit' : undefined;
-      else if (type === 'sand') kind = r < .02 ? 'stone' : r < .05 ? 'branch' : undefined;
-      if ((kind === 'tree' || kind === 'stone') && (dist(p, this.start) < 95 || pois.some(o => dist(p, o) < 55))) kind = undefined;
+      else if (type === 'sand') kind = r < .02 ? 'stone' : r < .05 ? 'branch' : r < .07 ? 'palm' : undefined; // a few palms, not a resort beach
+      if ((kind === 'tree' || kind === 'palm' || kind === 'stone') && (dist(p, this.start) < 95 || pois.some(o => dist(p, o) < 55))) kind = undefined;
       // Starter resources and POIs own their tile: no generated entity underneath (fixes v1 overlap).
       if (dist(p, this.start) < 1 || this.starters.some(s => dist(p, s) < 1) || pois.some(o => dist(p, o) < 1)) kind = undefined;
       if (kind === 'fruit') kind = random(this.seed, 'fruitSpecies', x, y) < .5 ? 'fruit_red' : 'fruit_yellow';
-      if (kind) list.push({ id: `${x}:${y}:${kind}`, kind, ...p, radius: kind === 'tree' ? 9 : 0 /* a pick-up stone is ankle-high: it never blocks */, variant: hash(this.seed, 'visual', x, y) % 4 });
+      if (kind) list.push({ id: `${x}:${y}:${kind}`, kind, ...p, radius: kind === 'tree' || kind === 'palm' ? 9 : 0 /* a pick-up stone is ankle-high: it never blocks */, variant: hash(this.seed, 'visual', x, y) % 4 });
       else if (this.walkable(x, y) && r > .9 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => ['water', 'ford'].includes(this.terrain(x + dx, y + dy))))
         list.push({ id: `${x}:${y}:water`, kind: 'water', ...p, radius: 0, variant: 0 });
     }

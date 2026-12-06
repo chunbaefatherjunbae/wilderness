@@ -55,6 +55,19 @@ function treeSprite(v: number) {
     for (let i = 0; i < 42; i++)px(c, ['#557245', '#698657', '#3e5d38'][i % 3], 14 + random(k, 'leafx', i) * 43, 12 + random(k, 'leafy', i) * 34, 2, 2);
   });
 }
+/** Code-drawn coastal palm (no owner art yet): leaning trunk, drooping fronds; same 72 px frame and anchor as trees. */
+function palmSprite(v: number) {
+  return bitmap(72, 72, c => {
+    const k = 'palm' + v, lean = v % 2 ? 1 : -1;
+    px(c, '#0e161055', 29, 55, 14, 4);
+    for (let i = 0; i < 34; i++) px(c, i % 4 ? '#7a6a4c' : '#5e5038', 35 + lean * Math.round((i / 34) ** 2 * 10), 57 - i, 4, 2);
+    const top = { x: 37 + lean * 10, y: 22 };
+    for (let f = 0; f < 7; f++) {
+      const a = (f / 7) * Math.PI * 2 + random(k, f) * .4;
+      for (let t = 0; t < 16; t++) px(c, ['#2a4830', '#355735', '#46663d'][f % 3], top.x + Math.cos(a) * t * 1.3, top.y + Math.sin(a) * t * .7 + (t * t) / 28, 3, 2);
+    }
+  });
+}
 /** Visual-only tree look from the entity id: mirror and tint (never touches world rules). */
 function treeLook(e: Entity) {
   const m = random('tree-mirror', e.id) < .5;
@@ -65,7 +78,7 @@ function sprite(e: Entity) {
   const k = e.kind + e.variant;
   if (sprites.has(k)) return sprites.get(k)!;
   let a: HTMLCanvasElement;
-  if (e.kind === 'tree') a = treeSprite(e.variant); else a = bitmap(48, 40, c => {
+  if (e.kind === 'tree') a = treeSprite(e.variant); else if (e.kind === 'palm') a = palmSprite(e.variant); else a = bitmap(48, 40, c => {
     const p = (col: string, x: number, y: number, w: number, h: number) => px(c, col, x, y, w, h);
     switch (e.kind) {      
 case 'bush':
@@ -355,7 +368,7 @@ export class Renderer {
     const ims = new Map<string, Phaser.GameObjects.Image>();
     const small: [Entity, Phaser.GameObjects.Image][] = [];
     for (const e of world.chunk(cx, cy)) {
-      const tree = e.kind === 'tree', look = tree ? treeLook(e) : undefined;
+      const tree = e.kind === 'tree' || e.kind === 'palm', look = tree ? treeLook(e) : undefined;
       const key = `entity:${e.kind}${e.variant}`;
       const pilot = this.pilotTree && key === PILOT_TREE;
       const artKey = this.woodland?.has(key) ? key : undefined;
@@ -445,7 +458,7 @@ export class Renderer {
       this.faded = [];
       // Canopy hiding the character is made see-through (ART_GUIDE A03 layer 4).
       for (const e of world.nearby(p.x, p.y, 100)) {
-        if (e.kind !== 'tree' && e.kind !== 'bush') continue; // bushes are as tall as the explorer (Option A art)
+        if (e.kind !== 'tree' && e.kind !== 'palm' && e.kind !== 'bush') continue; // bushes are as tall as the explorer (Option A art)
         const im = this.image(e);
         if (!im) continue;
         // Only when leaves are actually drawn over the explorer's body (not the frame's transparent margin).

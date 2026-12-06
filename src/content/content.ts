@@ -83,7 +83,8 @@ export const TAG_LABEL: Record<string, string> = { stone: '돌', fuel: '땔감',
 export type EntityDef = { label: string; inspect: string; collect?: { item: ItemId; durationMs: number; skill?: SkillId; /** Tool tag the gathering needs (the tool is kept). */ tool?: string; /** Comes back this long after gathering (game ms). */ regrowMs?: number }; drink?: { waterMs: number; durationMs: number } };
 /** [임시] Durations in game ms (1 game min = 0.83 real s at the 20-minute day). */
 export const ENTITIES: Record<Kind, EntityDef> = {
-  tree: { label: '나무', inspect: '굵은 나무다.' },
+  tree: { label: '나무', inspect: '굵은 활엽수다. 덩굴이 감겨 있다.' },
+  palm: { label: '야자나무', inspect: '바닷바람에 기운 야자나무다.' },
   // [임시] Cutting a bush for fibre clears it (3 game min, a cutting tool needed).
   bush: { label: '수풀', inspect: '빽빽한 수풀이다. 자르는 도구가 있으면 섬유를 얻을 수 있다.', collect: { item: 'fiber', durationMs: 180_000, skill: 'forage', tool: 'cutting' } },
   stone: { label: '돌', inspect: '손에 들 수 있는 돌이다.', collect: { item: 'stone', durationMs: 60_000 } },
@@ -93,9 +94,9 @@ export const ENTITIES: Record<Kind, EntityDef> = {
   // [임시] Fruit comes back on a picked bush 72 game h later (State.regrowAt); branches, stones and cut bushes do not.
   // [임시] One drink restores 24 h of water reserve; untreated water may make you ill (WATER_RISK).
   water: { label: '물가', inspect: '물이 고이거나 흐르는 곳이다. 수질은 확인되지 않았다.', drink: { waterMs: 86_400_000, durationMs: 120_000 } },
-  camp: { label: '버려진 야영지', inspect: '오래전에 사람이 머문 흔적이 있다.' },
+  camp: { label: '버려진 작업 캠프', inspect: '오래전 작업자들이 머문 곳이다. 삭은 천막 기둥과 녹슨 드럼통이 남아 있다.' },
   basecamp: { label: '탐사대 야영지', inspect: '습격당한 우리 탐사대의 야영지다. 천막이 찢기고 물건이 흩어져 있다.' },
-  ruin: { label: '오래된 구조물', inspect: '무너진 돌 구조물이다. 누가 만들었는지는 알 수 없다.' },
+  ruin: { label: '낡은 조사 시설', inspect: '버려진 조사 시설이다. 무너진 판잣집과 녹슨 측량 장비가 습기에 삭아 가고 있다.' },
   viewpoint: { label: '높은 바위', inspect: '주변보다 높이 솟은 바위 지대다.' },
   rescue: { label: '구조 지점', inspect: '통보받은 구조 지점이다. 신호 표식이 세워져 있다.' },
   pile: { label: '내려놓은 물건', inspect: '직접 내려놓은 물건이다.' },
