@@ -162,6 +162,8 @@ export function startingGear(c: RunConfig): Bag {
   });
   return bag;
 }
+/** [임시] The rescue craft over the site is heard this far while the window is open. */
+const RESCUE_HEAR_TILES = 40;
 const DIRECTIONS = ['동쪽', '북동쪽', '북쪽', '북서쪽', '서쪽', '남서쪽', '남쪽', '남동쪽'];
 export function newState(world: World, runId?: string, professionId: ProfessionId = 'guide', character?: Character): State {
   const openMs = RESCUE_WAIT_MS, closeMs = openMs + RESCUE_WINDOW_MS;
@@ -531,8 +533,10 @@ export class Simulation {
    * it also reads with the sound off). Boars grunt within twice the alert range or while alert/charging; the living
    * mate groans within MATE.hearTiles.
    */
-  sounds(): { id: string; kind: 'boar' | 'charge' | 'mate' | 'mosquito'; x: number; y: number }[] {
-    const s = this.state, out: { id: string; kind: 'boar' | 'charge' | 'mate' | 'mosquito'; x: number; y: number }[] = [];
+  sounds(): { id: string; kind: 'boar' | 'charge' | 'mate' | 'mosquito' | 'rotor'; x: number; y: number }[] {
+    const s = this.state, out: { id: string; kind: 'boar' | 'charge' | 'mate' | 'mosquito' | 'rotor'; x: number; y: number }[] = [];
+    const site = s.rescue.phase === 'window' ? this.site() : undefined;
+    if (site && dist(s, site) <= RESCUE_HEAR_TILES * TILE && dist(s, site) > 2 * TILE) out.push({ id: 'rotor', kind: 'rotor', x: site.x, y: site.y }); // the rescue craft circling the site
     if (this.mosquitoes()) out.push({ id: 'mosquito', kind: 'mosquito', x: s.x + 20, y: s.y - 24 }); // right by the ear
     for (const a of s.animals) if (a.mode === 'charge' || a.mode === 'alert' || (a.mode === 'wander' && dist(s, a) <= BOAR.alertTiles * 2 * TILE)) out.push({ id: a.id, kind: a.mode === 'charge' ? 'charge' : 'boar', x: a.x, y: a.y });
     const m = this.mateSpot();

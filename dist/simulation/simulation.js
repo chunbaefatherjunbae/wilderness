@@ -62,6 +62,8 @@ export function startingGear(c) {
     });
     return bag;
 }
+/** [임시] The rescue craft over the site is heard this far while the window is open. */
+const RESCUE_HEAR_TILES = 40;
 const DIRECTIONS = ['동쪽', '북동쪽', '북쪽', '북서쪽', '서쪽', '남서쪽', '남쪽', '남동쪽'];
 export function newState(world, runId, professionId = 'guide', character) {
     const openMs = RESCUE_WAIT_MS, closeMs = openMs + RESCUE_WINDOW_MS;
@@ -508,6 +510,9 @@ export class Simulation {
      */
     sounds() {
         const s = this.state, out = [];
+        const site = s.rescue.phase === 'window' ? this.site() : undefined;
+        if (site && dist(s, site) <= RESCUE_HEAR_TILES * TILE && dist(s, site) > 2 * TILE)
+            out.push({ id: 'rotor', kind: 'rotor', x: site.x, y: site.y }); // the rescue craft circling the site
         if (this.mosquitoes())
             out.push({ id: 'mosquito', kind: 'mosquito', x: s.x + 20, y: s.y - 24 }); // right by the ear
         for (const a of s.animals)

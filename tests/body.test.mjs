@@ -299,6 +299,22 @@ test('lightning: a storm on high ground can knock you down; never off high groun
   assert.ok(!s.injuries.some(i => i.kind === 'bruise'));
 });
 
+test('sounds: once the window opens, the rescue craft is heard from the site within 40 tiles (not at it, not far)', () => {
+  const { s, sim } = fresh('rotor');
+  s.body = { ...s.body, water: 100 * H, energy: 200 * H };
+  s.elapsedMs = RESCUE_WAIT_MS - STEP_MS;
+  sim.tick(0, 0);
+  const site = sim.site();
+  assert.ok(site);
+  s.mate = 'helped';
+  s.animals = [];
+  sim.mosquitoes = () => false;
+  for (const [tiles, heard] of [[20, true], [1, false], [60, false]]) {
+    Object.assign(s, { x: site.x + tiles * TILE, y: site.y });
+    assert.equal(sim.sounds().some(x => x.kind === 'rotor'), heard, String(tiles));
+  }
+});
+
 test('hideSite: saved only when chosen, validated as a boolean', async () => {
   const { baseAttributes, PROFESSIONS } = await import('../dist/content/professions.js');
   const { newState } = await import('../dist/simulation/simulation.js');

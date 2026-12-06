@@ -107,6 +107,12 @@ export class Sound {
                 voice('sawtooth', 130, 80, i * .14, .12, .6);
             voice('square', 900, 420, .42, .25, .25);
         }
+        else if (kind === 'rotor') { // distant rotor thumps
+            lp.frequency.value = 300;
+            g.gain.value = .5 * near;
+            for (let i = 0; i < 8; i++)
+                voice('square', 70, 50, i * .11, .08, .5);
+        }
         else if (kind === 'mosquito') { // a thin whine that wavers
             lp.frequency.value = 4000;
             g.gain.value = .12 * near;

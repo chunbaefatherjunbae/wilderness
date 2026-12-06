@@ -659,3 +659,4 @@
 - 별 보고 방향 `Simulation.starsOut()`, `bearing()` 분기. RULES 60. 테스트 175.
 - 직업별 대사 확장: 새벽 6시 '날이 밝았다.' + `VOICE.dawn`, 구조 통보 뒤 `VOICE.rescue`(11직업). E2E 115 통과 + 간헐 2건 재실행 통과(병렬 부하 때 professions.spec 간헐 실패 반복, 원인 미확인).
 - 까마귀 떼 `Simulation.crows()`, `MATE.crowTiles` 30, 도감 20. RULES 61. 테스트 176.
+- 구조 헬기 소리 `sounds()` 'rotor'(`RESCUE_HEAR_TILES` 40), 합성 둔탁한 반복음. 테스트 177. 규칙 결과 변화 없음(표시만) → RULES 유지.
