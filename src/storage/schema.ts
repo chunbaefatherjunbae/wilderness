@@ -1,6 +1,6 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
-import { BOTTLE, DIFFICULTY, FACILITIES, FLASHLIGHT, RADIO, WET, CHILL, ITEMS, RECIPES, SLOT_LABEL, type ItemDef, type ItemId } from '../content/content.js';
+import { BOTTLE, DIFFICULTY, FACILITIES, FLASHLIGHT, TORCH, RADIO, WET, CHILL, ITEMS, RECIPES, SLOT_LABEL, type ItemDef, type ItemId } from '../content/content.js';
 import { PROFESSIONS, allocationProblem } from '../content/professions.js';
 import { traitProblem } from '../content/traits.js';
 import { validBody } from '../simulation/body.js';
@@ -169,7 +169,7 @@ export function validState(v: unknown): v is State {
   return [s.x, s.y, s.distance].every(Number.isFinite) && s.x >= 0 && s.x < WORLD && s.y >= 0 && s.y < WORLD && s.distance >= 0
     && nonNegativeInt(s.elapsedMs) && nonNegativeInt(s.activeTicks) && nonNegativeInt(s.revision) && Number.isInteger(s.facing) && s.facing >= 0 && s.facing < 8
     && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
-    && nonNegativeInt(s.battery) && s.battery <= FLASHLIGHT.batteryMs && nonNegativeInt(s.wet) && s.wet <= WET.maxMs && nonNegativeInt(s.chill) && s.chill <= CHILL.maxMs
+    && nonNegativeInt(s.battery) && s.battery <= FLASHLIGHT.batteryMs && (s.torchMs === undefined || (positiveInt(s.torchMs) && s.torchMs <= TORCH.burnMs)) && nonNegativeInt(s.wet) && s.wet <= WET.maxMs && nonNegativeInt(s.chill) && s.chill <= CHILL.maxMs
     && Array.isArray(s.animals) && s.animals.every(validAnimal) && new Set(s.animals.map(a => a.id)).size === s.animals.length
     && record(s.culled) && Object.entries(s.culled).every(([id, at]) => /^(boar:\d+:\d+|\d+:\d+:palm)$/.test(id) && nonNegativeInt(at))
     && (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 64 && new Set(s.seen).size === s.seen.length && s.seen.every(k => typeof k === 'string' && /^[a-z_]{1,24}$/.test(k))))

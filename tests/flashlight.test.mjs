@@ -48,3 +48,26 @@ test('the battery runs out once, with a message; then it is dark again; saves bo
   assert.equal(validState({ ...s, battery: FLASHLIGHT.batteryMs + 1 }), false);
   assert.equal(validState({ ...s, battery: -1 }), false);
 });
+
+test('torches: light the dark when there is no flashlight; each burns TORCH.burnMs; rain puts them out; crafted from wood and fibre', async () => {
+  const { TORCH, RECIPES } = await import('../dist/content/content.js');
+  assert.deepEqual(RECIPES.torch.inputs, [{ tag: 'wood', n: 1 }, { tag: 'fiber', n: 1 }]);
+  const { s, sim } = night();
+  sim.raining = () => false;
+  s.bag = { torch_wood: 2 };
+  assert.equal(sim.dark(), false);
+  const start = s.elapsedMs;
+  const out = [];
+  while (s.elapsedMs - start < TORCH.burnMs + 60_000) out.push(...sim.tick(0, 0));
+  assert.equal(s.bag.torch_wood, 1, 'one burnt');
+  assert.ok(out.includes('횃불이 다 타서 새 횃불에 옮겨 붙였다.'));
+  assert.ok(validState(s));
+  s.bag.flashlight = 1;
+  const t = s.torchMs, b = s.battery;
+  for (let i = 0; i < 30; i++) sim.tick(0, 0);
+  assert.equal(s.torchMs, t, 'the flashlight goes first');
+  assert.ok(s.battery < b);
+  delete s.bag.flashlight;
+  sim.raining = () => true;
+  assert.ok(sim.dark(), 'rain puts a torch out');
+});

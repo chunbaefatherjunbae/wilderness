@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved, type Entity, type Removed, type World } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, STORM_WARN_MS, WET, BOAR, BOAR_NIGHT, NIGHT_RAID, BRANCH_FALL, LIGHTNING, FOG, DIFFICULTY, type Difficulty, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, RADIO, FISH, TIDE, COCONUT, MOSQUITO, MONKEY, SNAKE, MATE, BOTTLE, BOTTLE_Q_MS, bottleId, CHILL, HEAT, type Weather, GEAR, BANDAGE, WEAR, FLASHLIGHT, type Slot, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, STORM_WARN_MS, WET, BOAR, BOAR_NIGHT, NIGHT_RAID, BRANCH_FALL, LIGHTNING, FOG, DIFFICULTY, type Difficulty, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, RADIO, FISH, TIDE, COCONUT, MOSQUITO, MONKEY, SNAKE, MATE, BOTTLE, BOTTLE_Q_MS, bottleId, CHILL, HEAT, type Weather, GEAR, BANDAGE, WEAR, FLASHLIGHT, TORCH, type Slot, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened, type Body, type Mode } from './body.js';
@@ -18,10 +18,10 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. v54: tides; clams dug at low tide. v55: climbing palms for coconuts. v56: mosquito fever by water at night. v57: storm waves take piles left on the beach. v58: hard starts with a bruised leg. v59: lightning on high ground in a storm. v60: stars give the bearing on a clear night (navigation 1+). v61: crows circle over the dead mate. v62: fishing from the beach. */
-export const RULES_VERSION = 62;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. v33: clams, tide. v34: coconut. */
-export const CONTENT_VERSION = 34;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. v54: tides; clams dug at low tide. v55: climbing palms for coconuts. v56: mosquito fever by water at night. v57: storm waves take piles left on the beach. v58: hard starts with a bruised leg. v59: lightning on high ground in a storm. v60: stars give the bearing on a clear night (navigation 1+). v61: crows circle over the dead mate. v62: fishing from the beach. v63: torches. */
+export const RULES_VERSION = 63;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. v33: clams, tide. v34: coconut. v35: torch. */
+export const CONTENT_VERSION = 35;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -110,6 +110,8 @@ export type State = {
   worn: Partial<Record<Slot, ItemId>>;
   /** Flashlight battery left, game ms (the run's one flashlight, found at the expedition camp). */
   battery: number;
+  /** Burn left on the torch in hand, game ms (unset until one is lit). Optional: saves before 2026-12-06 have none. */
+  torchMs?: number;
   /** Rain soaked into clothes, game ms (0..WET.maxMs). */
   wet: number;
   /** Body heat lost to cold and wet, game ms (0..CHILL.maxMs). */
@@ -382,10 +384,16 @@ export class Simulation {
     if (!this.night()) return false;
     return !this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => p.kind === 'campfire' && this.lit(p));
   }
-  /** The flashlight is on: carried, battery left, dark around, and awake (resting or sleeping switches it off). */
+  /** A light in hand is on: dark around, awake (resting or sleeping puts it out), and a flashlight with battery or a torch kept dry. */
   torch() {
-    const s = this.state;
-    return !!s.bag.flashlight && s.battery > 0 && !(s.action && COMPRESSED.includes(s.action.kind)) && this.unlit();
+    return !(this.state.action && COMPRESSED.includes(this.state.action.kind)) && this.unlit() && (this.flashlightOn() || this.torchOn());
+  }
+  private flashlightOn() {
+    return !!this.state.bag.flashlight && this.state.battery > 0;
+  }
+  /** The flashlight is used first; a torch burns only when there is none (rain puts it out). */
+  private torchOn() {
+    return !this.flashlightOn() && !!this.state.bag.torch_wood && !this.raining();
   }
   /** Reach within which things can be told apart and used: shorter in the dark, perception and traits adjust it. */
   /** Morning fog: early hours after rain in the night before, while the sky is not raining now. */
@@ -621,9 +629,16 @@ export class Simulation {
       delete s.removed[chunk][id];
       if (!Object.keys(s.removed[chunk]).length) delete s.removed[chunk];
     }
-    if (this.torch()) {
+    if (this.torch() && this.flashlightOn()) {
       s.battery = Math.max(0, s.battery - ms);
       if (!s.battery) messages.push('손전등 배터리가 다 됐다.');
+    } else if (this.torch()) {
+      s.torchMs = (s.torchMs ?? TORCH.burnMs) - ms;
+      if (s.torchMs <= 0) {
+        delete s.torchMs;
+        this.lose('torch_wood', 1);
+        messages.push(s.bag.torch_wood ? '횃불이 다 타서 새 횃불에 옮겨 붙였다.' : '횃불이 다 탔다.');
+      }
     }
     const bled = bleeding(s.injuries), fever = festering(s.injuries);
     s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, this.factors(bled, fever > 0));

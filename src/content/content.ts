@@ -2,7 +2,7 @@
 import type { Kind } from '../world/world.js';
 import type { SkillId } from './professions.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'bottle_raw_1q' | 'bottle_raw_3q' | 'bottle_boiled_1q' | 'bottle_boiled_3q' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked' | 'poncho' | 'leaf_cape' | 'jungle_hat' | 'radio' | 'fishing_line' | 'fish_raw' | 'fish_cooked' | 'clam_raw' | 'clam_cooked' | 'coconut';
+export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'bottle_raw_1q' | 'bottle_raw_3q' | 'bottle_boiled_1q' | 'bottle_boiled_3q' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked' | 'poncho' | 'leaf_cape' | 'jungle_hat' | 'radio' | 'fishing_line' | 'fish_raw' | 'fish_cooked' | 'clam_raw' | 'clam_cooked' | 'coconut' | 'torch_wood';
 /** Body slots for worn gear (GDD G06). Only some have items yet. */
 export type Slot = 'head' | 'face' | 'body' | 'legs' | 'hands' | 'feet' | 'waist' | 'back';
 export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', body: '상의', legs: '하의', hands: '손', feet: '발', waist: '허리', back: '등' };
@@ -32,6 +32,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   fish_cooked: { id: 'fish_cooked', label: '구운 생선', massG: 200, volumeMl: 300, tags: ['food', 'meat'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 150_000 }, spoilMs: 172_800_000, from: 'fish_raw' },
   clam_raw: { id: 'clam_raw', label: '날조개', massG: 150, volumeMl: 200, tags: ['food', 'meat', 'raw'], food: { energyMs: 14_400_000, waterMs: 0, durationMs: 60_000 }, spoilMs: 43_200_000, dried: 'clam_cooked' },
   clam_cooked: { id: 'clam_cooked', label: '구운 조개', massG: 100, volumeMl: 200, tags: ['food', 'meat'], food: { energyMs: 14_400_000, waterMs: 0, durationMs: 60_000 }, spoilMs: 172_800_000, from: 'clam_raw' },
+  torch_wood: { id: 'torch_wood', label: '횃불', massG: 300, volumeMl: 600, tags: ['light'] },
   coconut: { id: 'coconut', label: '코코넛', massG: 800, volumeMl: 1200, tags: ['food'], food: { energyMs: 28_800_000, waterMs: 21_600_000, durationMs: 180_000 }, spoilMs: 604_800_000 },
   knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
   field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
@@ -98,7 +99,7 @@ export const FACILITIES = {
   // [임시 2026-12-06] Installed rain catch: fills while it rains (storm twice as fast), holds capQ quarters; fill a bottle beside it.
   collector: { label: '빗물 받이', radiusTiles: 1.5, sleepQuality: 1, capQ: 8, rainMsPerQ: 600_000 }
 } as const;
-export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter' | 'bed' | 'cordage' | 'spear' | 'leaf_cape' | 'cache' | 'fishing_line' | 'collector';
+export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter' | 'bed' | 'cordage' | 'spear' | 'leaf_cape' | 'cache' | 'fishing_line' | 'collector' | 'torch';
 /**
  * Role-based recipes (GDD G06): inputs name a tag, so any item with that tag can serve; tools are needed, not consumed.
  * [임시] P1 minimal set. Ignition for the campfire is not modelled yet (starting gear is decided in M5).
@@ -114,6 +115,7 @@ export const RECIPES: Record<RecipeId, RecipeDef> = {
   fishing_line: { id: 'fishing_line', label: '낚싯줄', skill: 'crafting', inputs: [{ tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 900_000, make: { item: 'fishing_line' } },
   leaf_cape: { id: 'leaf_cape', label: '잎 망토', skill: 'crafting', inputs: [{ tag: 'fiber', n: 4 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { item: 'leaf_cape' } },
   cache: { id: 'cache', label: '보관함', skill: 'building', inputs: [{ tag: 'wood', n: 6 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { facility: 'cache' } },
+  torch: { id: 'torch', label: '횃불', skill: 'crafting', inputs: [{ tag: 'wood', n: 1 }, { tag: 'fiber', n: 1 }], tools: [], durationMs: 600_000, make: { item: 'torch_wood' } },
   collector: { id: 'collector', label: '빗물 받이', skill: 'building', inputs: [{ tag: 'wood', n: 3 }, { tag: 'fiber', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'collector' } }
 };
 export const TAG_LABEL: Record<string, string> = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구', fiber: '식물 섬유', cord: '끈' };
@@ -293,6 +295,8 @@ export const SKILL_TIME_STEP = .1;
  */
 /** [임시] Flashlight: on by itself in the dark while awake and carried; 8 game h of battery, not rechargeable. One per run (camp loot). */
 export const FLASHLIGHT = { batteryMs: 8 * 3_600_000 };
+/** [임시 2026-12-06] A torch (branch and fibre) lights the dark like the flashlight while awake and dry; each burns `burnMs`. The flashlight is used first. */
+export const TORCH = { burnMs: 3_600_000 };
 export const PERCEPTION = { reach: 52, darkReach: 30, perDark: 3, smokeTiles: 20, perSmoke: 2,
   /** [임시] Small things are seen only ahead (cone, degrees) and in light; within `near` px they are felt anyway. */
   coneDeg: 120, near: 20, nightSee: 64, torchSee: 224 };

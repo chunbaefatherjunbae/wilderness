@@ -20,6 +20,7 @@ export const ITEMS = {
     fish_cooked: { id: 'fish_cooked', label: '구운 생선', massG: 200, volumeMl: 300, tags: ['food', 'meat'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 150_000 }, spoilMs: 172_800_000, from: 'fish_raw' },
     clam_raw: { id: 'clam_raw', label: '날조개', massG: 150, volumeMl: 200, tags: ['food', 'meat', 'raw'], food: { energyMs: 14_400_000, waterMs: 0, durationMs: 60_000 }, spoilMs: 43_200_000, dried: 'clam_cooked' },
     clam_cooked: { id: 'clam_cooked', label: '구운 조개', massG: 100, volumeMl: 200, tags: ['food', 'meat'], food: { energyMs: 14_400_000, waterMs: 0, durationMs: 60_000 }, spoilMs: 172_800_000, from: 'clam_raw' },
+    torch_wood: { id: 'torch_wood', label: '횃불', massG: 300, volumeMl: 600, tags: ['light'] },
     coconut: { id: 'coconut', label: '코코넛', massG: 800, volumeMl: 1200, tags: ['food'], food: { energyMs: 28_800_000, waterMs: 21_600_000, durationMs: 180_000 }, spoilMs: 604_800_000 },
     knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
     field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
@@ -95,6 +96,7 @@ export const RECIPES = {
     fishing_line: { id: 'fishing_line', label: '낚싯줄', skill: 'crafting', inputs: [{ tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 900_000, make: { item: 'fishing_line' } },
     leaf_cape: { id: 'leaf_cape', label: '잎 망토', skill: 'crafting', inputs: [{ tag: 'fiber', n: 4 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { item: 'leaf_cape' } },
     cache: { id: 'cache', label: '보관함', skill: 'building', inputs: [{ tag: 'wood', n: 6 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { facility: 'cache' } },
+    torch: { id: 'torch', label: '횃불', skill: 'crafting', inputs: [{ tag: 'wood', n: 1 }, { tag: 'fiber', n: 1 }], tools: [], durationMs: 600_000, make: { item: 'torch_wood' } },
     collector: { id: 'collector', label: '빗물 받이', skill: 'building', inputs: [{ tag: 'wood', n: 3 }, { tag: 'fiber', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'collector' } }
 };
 export const TAG_LABEL = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구', fiber: '식물 섬유', cord: '끈' };
@@ -257,6 +259,8 @@ export const SKILL_TIME_STEP = .1;
  */
 /** [임시] Flashlight: on by itself in the dark while awake and carried; 8 game h of battery, not rechargeable. One per run (camp loot). */
 export const FLASHLIGHT = { batteryMs: 8 * 3_600_000 };
+/** [임시 2026-12-06] A torch (branch and fibre) lights the dark like the flashlight while awake and dry; each burns `burnMs`. The flashlight is used first. */
+export const TORCH = { burnMs: 3_600_000 };
 export const PERCEPTION = { reach: 52, darkReach: 30, perDark: 3, smokeTiles: 20, perSmoke: 2,
     /** [임시] Small things are seen only ahead (cone, degrees) and in light; within `near` px they are felt anyway. */
     coneDeg: 120, near: 20, nightSee: 64, torchSee: 224 };
