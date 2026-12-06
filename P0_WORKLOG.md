@@ -654,3 +654,4 @@
 - 극한 시작 다리 멍 `DIFFICULTY.hard.startBruise`(G11 초기 부상). RULES 58. GDD 도감 19항목.
 - 모기 소리 신호: `sounds()` 'mosquito'(물릴 수 있는 곳에서 귀 옆), 합성 앵앵 소리, 화면 '앵앵' 표시. E2E 116 통과(야영지 검색 1건 간헐 실패, 재실행 통과).
 - 결과 화면에 '이번에 마주친 것'(회차 `seen`의 도감 이름). E2E 레이아웃·구조·생존 통과(WebKit 구조 복원 1건 간헐, 재실행 통과).
+- 번개 `LIGHTNING`, `Simulation.lightning()`(폭우 + `highGround()`). RULES 59. 테스트 175.

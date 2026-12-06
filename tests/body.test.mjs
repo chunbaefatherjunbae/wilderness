@@ -277,6 +277,28 @@ test('branch fall: a storm in the forest without a roof can bruise you; never in
   assert.equal(s.injuries.length, 0);
 });
 
+test('lightning: a storm on high ground can knock you down; never off high ground', () => {
+  let hit;
+  for (let r = 0; r < 60 && !hit; r++) {
+    const { s, sim } = fresh(`bolt-${r}`);
+    s.body = { ...s.body, water: 60 * H, energy: 200 * H, fatigue: 0 };
+    sim.weather = () => 'storm';
+    sim.highGround = () => true;
+    sim.branchFall = () => [];
+    const out = [];
+    for (let i = 0; i < 6 * H / STEP_MS; i++) out.push(...sim.tick(0, 0));
+    if (out.some(m => m.includes('번개가 떨어져'))) hit = s;
+  }
+  assert.ok(hit, 'some run is hit');
+  assert.ok(hit.injuries.some(i => i.kind === 'bruise'));
+  const { s, sim } = fresh('bolt-low');
+  sim.weather = () => 'storm';
+  sim.highGround = () => false;
+  sim.branchFall = () => [];
+  for (let i = 0; i < 6 * H / STEP_MS; i++) sim.tick(0, 0);
+  assert.ok(!s.injuries.some(i => i.kind === 'bruise'));
+});
+
 test('hideSite: saved only when chosen, validated as a boolean', async () => {
   const { baseAttributes, PROFESSIONS } = await import('../dist/content/professions.js');
   const { newState } = await import('../dist/simulation/simulation.js');

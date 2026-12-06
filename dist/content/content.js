@@ -224,6 +224,8 @@ export const DIFFICULTY = {
 /** [임시] Morning fog: 05–09 h after rain or a storm in the night before; nothing in the sky above, but things are told apart only this close (fraction of the normal reach), and smoke is not seen. */
 export const FOG = { from: 5, to: 9, lookbackMs: 9 * 3_600_000, reach: .6 };
 /** [임시] In a storm, under the forest canopy and not under a shelter roof: each game hour a falling branch may hit (a bruise). */
+/** [임시 2026-12-06] In a storm on high ground (a ridge, or beside a viewpoint rock): each game hour lightning may strike close (knocked down: a bruise, work stopped). */
+export const LIGHTNING = { chance: .1, parts: ['torso', 'legL', 'legR'] };
 export const BRANCH_FALL = { chance: .15, parts: ['head', 'armL', 'armR', 'torso'] };
 /** [임시] At night boars notice and charge from further away (owner asked for more urgency, 2026-12-06). */
 export const BOAR_NIGHT = 1.6;
