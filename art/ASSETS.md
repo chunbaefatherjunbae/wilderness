@@ -44,7 +44,7 @@
 
 ## SpriteCook 임시 그림 (2026-12-06)
 
-SpriteCook MCP(무료 요금제 계정)로 텍스트 프롬프트만 넣어 생성했다(참조 이미지 없음). 원본은 [art/source/spritecook](source/spritecook), asset_id·sha12는 같은 폴더 `spritecook-assets.json`. 크레딧 40 중 38 사용(6×6 + 2).
+SpriteCook MCP(무료 요금제 계정)로 텍스트 프롬프트만 넣어 생성했다(참조 이미지 없음). 원본은 [art/source/spritecook](source/spritecook), asset_id·sha12는 같은 폴더 `spritecook-assets.json`. 크레딧 40 전부 사용(6×6 + 2 + 2).
 
 | 파일 | 모델 | 크기 | 아틀라스 키 | 후처리(`build-wilderness.mjs`) |
 |---|---|---:|---|---|
@@ -54,7 +54,8 @@ SpriteCook MCP(무료 요금제 계정)로 텍스트 프롬프트만 넣어 생�
 | boar.png | pixel-engine-image-v1 | 32×20 | `animal:boar` | 없음, 기준점 (16, 18) |
 | mate-lying.png | pixel-engine-image-v1 | 40×20 | `mate:down` | 없음, 기준점 (20, 14) |
 | mate-sitting.png | pixel-engine-image-v1 | 24×28 | `mate:sit` (치료 후) | 없음, 기준점 (12, 27) |
+| player-sheet.png | gpt-image-2 low | 254×144 (4방향 한 줄) | `person:0-7:idle/0/1` (소유자 탐사대원 대체, 사용자 승인) | 빈 열로 4명 분리 → 키 36px로 다수결 축소(원본 색 유지) → 외곽 다시 칠함 → 18×38 프레임, 걷기는 다리 아래 1/3 한쪽을 1px 들기. 대각선은 앞/뒤 재사용 |
 
 **약관 확인(2026-12-06)**: [SpriteCook Terms](https://spritecook.ai/terms)(시행 2026-11-12) 6조는 생성물을 "use, reproduce, and distribute" 할 수 있다고 허용한다. [요금 페이지](https://www.spritecook.ai/pricing) FAQ: 모든 요금제(무료 포함)에서 상업적 이용 가능, 크레딧 표기 불필요. 주의: 약관은 소유권을 명시하지 않고, 결과물이 고유하거나 비침해임을 보증하지 않으며(12조), 7조는 일반 사용을 넘는 대량 다운로드를 금지한다 — 그래서 게임에 쓰는 6장만 저장소에 둔다. 모델 제공사(OpenAI 등) 정책도 적용된다(8조). 법률 검토는 하지 않았다.
 
-**알려진 차이**: SpriteCook 그림은 검은 외곽선이 있고 소유자 그림(탐사대원·수풀·돌)은 없다. 앉은 동료는 머리가 탐사대원보다 크다. 해안 모래 경계 타일과 플레이어 8방향은 크레딧 부족으로 미교체.
+**알려진 차이**: SpriteCook 그림은 검은 외곽선이 있고 소유자 그림(탐사대원·수풀·돌)은 없다. 앉은 동료는 머리가 탐사대원보다 크다. 해안 모래 경계 타일은 크레딧 부족으로 미교체. 플레이어 얼굴은 축소로 뭉개짐(임시). 소유자 그림(수풀·돌·나뭇가지)은 외곽선이 없어 화풍 차이가 남음.

@@ -6,6 +6,7 @@
     "wreck.png": { "asset_id": "e2e294e0-f0f2-44b6-8c47-75bfe677bc25", "sha12": "1af6a94bbafc", "model": "pixel-engine-image-v1", "label": "entity:wreck" },
     "boar.png": { "asset_id": "1169a441-6766-4055-9eb3-f7ba0d99f322", "sha12": "04792c13c141", "model": "pixel-engine-image-v1", "label": "animal:boar" },
     "mate-lying.png": { "asset_id": "65b52024-2841-47fa-8937-b698107fa82d", "sha12": "80d5565f8529", "model": "pixel-engine-image-v1", "label": "mate:down" },
+    "player-sheet.png": { "asset_id": "9e64fa52-b21d-42ff-b84e-39f06f0bc2f6", "sha12": "3279037f0e3b", "model": "gpt-image-2 (low)", "label": "person:0-7:idle/0/1" },
     "mate-sitting.png": { "asset_id": "08ba9433-ecd6-4532-a06e-8bfb7e320e36", "sha12": "fe7a3c86effe", "model": "pixel-engine-image-v1", "label": "mate:sit" }
   }
 }

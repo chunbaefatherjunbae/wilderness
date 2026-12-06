@@ -532,3 +532,11 @@
 - 약관: SpriteCook Terms 6조(사용·복제·배포 허용), 무료 포함 상업적 이용, 표기 불필요 — `art/ASSETS.md`, `public/art/woodland-credits.txt`.
 - 검증: `npx tsc --noEmit` 통과, `npm test` 154/154, `npx playwright test` 105 통과·2 건너뜀(art.spec 첫 실행 2건 실패 → 재실행 2회 8/8 통과, 기존 간헐 실패). 임시 캡처 스펙으로 AIR 잔해, 동료 누움/앉음, 멧돼지, 해변 야자를 Chromium 화면에서 확인 후 삭제.
 - 미검증: 실기기. 미교체: 플레이어 8방향, 해안 모래 경계 타일(크레딧 2 남음).
+
+## UI/UX 전면 개편 + 플레이어 교체 — 2026-12-06
+- 스킬: `npx skills find`로 찾은 anthropics/skills `frontend-design`(설치 수 1.2M)과 gamedev-skills `game-ui-ux`(27K)를 설치하지 않고 읽어 지침으로 사용(둘 다 스크립트 없는 문서). 기존 `zizi-skills:find-skills` 절차.
+- 진단(이전): 같은 반경의 반투명 짙은 카드+흐림, 파스텔 강조 하나, 시스템 글꼴, 자간 넓힌 영문 대문자 머리말, 가운뎃점 나열, 빈 배경 위 홈 카드(왼쪽 위 캐릭터 조각 노출).
+- 변경: `public/style.css` 전면 재작성(카키 캔버스 패널·올리브 웨빙 제목 띠·구조 신호 주황 주 행동, 모서리 파인 픽셀 테두리·딱딱한 그림자, 디더 배경), `main.ts` 홈을 타이틀 화면(코드로 그린 픽셀 로고 `logo()`, 세로 메뉴, `#game.title` 배경 `art/floor.png`)으로, 하단·정지 버튼 픽셀 아이콘(`pixelSvg`, `ICON`), HUD·증상의 가운뎃점을 쉼표로, '닫기/돌아가기'는 주 행동 색에서 제외. `ART_GUIDE.md` UI 팔레트 갱신. 픽셀 글꼴 Galmuri는 사용자 결정으로 받지 않음.
+- 플레이어: SpriteCook 마지막 2크레딧으로 4방향 시트 1장(`player-sheet.png`) → `build-wilderness.mjs`에서 분리·다수결 축소(키 36px)·외곽 재칠·걷기 프레임. 소유자 탐사대원 그림은 더 쓰지 않음(소스는 보존). 크레딧 0.
+- 검증: `npx tsc --noEmit` 통과, `npm test` 154/154(`tests/woodland.test.mjs`의 24×36 고정 검사를 "모든 자세 같은 프레임, 키 32~44px"로 바꿈), `npx playwright test` 105 통과·2 건너뜀(마지막 실행). 그 전 실행들에서 iPhone SE 홈 메뉴 넘침(수정함)과 WebKit 간헐 "The provided value is non-finite"(전체 병렬 부하에서만, 단독·WebKit만 실행 시 재현 안 됨; 기존 미해결 문제) 관찰.
+- 미검증: 실기기 Safari, 세로 잠금 회전(`html.turn`) 화면의 새 스타일, 색각 대비 측정.

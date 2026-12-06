@@ -94,10 +94,10 @@ function title(text, tag = 'h2') {
     e.textContent = text;
     panel.append(e);
 }
-function paragraph(text, small = false) {
+function paragraph(text, small = false, parent = panel) {
     const e = document.createElement(small ? 'small' : 'p');
     e.textContent = text;
-    panel.append(e);
+    parent.append(e);
 }
 function buttons(...b) {
     const d = document.createElement('div');
@@ -144,30 +144,84 @@ function beginPanel(name) {
             foot.append(last);
     });
 }
+/** Hand-drawn pixel bitmap ('#' = ink, '+' = second colour) as a crisp SVG; one path per colour. */
+function pixelSvg(rows, colors, label) {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), w = Math.max(...rows.map(r => r.length));
+    svg.setAttribute('viewBox', `0 0 ${w} ${rows.length}`);
+    svg.setAttribute('class', 'icon');
+    if (label) {
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', label);
+    }
+    else
+        svg.setAttribute('aria-hidden', 'true');
+    for (const [ch, fill] of Object.entries(colors)) {
+        let d = '';
+        rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === ch)
+            d += `M${x} ${y}h1v1h-1z`; }));
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', fill);
+        svg.append(path);
+    }
+    return svg;
+}
+// 5x7 letters for the title (I is 3 wide); drawn twice, the ink copy offset as a hard drop shadow.
+const GLYPH = {
+    W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'], I: ['###', '.#.', '.#.', '.#.', '.#.', '.#.', '###'],
+    L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'], D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+    E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+    N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'], S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
+};
+function logo() {
+    const word = [...'WILDERNESS'].map(c => GLYPH[c]), rows = Array(7).fill('');
+    for (const g of word)
+        for (let y = 0; y < 7; y++)
+            rows[y] += g[y] + '..';
+    // Game-logo treatment: bone top, canvas bottom, a one-pixel ink outline and a hard ink shadow below-right.
+    const at = (x, y) => rows[y]?.[x] === '#';
+    const out = [];
+    for (let y = -1; y < 9; y++) {
+        let r = '';
+        for (let x = -1; x < rows[0].length + 1; x++)
+            r += at(x, y) ? (y < 4 ? '#' : '=') : [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [-1, -2], [-2, -2], [-2, -1]].some(([dx, dy]) => at(x + dx, y + dy)) ? '+' : '.';
+        out.push(r);
+    }
+    const svg = pixelSvg(out, { '+': '#0b1008', '#': '#ebe3c8', '=': '#c9b98a' }, 'WILDERNESS');
+    svg.setAttribute('class', 'logo');
+    return svg;
+}
+const ICON = {
+    bag: ['..####..', '.#....#.', '########', '#..##..#', '#......#', '#.####.#', '#.#..#.#', '########'],
+    journal: ['.######.', '.#....#.', '.#.##.#.', '.#....#.', '.#.##.#.', '.#....#.', '.#.##.#.', '.######.'],
+    rest: ['..###...', '.###....', '###.....', '###.....', '###.....', '####...#', '.######.', '..####..'],
+    pause: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##'],
+};
 function home() {
     beginPanel('home');
     hud.hidden = true;
-    const eye = document.createElement('div');
-    eye.className = 'eyebrow';
-    eye.textContent = 'FIELD TEST BUILD';
-    panel.append(eye);
-    title('WILDERNESS', 'h1');
-    paragraph('정글에서 깨어나다. 길을 찾고, 주변을 조사하고, 남은 물자를 확보해.');
-    paragraph('7일 뒤 구조대가 온다. 직업에 따라 탐사대 습격 또는 비행기 추락에서 시작하고, 특수모드는 무전으로 직접 구조를 요청해야 해. 수치와 일부 그림은 시험 중이야.', true);
+    game.classList.add('title');
+    panel.classList.add('home');
+    const box = (cls) => Object.assign(document.createElement('div'), { className: cls });
+    const intro = box('intro'), menu = box('menu'), notes = box('notes');
+    const h1 = document.createElement('h1');
+    h1.append(logo());
+    intro.append(h1);
+    paragraph('정글에서 깨어났다. 길을 찾고, 주변을 조사하고, 남은 물자를 확보해.', false, intro);
+    paragraph('7일 뒤 구조대가 온다. 직업에 따라 탐사대 습격 또는 비행기 추락에서 시작하고, 특수모드는 무전으로 직접 구조를 요청해야 해. 수치와 일부 그림은 시험 중이야.', true, intro);
     if (saveIssue)
-        paragraph(`${saveIssue} 새 탐사를 시작해도 기존 데이터는 지우지 않고 별도 보관돼.`);
+        paragraph(`${saveIssue} 새 탐사를 시작해도 기존 데이터는 지우지 않고 별도 보관돼.`, false, intro);
     else if (saveNotice)
-        paragraph(saveNotice, true);
+        paragraph(saveNotice, true, intro);
     const label = document.createElement('label');
     label.htmlFor = 'seed';
     label.textContent = '월드 시드 (선택)';
-    panel.append(label);
     const input = document.createElement('input');
     input.id = 'seed';
     input.maxLength = 80;
     input.placeholder = '비워두면 새 정글 생성';
-    panel.append(input);
-    line('시간 배율', SUPPORTED_DAY_MINUTES.map(m => `하루 ${m}분`).join(' / '));
+    menu.append(label, input);
+    line('시간 배율', SUPPORTED_DAY_MINUTES.map(m => `하루 ${m}분`).join(' / '), menu);
     const begin = (id) => () => {
         const seed = input.value.trim() || crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
         const question = loaded?.lifecycle === 'active' ? '진행 중인 회차를 새 월드로 교체할까? 지금 회차는 이어할 수 없게 돼.' : saveIssue ? '읽을 수 없는 저장을 별도 보관하고 새 탐사를 시작할까?' : '';
@@ -176,31 +230,39 @@ function home() {
         else
             chooseProfession(seed, id);
     };
-    const newBtn = button('새 탐사', begin(), true);
+    // The first entry is the one to press: resume when a run is open, otherwise a new run.
+    const newBtn = button('새 탐사', begin(), !loaded || loaded.lifecycle === 'ended');
     // The special mode (decision 2026-12-05: soldier only from here, never in the normal list).
     const specialBtn = button('특수모드', begin(specialProfessions()[0]?.id));
     newBtn.disabled = specialBtn.disabled = !!storageError || !saveQueue;
     const bs = [newBtn, ...(specialProfessions().length ? [specialBtn] : []), button('기록', () => void showRecords()), button('설정', () => showPanel('settings'))];
     if (loaded?.lifecycle === 'ended') {
         const last = loaded;
-        paragraph(`지난 회차: ${OUTCOME_TITLE[last.outcome.kind]} · 생존 ${formatDuration(survivalTime(last))}`, true);
-        bs.unshift(button('지난 결과', () => report(last)));
+        paragraph(`지난 회차: ${OUTCOME_TITLE[last.outcome.kind]}, 생존 ${formatDuration(survivalTime(last))}`, true, notes);
+        bs.splice(1, 0, button('지난 결과', () => report(last)));
     }
     else if (loaded) {
-        const resumeBtn = button('이어서 탐사', () => void resume(loaded));
+        const resumeBtn = button('이어서 탐사', () => void resume(loaded), true);
         resumeBtn.disabled = !!storageError || !saveQueue;
         bs.unshift(resumeBtn);
     }
-    buttons(...bs);
-    paragraph(storageError || (!saveQueue ? '저장소 연결 중…' : offlineReady ? '오프라인 캐시 준비 완료' : '오프라인 캐시는 HTTP localhost 또는 HTTPS에서 준비.'), true);
-    panel.lastElementChild.id = 'offlineNote';
-    paragraph(keysNote(), true);
-    panel.lastElementChild.id = 'keysNote';
+    const row = box('buttons');
+    row.append(...bs);
+    row.firstElementChild.classList.add('lead');
+    menu.append(row);
     checkUpdate();
     if (updateWorker) {
-        paragraph('새 버전이 준비됐어. 적용하면 화면을 다시 불러와. 저장된 회차는 그대로야.', true);
-        buttons(button('새 버전 적용', applyUpdate, true));
+        paragraph('새 버전이 준비됐어. 적용하면 화면을 다시 불러와. 저장된 회차는 그대로야.', true, menu);
+        const up = box('buttons');
+        up.append(button('새 버전 적용', applyUpdate, true));
+        up.firstElementChild.classList.add('lead');
+        menu.append(up);
     }
+    paragraph(storageError || (!saveQueue ? '저장소 연결 중…' : offlineReady ? '오프라인 캐시 준비 완료' : '오프라인 캐시는 HTTP localhost 또는 HTTPS에서 준비.'), true, notes);
+    notes.lastElementChild.id = 'offlineNote';
+    paragraph(keysNote(), true, notes);
+    notes.lastElementChild.id = 'keysNote';
+    panel.append(intro, menu, notes);
 }
 /** Character choice before a new run (spec §8): no scenario groups shown; possible gear never shown as certain. */
 function chooseProfession(seed, id = 'guide') {
@@ -328,7 +390,7 @@ function applyUpdate() {
  * Ask the server for a newer worker. A home-screen app resumed from the background does not reload, so the browser's
  * own check (on navigation) never runs: check on home and whenever the app comes back to the front.
  */
-const keysNote = () => `키보드: WASD / 방향키 · E 행동 · Esc 정지${version ? ` · 버전 ${version}` : ''}`;
+const keysNote = () => `키보드: WASD 또는 방향키로 이동, E 행동, Esc 정지${version ? `. 버전 ${version}` : ''}`;
 function checkUpdate() {
     if (registration && !document.hidden)
         registration.update().catch(() => { });
@@ -406,7 +468,7 @@ async function showRecords() {
         beginPanel('records');
         title('기록');
         paragraph(`기록을 읽지 못했어: ${String(e)}`);
-        buttons(button('돌아가기', home, true));
+        buttons(button('돌아가기', home));
         return;
     }
     beginPanel('records');
@@ -430,7 +492,7 @@ async function showRecords() {
     paragraph(`도감 ${seen.length}/${CODEX.length} — 조사하거나 마주친 것이 기록돼.`);
     for (const c of CODEX)
         line(seen.includes(c.id) ? c.label : '???', seen.includes(c.id) ? c.note : '아직 만나지 못했다.');
-    buttons(button('돌아가기', home, true));
+    buttons(button('돌아가기', home));
 }
 async function startNew(seed, professionId, character) {
     beginPanel('loading');
@@ -475,6 +537,7 @@ function play() {
     if (!sim || storageError)
         return;
     mode = 'play';
+    game.classList.remove('title');
     prev = { x: sim.state.x, y: sim.state.y }; // new or resumed run: never interpolate from another position
     resetInput();
     overlay.hidden = true;
@@ -538,7 +601,7 @@ function showPanel(name, reason = '') {
             setPref('dev', devMode);
             showPanel('settings');
         }));
-        buttons(button('돌아가기', () => sim ? showPanel('pause') : home(), true));
+        buttons(button('돌아가기', () => sim ? showPanel('pause') : home()));
         return;
     }
     if (name === 'error') {
@@ -580,7 +643,7 @@ function showPanel(name, reason = '') {
         buttons(button('+1시간', skip(HOUR_MS)), button('+6시간', skip(6 * HOUR_MS)), button('+1일', skip(24 * HOUR_MS)));
         buttons(s.rescue.phase === 'unrequested' ? button('무전 요청 접수', () => devDone([sim.devRadio()])) : s.rescue.phase === 'waiting' ? button('구조 통보까지', skip(s.rescue.openMs - s.elapsedMs, true)) : button('구조 지점으로', () => devDone([sim.devToSite()])), button('몸 회복', () => devDone([sim.devHeal()])), button('물자 받기', () => devDone(['branch', 'stone', 'fruit_red', 'fruit_yellow'].map(k => sim.devGive(k, 4)).concat(s.bag.bottle || s.bag.bottle_raw || s.bag.bottle_boiled || s.bag.bottle_raw_half || s.bag.bottle_boiled_half ? [] : [sim.devGive('bottle', 1)]))));
         paragraph('시간 건너뛰기는 실제 규칙대로 몸이 소모돼(사망 가능). \'구조 통보까지\'만 몸을 유지해.', true);
-        buttons(button('돌아가기', () => showPanel('pause'), true));
+        buttons(button('돌아가기', () => showPanel('pause')));
     }
     else if (name === 'bag') {
         title('가방');
@@ -631,7 +694,7 @@ function showPanel(name, reason = '') {
         line('무게 · 부피 (임시 수치)', `${((l.massG + sim.wornMass()) / 1000).toFixed(1)} kg · ${(l.volumeMl / 1000).toFixed(1)} / ${(sim.limits().volumeMl / 1000).toFixed(1)} L`);
         if (l.massG > sim.limits().comfortG)
             paragraph('짐이 무거워 느려지고 쉽게 지쳐.', true);
-        buttons(button('제작', () => showPanel('craft')), button('닫기', play, true));
+        buttons(button('제작', () => showPanel('craft')), button('닫기', play));
     }
     else if (name === 'craft') {
         title('제작');
@@ -647,7 +710,7 @@ function showPanel(name, reason = '') {
             row(r.label, why || needs, make);
         }
         paragraph('재료는 완성될 때 쓰여. 중간에 멈추면 그대로 남아. 시설은 바라보는 방향 바로 앞에 세워져.', true);
-        buttons(button('가방', () => showPanel('bag')), button('닫기', play, true));
+        buttons(button('가방', () => showPanel('bag')), button('닫기', play));
     }
     else if (name === 'journal') {
         title('생존 현황');
@@ -675,7 +738,7 @@ function showPanel(name, reason = '') {
             if (sim.bearing())
                 line('방향', sim.bearing());
         }
-        buttons(button('지도', () => showPanel('map')), button('닫기', play, true));
+        buttons(button('지도', () => showPanel('map')), button('닫기', play));
     }
     else if (name === 'map') {
         title('지도');
@@ -685,7 +748,7 @@ function showPanel(name, reason = '') {
         panel.append(c);
         drawMap(c, sim);
         paragraph(`걸어 다닌 곳과 높은 곳에서 본 곳만 그려져. ■ 내가 지은 시설${sim.mapMarks().some(m => m.kind === 'basecamp') ? ` · ◆ ${sim.label('basecamp')}` : ''}.${sim.knowsPosition() ? '' : ' 지도에서 지금 위치를 확신할 수 없어.'}`, true);
-        buttons(button('현황', () => showPanel('journal')), button('닫기', play, true));
+        buttons(button('현황', () => showPanel('journal')), button('닫기', play));
     }
     else if (name === 'rest') {
         title('쉬기');
@@ -841,9 +904,9 @@ function updateHud() {
     el('day').textContent = `DAY ${pad(clock.day)}`;
     el('time').textContent = `${pad(clock.hour)}:${pad(clock.minute)}`;
     const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
-    el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ' · ' + WEATHER.label[sim.weather()];
+    el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ', ' + WEATHER.label[sim.weather()];
     el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
-    const sym = sim.symptoms().slice(0, 2).join(' · '), symEl = el('symptoms');
+    const sym = sim.symptoms().slice(0, 2).join(', '), symEl = el('symptoms');
     symEl.textContent = sym;
     symEl.hidden = !sym;
     el('sleeping').hidden = !compressed(s.action);
@@ -1118,6 +1181,11 @@ function frame(now) {
     }
 }
 async function init() {
+    const ink = { '#': '#1d2116' };
+    el('bag').prepend(pixelSvg(ICON.bag, ink));
+    el('journal').prepend(pixelSvg(ICON.journal, ink));
+    el('rest').prepend(pixelSvg(ICON.rest, ink));
+    el('pause').replaceChildren(pixelSvg(ICON.pause, ink));
     home();
     resize();
     try {

@@ -1,7 +1,7 @@
 // Builds public/art/woodland.png/json from the owner-made Option A sprites (art/source/option_a, unified 1x density), the SpriteCook temporary art (art/source/spritecook)
-// plus sprites derived from them here (same palette and pixel size): side and walking explorer frames, tree/bush/item
-// variants, fruit shrubs and the non-forest ground tiles. Run: node art/direction/build-wilderness.mjs
-import { readFile, writeFile, readdir } from 'node:fs/promises';
+// plus sprites derived from them here: the explorer's 8 directions and walking frames (from the SpriteCook sheet),
+// tree/bush/item variants, fruit shrubs and the non-forest ground tiles. Run: node art/direction/build-wilderness.mjs
+import { readFile, writeFile, readdir, copyFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
 const src = new URL('../source/option_a/', import.meta.url);
@@ -11,7 +11,7 @@ const images = {};
 for (const f of await readdir(src)) if (f.endsWith('.png')) images[f.replace('.png', '')] = (await readFile(new URL(f, src))).toString('base64');
 // SpriteCook-generated temporary art (art/ASSETS.md): tree, palm, wreck, boar, the lying/sitting mate.
 const cook = new URL('../source/spritecook/', import.meta.url);
-for (const f of ['tree', 'palm', 'wreck', 'boar', 'mate-lying', 'mate-sitting']) images['cook_' + f.replace('-', '_')] = (await readFile(new URL(f + '.png', cook))).toString('base64');
+for (const f of ['tree', 'palm', 'wreck', 'boar', 'mate-lying', 'mate-sitting', 'player-sheet']) images['cook_' + f.replace('-', '_')] = (await readFile(new URL(f + '.png', cook))).toString('base64');
 
 const browser = await chromium.launch();
 try {
@@ -105,42 +105,69 @@ try {
     [x => x, mirror, tint(-8, -8, -6), img => mirror(tint(6, 6, 4)(img))].forEach((f, v) => add(`entity:stone${v}`, f(stone), v % 2 ? [stone.width - 1 - sa[0], sa[1]] : sa));
     [x => x, mirror, tint(-10, -8, -6), img => mirror(tint(8, 6, 2)(img))].forEach((f, v) => add(`entity:branch${v}`, f(twig), v % 2 ? [twig.width - 1 - wa[0], wa[1]] : wa));
 
-    // Explorer. Directions: 0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE (screen y down). Anchor (11, 34) = feet.
-    const south = src.character_idle_south, north = src.character_idle_north, ca = A('character_idle_south');
-    // Walking: lift one leg (columns) by one pixel; the other leg stays planted.
-    const step = (img, x0, x1) => { const o = blank(24, 36); o.data.set(img.data); for (let x = x0; x <= x1; x++) { for (let y = 21; y < 36; y++) set(o, x, y - 1, px(img, x, y)); set(o, x, 35, [0, 0, 0, 0]); } return o; };
-    // Side view (facing east), drawn here in the front sprite's palette: hair at the back of the head, profile face,
-    // narrow torso copied from the front's centre, pack on the back, one arm in front, legs and boots pointing east.
-    const P = { a: '#2e2b26', b: '#2f3129', c: '#444430', d: '#3b3a2b', e: '#33312b', f: '#7a7251', g: '#b99678', h: '#a08867', i: '#4e4833', k: '#847858', l: '#5b573c', m: '#857e5a', n: '#8c805d', o: '#8f8560', p: '#70654c', s: '#28231c', t: '#2d2f2c', u: '#242724', v: '#191815', w: '#43442b', x: '#303325' };
-    const draw = (img, x0, y0, rows) => rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ' ' && ch !== '.') set(img, x0 + x, y0 + y, hex(P[ch])); }));
-    const side = phase => {
-      const o = blank(24, 36), bob = phase === 2 ? -1 : 0;
-      draw(o, 9, 1 + bob, [' aabba', 'aaaeea', 'aaeggh', 'aegghhg', 'aelghh', ' efggd', ' dfhhd']);
-      for (let y = 8; y <= 20; y++) for (let x = 0; x < 6; x++) { const c = px(south, 9 + x, y); if (c[3]) set(o, 9 + x, y + bob, c); }
-      draw(o, 7, 9 + bob, ['dc', 'wx', 'wx', 'wx', 'wx', 'wx', 'wx', 'wx', 'wx', 'dc']); // pack
-      const swing = phase === 1 ? 1 : 0;
-      draw(o, 11 + swing, 10 + bob, ['dm', 'dm', 'dm', 'dn', 'dn', 'dk', 'dk', 'dp', 'pk', 'kk']); // arm
-      const leg = (x, dx, dark) => { draw(o, x, 21 + bob, dark ? ['uv', 'uv', 'uv', 'uv'] : ['tu', 'tu', 'tu', 'tu']); draw(o, x + dx, 25, dark ? ['uv', 'uv', 'uv', 'uv'] : ['tu', 'tu', 'tu', 'tu']); };
-      const boot = (x, dark) => draw(o, x, 29, dark ? ['vvv', 'vvvv', 'vvvvv'] : ['ssv', 'sasv', 'sassv']);
-      if (phase === 1) { leg(10, -1, true); boot(8, true); leg(11, 1, false); boot(12, false); }
-      else { leg(10, 0, true); boot(10, true); leg(11, 0, false); boot(11, false); }
-      draw(o, 10, 32, ['vvvvvv'].map(r => r.slice(0, phase === 1 ? 0 : 6)));
+    // Explorer: the SpriteCook four-view sheet (front, right, back, left), cut apart and brought down to the world's
+    // density (the figure about PERSON_H px tall, like the owner's 24x36 explorer). Directions: 0 E, 1 SE, 2 S, 3 SW,
+    // 4 W, 5 NW, 6 N, 7 NE (screen y down); diagonals reuse front/back.
+    const PERSON_H = 36, cut = src.cook_player_sheet, spans = [];
+    for (let x = 0, x0 = -1; x <= cut.width; x++) {
+      let any = false;
+      for (let y = 0; x < cut.width && y < cut.height && !any; y++) any = px(cut, x, y)[3] > 0;
+      if (any && x0 < 0) x0 = x;
+      if (!any && x0 >= 0) { spans.push([x0, x]); x0 = -1; }
+    }
+    if (spans.length !== 4) throw new Error(`player sheet: expected 4 figures, found ${spans.length}`);
+    const figs = spans.map(([a, b]) => {
+      let y0 = cut.height, y1 = 0;
+      for (let y = 0; y < cut.height; y++) for (let x = a; x < b; x++) if (px(cut, x, y)[3]) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      return crop(cut, a, y0, b - a, y1 - y0 + 1);
+    });
+    // The darkest colour of the sheet is its outline.
+    let outline = [255, 255, 255];
+    for (let i = 0; i < cut.data.length; i += 4) if (cut.data[i + 3] && lum(cut.data[i], cut.data[i + 1], cut.data[i + 2]) < lum(...outline)) outline = [...cut.data.slice(i, i + 3)];
+    const k = PERSON_H / Math.max(...figs.map(f => f.height));
+    // Downscale by majority: each output pixel takes the most common colour under it (keeps the sheet's own colours),
+    // solid when most of it is covered; then the silhouette edge is re-inked so the small figure stays crisp.
+    const shrink = img => {
+      const w = Math.round(img.width * k), h = Math.round(img.height * k), o = blank(w, h);
+      for (let oy = 0; oy < h; oy++) for (let ox = 0; ox < w; ox++) {
+        const votes = new Map();
+        let a = 0, n = 0;
+        for (let y = Math.floor(oy / k); y < Math.min(img.height, Math.ceil((oy + 1) / k)); y++) for (let x = Math.floor(ox / k); x < Math.min(img.width, Math.ceil((ox + 1) / k)); x++) {
+          const c = px(img, x, y); n++;
+          if (!c[3]) continue;
+          a++;
+          const key = c.slice(0, 3).join();
+          votes.set(key, (votes.get(key) ?? 0) + (lum(c[0], c[1], c[2]) < lum(...outline) + 12 ? .6 : 1)); // interior colours win ties over the outline
+        }
+        if (a / n >= .45) set(o, ox, oy, [...[...votes].sort((p, q) => q[1] - p[1])[0][0].split(',').map(Number), 255]);
+      }
+      const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && px(o, x, y)[3];
+      const edge = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (solid(x, y) && (!solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1))) edge.push([x, y]);
+      for (const [x, y] of edge) set(o, x, y, [...outline, 255]);
       return o;
     };
-    const poses = {
-      south: [south, step(south, 8, 9), step(south, 12, 14)],
-      north: [north, step(north, 9, 10), step(north, 12, 14)],
-      east: [side(0), side(1), side(2)],
+    const W = Math.max(...figs.map(f => Math.round(f.width * k))) + 2, H = PERSON_H + 2;
+    // Into a common frame, feet on row H - 2, centred; walking lifts one leg (the lower third, one side) by a pixel.
+    const framed = (img, lift) => {
+      const o = blank(W, H), x0 = Math.floor((W - img.width) / 2), y0 = H - 1 - img.height, cx = Math.floor(img.width / 2), legs = Math.floor(img.height * .68);
+      for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) {
+        const c = px(img, x, y);
+        if (!c[3]) continue;
+        const up = lift && y >= legs && (lift < 0 ? x < cx : x >= cx) ? 1 : 0;
+        set(o, x0 + x, y0 + y - up, c);
+      }
+      return o;
     };
-    for (let d = 0; d < 8; d++) {
-      // The owner's front sprite looks slightly to the viewer's left, so SE (1) is its mirror and SW (3) is as drawn.
-      const flip = d === 1 || d === 4 || d === 5, set3 = d === 0 || d === 4 ? poses.east : d >= 5 && d <= 7 ? poses.north : poses.south;
-      ['idle', '0', '1'].forEach((pose, i) => add(`person:${d}:${pose}`, flip ? mirror(set3[i]) : set3[i], flip ? [23 - ca[0], ca[1]] : ca));
-    }
+    const views = figs.map(shrink), anchor = [Math.floor(W / 2), H - 2];
+    const [front, right, back, left] = views.map(v => [framed(v, 0), framed(v, -1), framed(v, 1)]);
+    const byDir = [right, front, front, front, left, back, back, back];
+    for (let d = 0; d < 8; d++) ['idle', '0', '1'].forEach((pose, i) => add(`person:${d}:${pose}`, byDir[d][i], anchor));
     if (cy + rowH > 512) throw new Error(`atlas overflow: ${cy + rowH}px > 512`);
     return { png: sheet.canvas.toDataURL(), atlas: { frames, meta: { image: 'woodland.png', size: { w: 1024, h: 512 } } } };
   }, { images, anchors });
   await writeFile(new URL('woodland.png', out), Buffer.from(png.split(',')[1], 'base64'));
+  await copyFile(new URL('tile_forest_01_64.png', src), new URL('floor.png', out)); // title-screen backdrop (style.css)
   await writeFile(new URL('woodland.json', out), JSON.stringify(atlas, null, 2) + '\n');
   console.log(Object.keys(atlas.frames).length, 'frames, sheet height', atlas.meta.size.h);
 } finally {
