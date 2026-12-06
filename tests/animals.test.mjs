@@ -202,3 +202,12 @@ test('re-entry (P3 acceptance): a killed boar stays gone when you leave and come
   assert.ok(s.animals.some(a => a.id === boar.id), 'a new boar holds the home after the cull');
   assert.equal(new Set(s.animals.map(a => a.id)).size, s.animals.length, 'never doubled');
 });
+
+test('encounter chain: boar signs come first (once), then the warning when closer', () => {
+  const { s, sim, boar } = nearBoar('signs');
+  Object.assign(boar, { x: s.x - 8 * TILE, y: s.y, mode: 'wander', untilMs: 9e15, dir: Math.PI }); // walking away slowly
+  const msgs = [];
+  for (let i = 0; i < 120; i++) msgs.push(...sim.tick(i % 2 ? .06 : -.06, 0));
+  assert.equal(msgs.filter(m => m.includes('발자국')).length, 1);
+  assert.ok(!msgs.some(m => m.includes('노려본다')));
+});

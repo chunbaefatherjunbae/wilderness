@@ -149,7 +149,7 @@ export const FLOOD = { afterMs: 3 * 3_600_000 };
  * is within `activeChunks` chunks of its home (farther ones are not tracked: the aggregate is "somewhere in its range").
  * Speeds in px per real second (walking is 82); timers in game ms. A killed boar's home stays empty for `cullMs`.
  */
-export const BOAR = { chance: .08, rangeTiles: 6, alertTiles: 4, chargeTiles: 2.5, calmTiles: 7, wanderSpeed: 28, chargeSpeed: 125, fleeSpeed: 95, alertMs: 216_000, chargeMs: 180_000, fleeMs: 600_000, activeChunks: 2, cullMs: 7 * 24 * 3_600_000, huntMs: 60_000, huntBase: .3, huntPerSurvival: .1, huntTiles: 2, meat: 2, bruise: .7 };
+export const BOAR = { signTiles: 10, chance: .08, rangeTiles: 6, alertTiles: 4, chargeTiles: 2.5, calmTiles: 7, wanderSpeed: 28, chargeSpeed: 125, fleeSpeed: 95, alertMs: 216_000, chargeMs: 180_000, fleeMs: 600_000, activeChunks: 2, cullMs: 7 * 24 * 3_600_000, huntMs: 60_000, huntBase: .3, huntPerSurvival: .1, huntTiles: 2, meat: 2, bruise: .7 };
 /** [임시] Leeches: walking through mud or a ford, each game minute; boots halve it. A small bleeding bite on a leg. */
 export const LEECH = { chance: .03, boots: .5, healMs: 24 * 3_600_000, bleedMs: 1_800_000 };
 /** [임시] Gear time multipliers: carrying rope makes building facilities 25% faster; a forage kit makes gathering 25% faster. */
