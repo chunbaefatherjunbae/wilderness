@@ -200,7 +200,8 @@ const edgeIndex = (terrain: typeof EDGE_TERRAINS[number], mask: number) => TILE_
 /** Eases an alpha toward shown (1) or hidden (0) a little each frame. */
 const fade = (a: number, shown: boolean) => { const t = shown ? 1 : 0, n = a + (t - a) * .25; return Math.abs(t - n) < .02 ? t : n; };
 // Points on the explorer's body relative to the feet (24×36 sprite, ~33 px tall): feet, waist, head.
-const BODY = [[-3, -3], [3, -3], [0, -14], [0, -26]] as const;
+// A grid over the body (feet to head) so foliage covering any part of the explorer is caught.
+const BODY = [-3, 0, 3].flatMap(dx => [-3, -9, -15, -21, -27].map(dy => [dx, dy] as const));
 const PILOT_FLOOR = 'tile:forest:0', PILOT_TREE = 'entity:tree0', PILOT_PERSON = 'person:2:0';
 function ringBitmap() {
   return bitmap(36, 20, c => {
@@ -444,7 +445,7 @@ export class Renderer {
       this.faded = [];
       // Canopy hiding the character is made see-through (ART_GUIDE A03 layer 4).
       for (const e of world.nearby(p.x, p.y, 100)) {
-        if (e.kind !== 'tree') continue;
+        if (e.kind !== 'tree' && e.kind !== 'bush') continue; // bushes are as tall as the explorer (Option A art)
         const im = this.image(e);
         if (!im) continue;
         // Only when leaves are actually drawn over the explorer's body (not the frame's transparent margin).
@@ -499,12 +500,12 @@ export class Renderer {
       this.shade.style.background = 'rgba(4,10,19,.82)';
       this.setMask(this.shade, layers.join(', '), layers.length > 1);
     } else {
-      this.shade.style.background = `radial-gradient(circle at ${px}px ${py}px, rgba(14,23,16,0) 90px, rgba(14,23,16,.27) ${outer}px)`;
+      this.shade.style.background = `radial-gradient(circle at ${px}px ${py}px, rgba(14,23,16,0) 120px, rgba(14,23,16,.14) ${outer}px)`;
       this.setMask(this.shade, '', false);
     }
     // Facing cone: ~100° clear ahead with soft 25° edges, darker behind; a small circle around the feet stays clear.
     // facing 0 = east, steps of 45° clockwise (screen y down); CSS conic 0deg = up, clockwise.
-    const ahead = s.facing * 45 + 90, dark = night ? 'rgba(4,10,19,.5)' : 'rgba(10,18,12,.42)';
+    const ahead = s.facing * 45 + 90, dark = night ? 'rgba(4,10,19,.5)' : 'rgba(10,18,12,.2)'; // daylight: a hint of where you look, not darkness (user review)
     this.cone.style.background = `conic-gradient(from ${ahead - 75}deg at ${px}px ${py}px, ${dark} 0deg, transparent 25deg, transparent 125deg, ${dark} 150deg)`;
     this.setMask(this.cone, `radial-gradient(circle at ${px}px ${py}px, transparent ${Math.round(PERCEPTION.near * z * 1.6)}px, #000 ${Math.round(PERCEPTION.near * z * 5)}px)`, false);
   }
