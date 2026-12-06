@@ -8,7 +8,7 @@ The owner's earlier Option A set (art/source/option_a) is kept as source but no 
 The previous woodland atlas adapted from Stephen Challener (Redshrike) / Open Surge (CC BY 3.0) is no longer used here;
 its source and credits stay in art/direction for the art=pilot comparison build.
 
-SpriteCook-generated temporary art (2026-12-06, https://spritecook.ai, AI image generation) still used for what the
-owner pack does not cover: the crash wreck (entity:wreck) and boar (animal:boar). Sources and asset ids: art/source/spritecook.
-SpriteCook Terms (effective 2026-11-12) section 6 allow using, reproducing and distributing generated outputs;
-commercial use on every plan, no credit required. Recorded here for transparency.
+Gemini batch 1 (2026-12-07, art/source/gemini_batch1): AI-generated (Google Gemini) by the project owner from the
+art/NEEDED.md spec, for what the owner packs do not cover: the crash wreck, the boar in 4 directions (walk/charge),
+fish trap, rain collector, cache, item piles, climb/dig poses, torch flame, crows and mosquitoes.
+The earlier SpriteCook wreck and boar (art/source/spritecook) are kept as source but no longer used.

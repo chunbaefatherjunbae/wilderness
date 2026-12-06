@@ -1,6 +1,6 @@
 // Builds public/art/woodland.png/json from the owner-made Part 1 pack (art/source/owner_part1: explorer 8 directions,
-// 9 terrains + transition overlays, trees, bushes, props, facilities, effects) plus the SpriteCook temporary art still
-// missing from it (art/source/spritecook: crash wreck, boar, the lying/sitting mate). Also copies the pack's UI icons and
+// 9 terrains + transition overlays, trees, bushes, props, facilities, effects) plus the Gemini batch 1 art for what it
+// does not cover (art/source/gemini_batch1: wreck, boar, facilities, item piles, climb/dig poses, small effects). Also copies the pack's UI icons and
 // rain/storm overlay frames to public/art/ui and public/art/fx. Run: node art/direction/build-wilderness.mjs
 import { readFile, writeFile, readdir, copyFile, mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -22,9 +22,9 @@ for (const [k, v] of Object.entries(JSON.parse(await readFile(new URL('anchors.j
   images[name] = (await readFile(new URL(k, chars))).toString('base64');
   anchorOf[name] = v.anchor;
 }
-// SpriteCook-generated temporary art (art/ASSETS.md) for what the pack does not cover yet.
-const cook = new URL('../source/spritecook/', import.meta.url);
-for (const f of ['wreck', 'boar']) images['cook_' + f.replace('-', '_')] = (await readFile(new URL(f + '.png', cook))).toString('base64');
+// Gemini batch 1 (2026-12-07, art/ASSETS.md): facilities, wreck, 4-way boar, item piles, climb/dig poses, torch flame, crows, mosquitoes.
+const gem = new URL('../source/gemini_batch1/', import.meta.url);
+for (const f of await readdir(gem)) if (f.endsWith('.png')) images['g_' + f.replace('.png', '')] = (await readFile(new URL(f, gem))).toString('base64');
 await mkdir(new URL('ui/', out), { recursive: true });
 await mkdir(new URL('fx/', out), { recursive: true });
 for (const f of await readdir(new URL('ui_icons_12px/', pack))) if (f.endsWith('.png')) await copyFile(new URL('ui_icons_12px/' + f, pack), new URL('ui/' + f.replace('ui_', ''), out));
@@ -96,8 +96,21 @@ try {
     four('entity:ruin', [keep('ruins_01'), keep('ruins_02'), flip('ruins_01'), flip('ruins_02')]);
     for (const [key, name] of [['shelter', 'shelter'], ['bed', 'branch_bed'], ['rescue', 'rescue_signal'], ['camp', 'abandoned_camp'], ['basecamp', 'expedition_camp'], ['viewpoint', 'overlook_rock'], ['pile', 'prop_dropped_pile']])
       add(`entity:${key}0`, src[name], A(name));
-    add('entity:wreck', mute(.85, .2)(src.cook_wreck), [48, 60]);
-    add('animal:boar', src.cook_boar, [16, 18]);
+    // Ground contact of Gemini art: middle of the lowest opaque row.
+    const foot = img => { for (let y = img.height - 1; y >= 0; y--) for (let x = 0; x < img.width; x++) if (px(img, x, y)[3]) return [Math.floor(img.width / 2), y]; return [img.width >> 1, img.height - 1]; };
+    const g = (key, name, anchor) => add(key, src['g_' + name], anchor ?? foot(src['g_' + name]));
+    g('entity:wreck', 'wreck');
+    g('entity:trap0', 'trap'); g('entity:cache0', 'cache'); g('entity:collector0', 'collector_empty'); g('entity:collector1', 'collector_full');
+    for (const k of ['fish', 'clam', 'coconut', 'turtle_egg', 'meat', 'bottle', 'torch', 'fiber', 'cordage']) g(`entity:pile_${k}0`, `pile_${k}`);
+    // Boar: 4 directions x walk/charge x 2 frames; animal:boar stays as the fallback key.
+    for (const d of ['down', 'left', 'right', 'up']) for (const pose of ['walk', 'charge']) for (const n of [0, 1]) g(`animal:boar:${d}:${pose}:${n}`, `boar_${d}_${pose}${n}`);
+    add('animal:boar', src.g_boar_right_walk0, foot(src.g_boar_right_walk0));
+    for (const act of ['climb', 'dig']) for (const side of ['left', 'right']) for (const n of [0, 1]) g(`act:${act}:${side}:${n}`, `act_${act}_${side}_${n}`);
+    for (const n of [0, 1, 2]) {
+      g(`fx:torch_${n}`, `torch_flame_${n}`);
+      g(`fx:crow_${n}`, `crow_${n}`, [16, 8]);
+      g(`fx:mosquito_${n}`, `mosquito_${n}`, [4, 4]);
+    }
     for (const side of ['left', 'right']) {
       add(`mate:down:${side}`, src[`c3_companion_lie_${side}`], A(`c3_companion_lie_${side}`));
     }

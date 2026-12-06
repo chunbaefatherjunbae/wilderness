@@ -11,7 +11,9 @@ import { walkFactor } from '../simulation/injury.js';
 import type { ActionKind } from '../simulation/simulation.js';
 
 /** Owner pack A-v3 action poses for what the explorer is doing (explorer outfit for every profession until per-job poses exist). */
-const ACT_POSE: Partial<Record<ActionKind, string>> = { collect: 'gather', pickup: 'gather', search: 'gather', craft: 'gather', dry: 'gather', boil: 'gather', stoke: 'gather', ignite: 'gather', treat: 'gather', bandage: 'gather', aid: 'gather', fill: 'gather', fish: 'fish', clam: 'gather', climb: 'gather', rest: 'rest', sleep: 'sleep', drink: 'drink', eat: 'drink' };
+/** Item-specific pile art (Gemini batch 1), keyed by the item id without its state suffix. */
+const PILE_ART: Record<string, string> = Object.fromEntries(['fish', 'clam', 'coconut', 'turtle_egg', 'meat', 'bottle', 'torch', 'fiber', 'cordage'].map(k => [k, `entity:pile_${k}0`]));
+const ACT_POSE: Partial<Record<ActionKind, string>> = { collect: 'gather', pickup: 'gather', search: 'gather', craft: 'gather', dry: 'gather', boil: 'gather', stoke: 'gather', ignite: 'gather', treat: 'gather', bandage: 'gather', aid: 'gather', fill: 'gather', fish: 'fish', clam: 'dig', climb: 'climb', rest: 'rest', sleep: 'sleep', drink: 'drink', eat: 'drink' };
 const tileColors: Record<Terrain, string[]> = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'], sea: ['#2c4d63', '#33576c', '#27455a', '#3d6478'], sand: ['#a39a72', '#b0a67c', '#958c66', '#bdb38a'] };
 function bitmap(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
   const a = document.createElement('canvas');
@@ -550,7 +552,7 @@ export class Renderer {
       const f = this.player.frame, ax = woodland ? f.pivotX * f.width : 12, ay = woodland ? f.pivotY * f.height : 31;
       this.player.setPosition(Math.round(p.x - ax), Math.round(p.y - ay)).setDepth(p.y);
       this.syncPlaced(sim, frame);
-      this.syncAnimals(sim);
+      this.syncAnimals(sim, frame);
       this.effects(sim, p, walking, frame, span);
       const mate = sim.mateSpot();
       if (mate) {
@@ -580,7 +582,7 @@ export class Renderer {
     return { view, origin, target, rebuilt };
   }
   /** Boars near the player (run state): one image each, moved every frame, facing where they head. */
-  private syncAnimals(sim: Simulation) {
+  private syncAnimals(sim: Simulation, now: number) {
     const scene = this.scene!, seen = new Set<string>(), s = sim.state;
     const art = this.woodland?.has('animal:boar');
     if (!art && !scene.textures.exists('animal:boar')) scene.textures.addCanvas('animal:boar', boarSprite());
@@ -588,6 +590,14 @@ export class Renderer {
       seen.add(a.id);
       const im = this.animals.get(a.id) ?? (art ? scene.add.image(0, 0, WOODLAND, 'animal:boar') : scene.add.image(0, 0, 'animal:boar')).setOrigin(0);
       const heading = a.mode === 'alert' || a.mode === 'charge' ? s.x - a.x : a.mode === 'flee' ? a.x - s.x : Math.cos(a.dir);
+      const hy = a.mode === 'alert' || a.mode === 'charge' ? s.y - a.y : a.mode === 'flee' ? a.y - s.y : Math.sin(a.dir);
+      const d = Math.abs(hy) > Math.abs(heading) ? (hy < 0 ? 'up' : 'down') : heading < 0 ? 'left' : 'right';
+      const key = `animal:boar:${d}:${a.mode === 'charge' ? 'charge' : 'walk'}:${Math.floor(now / (a.mode === 'charge' ? 90 : 220)) % 2}`;
+      if (art && this.woodland!.has(key)) {
+        const f = im.setTexture(WOODLAND, key).setFlipX(false).setOrigin(0).frame;
+        this.animals.set(a.id, im.setPosition(Math.round(a.x - f.pivotX * f.width), Math.round(a.y - f.pivotY * f.height)).setDepth(a.y));
+        continue;
+      }
       const flip = heading < 0, shift = flip && im.frame.customPivot ? im.frame.width : 0; // atlas frames mirror around x (see load)
       this.animals.set(a.id, im.setFlipX(flip).setPosition(Math.round(a.x - 16 + shift), Math.round(a.y - 18)).setDepth(a.y));
     }
@@ -622,6 +632,12 @@ export class Renderer {
     for (const b of s.animals) if (b.mode === 'alert' || b.mode === 'charge') show(`alert:${b.id}`, 'fx:alert', b.x, b.y - 20, b.y + 1);
     const t = sim.world.terrain(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
     if (walking && (t === 'water' || t === 'ford')) show('splash', `fx:${cycle(['splash_01', 'splash_02', 'splash_03'], 120)}`, p.x, p.y, p.y + 1, .9);
+    if (sim.flame()) show('torch', `fx:${cycle(['torch_0', 'torch_1', 'torch_2'], 120)}`, p.x + (s.facing >= 3 && s.facing <= 5 ? -6 : 6), p.y - 18, p.y + 1);
+    if (sim.mosquitoes()) [0, 1, 2].forEach(i => show(`mosq${i}`, `fx:${cycle(['mosquito_0', 'mosquito_1', 'mosquito_2'], 60, i * 40)}`,
+      p.x + Math.round(9 * Math.sin(now / 400 + i * 2.1)), p.y - 22 + Math.round(6 * Math.cos(now / 300 + i * 1.7)), p.y + 2, .8));
+    const m = s.mate === 'dead' && !sim.night() ? sim.mateSpot() : undefined; // crows circle over a dead mate by day (visual only)
+    if (m) [0, 1].forEach(i => show(`crow${i}`, `fx:${cycle(['crow_0', 'crow_1', 'crow_2'], 160, i * 70)}`,
+      m.x + Math.round(22 * Math.cos(now / 1400 + i * Math.PI)), m.y - 46 + Math.round(8 * Math.sin(now / 1400 + i * Math.PI)), 1e6, .7));
     if (s.injuries.some(i => i.bleedMs > 0)) show('blood', `fx:${cycle(['blood_01', 'blood_02'], 700)}`, p.x + 3, p.y + 1, p.y - 1, .85);
     for (const [id, im] of this.fx) if (!used.has(id)) {
       if (id.includes(':')) { im.destroy(); this.fx.delete(id); } else im.setVisible(false); // per-thing effects go; player ones are reused
@@ -636,8 +652,9 @@ export class Renderer {
       if (!scene.textures.exists(key)) scene.textures.addCanvas(key, sprite({ id: key, kind, x: 0, y: 0, radius: 0, variant }));
       const im = this.placed.get(p.id) ?? scene.add.image(0, 0, key).setOrigin(0);
       if (SMALL_THINGS.includes(p.kind)) im.setAlpha(fade(im.alpha, sim.sees(p.x, p.y)));
-      // Atlas art where the pack has it (a burning fire cycles three frames); collector and cache keep their code sprites.
-      const art = p.kind === 'pile' ? (kind === 'branch' || kind === 'stone' ? `entity:${kind}0` : 'entity:pile0') : p.kind === 'campfire' ? `entity:campfire${variant ? 1 + Math.floor(now / 160) % 3 : 0}` : `entity:${p.kind}0`;
+      // Atlas art: a burning fire cycles three frames, a full collector shows water, piles show their item where drawn.
+      const own = p.kind === 'pile' && PILE_ART[p.item.replace(/_(raw|cooked|boiled|half|1q|3q|wood)/g, '')];
+      const art = p.kind === 'pile' ? (kind === 'branch' || kind === 'stone' ? `entity:${kind}0` : own && this.woodland?.has(own) ? own : 'entity:pile0') : p.kind === 'campfire' ? `entity:campfire${variant ? 1 + Math.floor(now / 160) % 3 : 0}` : `entity:${p.kind}${variant}`;
       if (this.woodland?.has(art)) {
         const f = im.setTexture(WOODLAND, art).setOrigin(0).frame; // setTexture applies the frame pivot as origin
         this.placed.set(p.id, im.setPosition(Math.round(p.x - f.pivotX * f.width), Math.round(p.y - f.pivotY * f.height)).setDepth(p.y));
