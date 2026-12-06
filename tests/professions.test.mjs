@@ -33,11 +33,11 @@ test('starting gear: fixed per run, only implemented items, plausible rates', ()
   let compass = 0;
   for (let i = 0; i < 300; i++) {
     const bag = startingGear(newConfig('profession', `run-${i}`, 'guide'));
-    assert.ok(Object.keys(bag).every(k => ['compass', 'knife', 'bottle', 'backpack'].includes(k)), JSON.stringify(bag));
+    assert.ok(Object.keys(bag).every(k => ['compass', 'knife', 'bottle', 'backpack', 'rope'].includes(k)), JSON.stringify(bag));
     compass += bag.compass ?? 0;
   }
   assert.ok(compass > 300 * .55 && compass < 300 * .85, `compass ${compass}/300`);
-  for (let i = 0; i < 50; i++) assert.ok(Object.keys(startingGear(newConfig('profession', `run-${i}`, 'botanist'))).every(k => k === 'field_guide' || k === 'bottle'));
+  for (let i = 0; i < 50; i++) assert.ok(Object.keys(startingGear(newConfig('profession', `run-${i}`, 'botanist'))).every(k => k === 'field_guide' || k === 'bottle' || k === 'forage_kit'));
   const { s } = run('medic');
   assert.ok(validState(s));
   assert.equal(s.config.scenarioId, 'EXP');
@@ -143,6 +143,7 @@ test('skills shorten matching work through the shared rule', () => {
   // Forage 3 (botanist) picks fruit 30% faster than forage 0 (guide).
   const pick = id => {
     const { s: x, sim: y } = run(id, 'run-forage'), f = world.nearby(x.x, x.y, 400).find(e => e.id === 'starter:1');
+    x.bag = {}; // starting gear may hold a forage kit (tested in gear.test.mjs)
     y.begin(f.id, 'collect');
     return x.action.endMs - x.action.startMs;
   };

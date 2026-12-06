@@ -86,7 +86,8 @@ function validAction(a) {
         case 'pickup': return /^pile:\d+$/.test(x.target);
         case 'stoke': return /^campfire:\d+$/.test(x.target);
         case 'craft': return x.target in RECIPES;
-        case 'treat': return x.target === '';
+        case 'treat':
+        case 'bandage': return x.target === '';
         case 'fill': return x.target === 'bottle';
         case 'search': return x.target === 'basecamp';
         case 'boil': return /^campfire:\d+$/.test(x.target);

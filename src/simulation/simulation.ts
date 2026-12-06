@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved, type Entity, type Removed, type World } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, GEAR, BANDAGE, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj, type FacilityKind, type ItemId, type RecipeId } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened, type Body, type Mode } from './body.js';
@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. */
-export const RULES_VERSION = 17;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. */
-export const CONTENT_VERSION = 10;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). */
+export const RULES_VERSION = 18;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. */
+export const CONTENT_VERSION = 11;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -53,8 +53,8 @@ export type RunConfig = {
 /** The player's allocation on the new-run screen. */
 export type Character = { attributes: Attributes; skills: Partial<Record<SkillId, number>>; traits?: TraitId[] };
 /** One running timed action (GDD G09). Time spent stays spent when cancelled; the result only lands on completion. */
-export type ActionKind = 'collect' | 'signal' | 'drink' | 'eat' | 'rest' | 'sleep' | 'pickup' | 'stoke' | 'craft' | 'treat' | 'fill' | 'boil' | 'search' | 'dry';
-/** target: entity id (collect/signal/drink), placed id (pickup/stoke/boil: the fire), item id (eat, dry; fill: 'bottle'), recipe id (craft), '' (rest/sleep/treat). */
+export type ActionKind = 'collect' | 'signal' | 'drink' | 'eat' | 'rest' | 'sleep' | 'pickup' | 'stoke' | 'craft' | 'treat' | 'fill' | 'boil' | 'search' | 'dry' | 'bandage';
+/** target: entity id (collect/signal/drink), placed id (pickup/stoke/boil: the fire), item id (eat, dry; fill: 'bottle'), recipe id (craft), '' (rest/sleep/treat/bandage). */
 export type ActionState = { seq: number; kind: ActionKind; target: string; startMs: number; endMs: number };
 /** Rest and sleep run with compressed time (GDD G03, TDD T03). */
 export const COMPRESSED: readonly ActionKind[] = ['rest', 'sleep'];
@@ -366,6 +366,15 @@ export class Simulation {
       this.gain(dried, 1);
       return [`${obj(ITEMS[dried].label.replace(/^말린 /, ''))} 말렸다. 이제 상하지 않는다.`];
     }
+    if (a.kind === 'bandage') {
+      if (!s.bag.bandage) return ['붕대가 없다.'];
+      if (!s.injuries.some(i => i.kind === 'cut')) return ['붕대를 감을 상처가 없다.'];
+      this.lose('bandage', 1);
+      // Cuts only: stops bleeding, cleans (no infection), shortens healing like first aid; illness is untouched.
+      const keep = 1 - TREAT.base - TREAT.perLevel * this.skill('medical');
+      s.injuries = s.injuries.map(i => i.kind !== 'cut' ? i : { ...i, bleedMs: 0, dirtyMs: 0, infected: false, healMs: Math.max(60_000, Math.round(i.healMs * keep)) });
+      return ['상처를 깨끗이 하고 붕대를 감았다.'];
+    }
     if (a.kind === 'treat') {
       if (!s.bag.first_aid_kit) return ['응급처치 키트가 없다.'];
       if (!s.body.sick && !s.injuries.length) return ['이미 증상이 가라앉았다.'];
@@ -606,7 +615,7 @@ export class Simulation {
     return message;
   }
   /** Start a timed action that needs no world target: eat an item from the bag, rest/sleep for `hours`, or craft. */
-  beginSelf(kind: 'eat' | 'rest' | 'sleep' | 'craft' | 'treat' | 'fill' | 'boil' | 'dry', arg: string | number): string {
+  beginSelf(kind: 'eat' | 'rest' | 'sleep' | 'craft' | 'treat' | 'fill' | 'boil' | 'dry' | 'bandage', arg: string | number): string {
     const s = this.state;
     if (s.lifecycle !== 'active') return '';
     if (kind === 'dry') {
@@ -632,7 +641,13 @@ export class Simulation {
     if (kind === 'craft') {
       const r = RECIPES[arg as RecipeId], why = r ? this.craftProblem(r.id) : '';
       if (!r) return '';
-      return why || this.start('craft', r.id, Math.round(this.skilled(r.durationMs, r.skill) * this.less('DEX')), `${r.label} 만드는 중…`);
+      const cord = r.skill === 'building' && hasTool(s.bag, 'cord') ? GEAR.cord : 1;
+      return why || this.start('craft', r.id, Math.round(this.skilled(r.durationMs, r.skill) * this.less('DEX') * cord), `${r.label} 만드는 중…`);
+    }
+    if (kind === 'bandage') {
+      if (!s.bag.bandage) return '붕대가 없다.';
+      if (!s.injuries.some(i => i.kind === 'cut')) return '붕대를 감을 상처가 없다.';
+      return this.start('bandage', '', Math.round(this.skilled(BANDAGE.durationMs, 'medical') * this.less('DEX')), '상처에 붕대를 감는 중…');
     }
     if (kind === 'treat') {
       if (!s.bag.first_aid_kit) return '응급처치 키트가 없다.';
@@ -669,7 +684,7 @@ export class Simulation {
     }
     if (!def.collect) return '이 대상은 조사만 가능하다.';
     const full = noRoom(s.bag, def.collect.item, 1, this.limits());
-    return full || this.start('collect', e.id, this.skilled(def.collect.durationMs, def.collect.skill), `${def.label} 줍는 중…`);
+    return full || this.start('collect', e.id, Math.round(this.skilled(def.collect.durationMs, def.collect.skill) * (hasTool(s.bag, 'forage_tool') ? GEAR.forage : 1)), `${def.label} 줍는 중…`);
   }
   /** Why a recipe cannot start here and now, or '' (GDD G09: show whether and why an action is possible). */
   craftProblem(id: RecipeId): string {

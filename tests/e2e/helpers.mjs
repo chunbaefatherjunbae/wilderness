@@ -63,6 +63,6 @@ export async function archives(page) {
 /** Fail the test on any uncaught page error. */
 export function trackErrors(page) {
   const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
+  page.on('pageerror', e => errors.push(String(e) + (e.stack ? `\n${e.stack}` : '')));
   return () => expect(errors).toEqual([]);
 }

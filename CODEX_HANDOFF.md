@@ -48,6 +48,7 @@
    - **조작 편의(2026-12-06)**: 패널 마지막 버튼 줄 sticky 고정, `DISMISSABLE` 패널은 배경 탭으로 닫힘(구조 통보·결과·오류는 제외), 조이스틱·행동 버튼 안쪽 이동, iOS 더블탭 확대 차단(`touchend` 재전송, `gesturestart`). 실기기 확인 대기.
    - **패널 고정 버튼 재수정 + P2-M4 2차 신선도(2026-12-06)**: sticky 대신 `#sheet` = `#panel`(스크롤) + `#foot`(마지막 버튼 줄, `beginPanel` microtask가 옮김). 가방·제작 1열 복귀. 열매 `spoilMs`, `State.ages`/더미 `ages`, `dry` 행동, 말린 열매 2종, `SPOIL`. SCHEMA 16, RULES 16, CONTENT 10.
    - **P2-M3 2차 상처 감염(2026-12-06)**: `INFECT`, `Injury.dirtyMs/infected`, `festering()`, 체온 대신 `Factors.fever`(DAMAGE.fever), 사인 `fever`. 응급처치가 소독. SCHEMA 17, RULES 17.
+   - **직업 장비 1차(2026-12-06)**: `rope`(tag cord, `GEAR.cord`), `forage_kit`(tag forage_tool, `GEAR.forage`), `bandage`(행동 `bandage`, 베인 상처만). RULES 18, CONTENT 11. 미해결: WebKit E2E에서 간헐 페이지 오류 "The provided value is non-finite" 1회 관찰(재현 안 됨) — 재현 시 helpers.mjs가 stack을 남김.
    - 이후 P2 순서 제안: M3 부위별 부상, M4 식품·물·장비 속성(끓이기, 신선도, 착용 칸/배낭), M5 속성 제작·원래 야영지, M6 장비/능력 기반 인지.
 3. 그래픽: **Redshrike 환경 + 직접 픽셀 제작 B안의 1차 적용(2026-12-06)**. 로컬 기본 빌드는 숲, 숲 경계, 나무·수풀·돌과 탐사대원 8방향 정지·보행을 표시한다. Immunity v1.1은 시각 기준이며 배포 파일에는 Redshrike CC BY 3.0 환경을 사용한다. 재현과 크레딧은 `art/direction/README.md`. iPhone 14 실기기 검토와 나머지 환경·자원 자산 제작이 남아 있다.
 4. 하드코어 모드(구조 지점 화면 표시 없음): 나중에 옵션으로(GDD G02 기록).

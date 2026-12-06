@@ -36,6 +36,8 @@ const setPref = (k, on) => {
 };
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
 const renderer = new Renderer(el('world'), new URLSearchParams(location.search).get('art'));
+/** What carried gear does (bag notes; the rules live in simulation/content). */
+const ITEM_NOTE = { rope: '가지고 있으면 시설을 더 빨리 짓는다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.' };
 const pad = (n) => String(n).padStart(2, '0');
 const formatDuration = (d) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
 const formatClock = (s, ms) => {
@@ -506,9 +508,10 @@ function showPanel(name, reason = '') {
             ...(k === 'first_aid_kit' && (s.body.sick || s.injuries.length) ? [act('treat', '치료', k)] : []),
             ...(k === 'bottle' && sim.waterNear() ? [act('fill', '물 담기', k)] : []),
             ...(k === 'bottle_raw' && sim.fireNear() ? [act('boil', '끓이기', k)] : []),
+            ...(k === 'bandage' && s.injuries.some(i => i.kind === 'cut') ? [act('bandage', '감기', k)] : []),
             ...(ITEMS[k].dried && sim.fireNear() && sim.freshCount(k) ? [act('dry', '말리기', k)] : [])
         ];
-        const note = (k) => [sim.foodNote(k), sim.freshNote(k), k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : ''].filter(Boolean).join(' ');
+        const note = (k) => [sim.foodNote(k), sim.freshNote(k), k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : ITEM_NOTE[k] ?? ''].filter(Boolean).join(' ');
         // One item per row (the list scrolls; the footer buttons stay pinned).
         for (const [k, n] of entries)
             row(`${ITEMS[k].label} ${n}개`, note(k), ...uses(k), button('내려놓기', () => {

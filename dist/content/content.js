@@ -18,6 +18,11 @@ export const ITEMS = {
     // [임시] P2-M4 water: one bottle in three states. Filling and boiling swap the item; drinking returns the empty bottle.
     // [임시] P2 storage gear: carried (worn) pack adds 7 L and 3 kg of comfortable load; its own volume is the folded size.
     backpack: { id: 'backpack', label: '배낭', massG: 900, volumeMl: 500, tags: ['pack'], pack: { volumeMl: 7000, comfortG: 3000 } },
+    // [임시] Profession gear (P2): rope speeds building (GEAR.cord), a forage kit speeds gathering (GEAR.forage),
+    // bandages dress cuts only (stop bleeding, clean against infection) and leave illness alone.
+    rope: { id: 'rope', label: '로프', massG: 500, volumeMl: 800, tags: ['cord'] },
+    forage_kit: { id: 'forage_kit', label: '채집 도구', massG: 400, volumeMl: 600, tags: ['forage_tool'] },
+    bandage: { id: 'bandage', label: '붕대', massG: 30, volumeMl: 60, tags: ['medical'] },
     bottle: { id: 'bottle', label: '빈 물병', massG: 150, volumeMl: 1100, tags: ['container'] },
     bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle' },
     bottle_boiled: { id: 'bottle_boiled', label: '물병(끓인 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle' }
@@ -66,7 +71,7 @@ export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
 /** [임시] Searching the expedition camp once (P2-M5): 30 game min; each item rolled once per run (seed + runId). */
-export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }] };
+export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }] };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**
@@ -76,6 +81,10 @@ export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, si
 export const WATER_RISK = { chance: .15, perSurvival: .25, onsetMinMs: 6 * 3_600_000, onsetMaxMs: 24 * 3_600_000, sickMs: 12 * 3_600_000, fillMs: 60_000, boilMs: 900_000 };
 /** [임시] Spoiled food (P2-M4): half the energy, 50% chance of the food-poisoning illness. Drying one fruit at a lit fire: 2 game h (cooking skill shortens it). */
 export const SPOIL = { energy: .5, sickChance: .5, dryMs: 7_200_000 };
+/** [임시] Gear time multipliers: carrying rope makes building facilities 25% faster; a forage kit makes gathering 25% faster. */
+export const GEAR = { cord: .75, forage: .75 };
+/** [임시] Bandaging cuts: 10 game min, medical skill shortens it; healing cut by the same share as first aid (TREAT). */
+export const BANDAGE = { durationMs: 600_000 };
 /** [임시] First aid: 20 game min; cuts the remaining illness by 25% + 10% per medical level (expert 55%), never cures. */
 export const TREAT = { durationMs: 1_200_000, base: .25, perLevel: .1 };
 /**

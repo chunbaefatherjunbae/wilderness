@@ -24,7 +24,7 @@ test('new run: choose a profession; only the three playable ones are listed; the
   await page.getByRole('button', { name: '식물학자', exact: true }).click();
   await expect(page.locator('#panel')).toContainText('전문 지식: 식물 식별');
   await expect(page.locator('#panel')).toContainText('가지고 있을 수 있는 물건: 식물 도감');
-  await expect(page.locator('#panel')).not.toContainText('채집 도구'); // not in this build: never shown
+  await expect(page.locator('#panel')).toContainText('채집 도구');
   await chooseProfession(page);
   await expect(page.locator('#hud')).toBeVisible();
   await expect.poll(async () => (await idb(page, 'get', 'active'))?.current.config.professionId).toBe('botanist');
