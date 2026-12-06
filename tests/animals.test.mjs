@@ -183,3 +183,22 @@ test('snakes bite now and then when gathering fruit: a hand cut and venom sickne
   assert.ok(bare >= 3 && bare <= 30, `bare ${bare}/600`);
   assert.ok(gloved < bare, `gloves ${gloved} < bare ${bare}`);
 });
+
+test('re-entry (P3 acceptance): a killed boar stays gone when you leave and come back, and returns only after cullMs', () => {
+  const { s, sim, boar } = nearBoar('reentry');
+  s.animals = s.animals.filter(a => a !== boar);
+  s.culled[boar.id] = s.elapsedMs + BOAR.cullMs; // as a kill leaves it
+  const back = { x: s.x, y: s.y }, away = { x: home.x + (BOAR.activeChunks + 3) * CHUNK * TILE, y: home.y };
+  for (const spot of [away, back, away, back]) {
+    if (world.blocked(spot.x, spot.y, {})) continue;
+    Object.assign(s, spot);
+    for (let i = 0; i < 40; i++) sim.tick(0, 0);
+    assert.ok(!s.animals.some(a => a.id === boar.id), 'no respawn on re-entry');
+  }
+  assert.ok(validState(s));
+  sim.devSkip(BOAR.cullMs, true);
+  Object.assign(s, back);
+  for (let i = 0; i < 40 && !s.animals.some(a => a.id === boar.id); i++) sim.tick(0, 0);
+  assert.ok(s.animals.some(a => a.id === boar.id), 'a new boar holds the home after the cull');
+  assert.equal(new Set(s.animals.map(a => a.id)).size, s.animals.length, 'never doubled');
+});
