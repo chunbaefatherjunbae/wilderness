@@ -254,3 +254,22 @@ test('difficulty: presets change start water, drain and threats; old runs withou
   assert.equal(new Simulation(world, old).difficulty().label, '현실');
   assert.equal(validState({ ...old, config: { ...old.config, difficulty: 'godmode' } }), false);
 });
+
+test('branch fall: a storm in the forest without a roof can bruise you; never in the open or in fair weather', () => {
+  let hit;
+  for (let r = 0; r < 60 && !hit; r++) {
+    const { s, sim } = fresh(`branch-${r}`);
+    s.body = { ...s.body, water: 60 * H, energy: 200 * H, fatigue: 0 };
+    sim.weather = () => 'storm';
+    for (let ty = 0; ty < 400 && sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) !== 'forest'; ty++) s.x += TILE;
+    const out = [];
+    for (let i = 0; i < 6 * H / STEP_MS; i++) out.push(...sim.tick(0, 0));
+    if (out.some(m => m.includes('나뭇가지가 떨어져'))) hit = s;
+  }
+  assert.ok(hit, 'some run is hit');
+  assert.ok(hit.injuries.some(i => i.kind === 'bruise'));
+  const { s, sim } = fresh('branch-fair');
+  sim.weather = () => 'clear';
+  for (let i = 0; i < 6 * H / STEP_MS; i++) sim.tick(0, 0);
+  assert.equal(s.injuries.length, 0);
+});
