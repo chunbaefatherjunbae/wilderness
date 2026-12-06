@@ -107,3 +107,19 @@ test('the mate beside you shares the load (comfort only), not when far behind', 
   s.mateAt = { x: s.x + 20 * TILE, y: s.y };
   assert.equal(sim.limits().comfortG, base.comfortG);
 });
+
+test('crows circle over the dead mate in daylight: seen once from MATE.crowTiles, with a direction; never at night', () => {
+  const { s, sim } = run('crows');
+  sim.devSkip(MATE.lastsMs + 60_000, true);
+  assert.equal(s.mate, 'dead');
+  const m = sim.mateSpot();
+  Object.assign(s, { x: m.x + (MATE.crowTiles - 2) * TILE, y: m.y });
+  s.config.startMinuteOfDay = (22 * 60 - Math.floor(s.elapsedMs / 60_000) % 1440 + 1440) % 1440; // night
+  const night = []; for (let i = 0; i < 200; i++) night.push(...sim.tick(0, i % 2 ? .06 : -.06));
+  assert.ok(!night.some(x => x.includes('까마귀')));
+  s.config.startMinuteOfDay = (12 * 60 - Math.floor(s.elapsedMs / 60_000) % 1440 + 1440) % 1440;
+  const day = []; for (let i = 0; i < 400; i++) day.push(...sim.tick(0, i % 2 ? .06 : -.06));
+  assert.deepEqual(day.filter(x => x.includes('까마귀')), ['서쪽 하늘에 까마귀 떼가 맴돈다. 무언가 쓰러져 있는 것 같다.']);
+  assert.ok(s.seen.includes('crow'));
+  assert.ok(validState(s));
+});

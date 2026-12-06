@@ -59,6 +59,7 @@ export const CODEX = [
     { id: 'snake', label: '덤불 뱀', note: '덤불을 뒤지다 물린다. 장갑이 도움이 된다.' },
     { id: 'leech', label: '거머리', note: '진흙과 여울에서 다리에 붙는다. 등산화가 막아 준다.' },
     { id: 'fish', label: '민물고기', note: '낚싯줄로 잡는다. 구워 먹어야 안전하다.' },
+    { id: 'crow', label: '까마귀 떼', note: '쓰러진 것 위를 맴돈다. 멀리서도 보인다.' },
     { id: 'mosquito', label: '모기', note: '밤 물가와 진흙에서 문다. 며칠 뒤 열이 난다. 모닥불 연기가 쫓는다.' },
     { id: 'clam', label: '조개', note: '썰물 때 바닷가 모래밭에서 캔다. 구워 먹어야 안전하다.' },
 ];
