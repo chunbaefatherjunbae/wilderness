@@ -46,7 +46,7 @@ test('simulation: bleeding costs health and can kill; a hand cut slows picking; 
   const { s, sim } = run();
   s.injuries = [hurt('handR', 'cut')];
   assert.ok(validState(s));
-  const pick = () => { const f = world.nearby(s.x, s.y, 400).find(e => e.id === 'starter:1'); sim.begin(f.id, 'collect'); const ms = s.action.endMs - s.action.startMs; sim.cancel(); return ms; };
+  const pick = () => { const f = world.nearby(s.x, s.y, 400).find(e => e.id === 'starter:1'); s.facing = (Math.round(Math.atan2(f.y - s.y, f.x - s.x) / (Math.PI / 4)) + 8) % 8; sim.begin(f.id, 'collect'); const ms = s.action.endMs - s.action.startMs; sim.cancel(); return ms; };
   const hurtMs = pick();
   const before = s.body.health;
   for (let i = 0; i < 300; i++) sim.tick(0, 0);

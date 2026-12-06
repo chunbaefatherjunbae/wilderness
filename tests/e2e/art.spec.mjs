@@ -26,7 +26,8 @@ async function show(page, { behind = false, night = false, pilot = false, woodla
 
 async function rendered(page) {
   await expect(page.locator('#shade')).toHaveAttribute('style', /radial-gradient/);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  // Small things fade in over a few frames (sight); wait until they settle.
+  await page.evaluate(() => new Promise(resolve => { let n = 30; const f = () => --n ? requestAnimationFrame(f) : resolve(); requestAnimationFrame(f); }));
 }
 
 function worldShot(page) {
@@ -112,6 +113,8 @@ test('art frames keep their feet, depth, canopy fade and chunk lifecycle', async
       player: [...pose(), renderer.player.x, renderer.player.y, renderer.player.depth] };
     renderer.draw(sim, false, 0, undefined, behind);
     const canopy = { alpha: tree.alpha, playerDepth: renderer.player.depth };
+    renderer.draw(sim, false, 0, undefined, { x: tree.x + 4, y: tree.y + 6 }); // the frame's transparent top-left corner
+    canopy.cornerAlpha = tree.alpha;
     renderer.draw(sim, true, 0, undefined, front);
     const walk0 = pose()[0];
     renderer.draw(sim, true, 130, undefined, front);
@@ -135,7 +138,7 @@ test('art frames keep their feet, depth, canopy fade and chunk lifecycle', async
       tree: ['entity:tree0', tree.x - 36 * 2, tree.y - 57 * 2, tree.y, 1], // TREE_SCALE 2
       player: ['art-pilot', 'person:2:0', tree.x - 24, tree.y + 21 - 62, tree.y + 21],
     },
-    canopy: { alpha: .35, playerDepth: tree.y - 21 }, alphaAfter: 1,
+    canopy: { alpha: .35, playerDepth: tree.y - 21, cornerAlpha: 1 }, alphaAfter: 1,
     walk0: 'person:2:0', walk1: 'person:2:1', west: 'person:4:0',
     unloaded: true, reused: true, floorMatches: true, otherTileDiffers: true, pose: ['art-pilot', 'person:2:0'],
   });

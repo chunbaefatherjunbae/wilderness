@@ -2,7 +2,7 @@ import { EDGE_TERRAINS, forestEdge } from './woodland.js';
 import * as Phaser from 'phaser';
 import { TILE, CHUNK, CHUNKS, isRemoved } from '../world/world.js';
 import { random } from '../core/rng.js';
-import { worldClock } from '../simulation/time.js';
+import { FACILITIES, PERCEPTION, SMALL_THINGS } from '../content/content.js';
 import { cameraOrigin, targetZoom, viewFor } from './camera.js';
 const tileColors = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'], sea: ['#2c4d63', '#33576c', '#27455a', '#3d6478'], sand: ['#a39a72', '#b0a67c', '#958c66', '#bdb38a'] };
 function bitmap(w, h, paint) {
@@ -280,6 +280,10 @@ const edgeIndex = (terrain, mask) => TILE_COLUMNS + EDGE_TERRAINS.indexOf(terrai
 const PERSON_SCALE = 2;
 // Scale baseline (2026-12-06): trees share the explorer's 2x pixel size and stand ~2.4x their height (sparse: world v5).
 const TREE_SCALE = 2;
+// Points on the explorer's body relative to the feet (2x sprite, ~56 px tall): feet, waist, head.
+/** Eases an alpha toward shown (1) or hidden (0) a little each frame. */
+const fade = (a, shown) => { const t = shown ? 1 : 0, n = a + (t - a) * .25; return Math.abs(t - n) < .02 ? t : n; };
+const BODY = [[-6, -6], [6, -6], [0, -28], [0, -50]];
 const PILOT_FLOOR = 'tile:forest:0', PILOT_TREE = 'entity:tree0', PILOT_PERSON = 'person:2:0';
 function ringBitmap() {
     return bitmap(36, 20, c => {
@@ -315,6 +319,8 @@ export class Renderer {
     /** Player-placed piles/facilities currently shown (id -> image), synced each frame for loaded chunks only. */
     placed = new Map();
     shade = document.createElement('div');
+    /** Darkens what the explorer is not facing (visual only; perception rules are unchanged). */
+    cone = document.createElement('div');
     shadeKey = '';
     regrowSeen = 0;
     w = 1;
@@ -324,6 +330,8 @@ export class Renderer {
         const self = this;
         this.shade.id = 'shade';
         canvas.after(this.shade);
+        this.cone.id = 'cone';
+        this.shade.after(this.cone);
         this.game = new Phaser.Game({
             // Phaser needs an explicit type with a supplied canvas; probe on a scratch canvas so ours stays unclaimed.
             type: document.createElement('canvas').getContext('webgl') ? Phaser.WEBGL : Phaser.CANVAS, canvas, parent: null, width: 1, height: 1, backgroundColor: '#263a29',
@@ -435,6 +443,7 @@ export class Renderer {
         const map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
         map.createLayer(0, map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0), cx * span, cy * span).setDepth(-1);
         const ims = new Map();
+        const small = [];
         for (const e of world.chunk(cx, cy)) {
             const tree = e.kind === 'tree', look = tree ? treeLook(e) : undefined;
             const key = look?.shape ? `${look.shape}${e.variant % 2}` : `entity:${e.kind}${e.variant}`;
@@ -454,9 +463,21 @@ export class Renderer {
             const image = scene.add.image(Math.round(e.x - ax), Math.round(e.y - ay), art ? WOODLAND : pilot ? PILOT : key, art ? artKey : pilot ? key : undefined);
             if (look)
                 image.setFlipX(look.mirror).setTint(look.tint);
+            if (SMALL_THINGS.includes(e.kind))
+                small.push([e, image.setAlpha(0)]);
             ims.set(e.id, image.setOrigin(0).setScale(k).setDepth(e.y).setVisible(!isRemoved(removed, e)));
         }
-        this.loaded.set(cy * CHUNKS + cx, { key: `${cx},${cy}`, map, ims });
+        this.loaded.set(cy * CHUNKS + cx, { key: `${cx},${cy}`, map, ims, small });
+    }
+    /** Is the image's own pixel at world point (x, y) visible? Handles scale and flipX. */
+    opaqueAt(im, x, y) {
+        let lx = Math.floor((x - im.x) / im.scaleX), ly = Math.floor((y - im.y) / im.scaleY);
+        const f = im.frame;
+        if (lx < 0 || ly < 0 || lx >= f.width || ly >= f.height)
+            return false;
+        if (im.flipX)
+            lx = f.width - 1 - lx;
+        return (this.scene.textures.getPixelAlpha(lx, ly, im.texture.key, f.name) ?? 0) > 40;
     }
     unload(i) {
         const c = this.loaded.get(i);
@@ -507,7 +528,9 @@ export class Renderer {
         const { world, state: s } = sim, view = this.view, p = at ?? s;
         const origin = cameraOrigin(view, p.x, p.y);
         const target = lockedTarget ? sim.targetById(lockedTarget) : sim.target();
-        this.shadeFor(s, p, origin, sim.placedNear(p.x, p.y, TILE * 4).some(q => sim.lit(q)), sim.torch());
+        const span = Math.max(this.w, this.h) / view.zoom;
+        const fires = sim.placedNear(p.x, p.y, span).filter(q => sim.lit(q)).map(q => ({ x: Math.round((q.x - origin.x) * view.zoom), y: Math.round((q.y - origin.y) * view.zoom) }));
+        this.shadeFor(s, p, origin, sim.night(), fires, sim.torch());
         let rebuilt = false;
         if (this.scene && this.player && this.ring) {
             rebuilt = this.stream(world, origin, s.removed);
@@ -522,6 +545,10 @@ export class Renderer {
                     for (const [id, im] of c.ims)
                         im.setVisible(!s.removed[c.key]?.[id]);
             this.regrowSeen = regrow;
+            // Small things fade in only where the explorer looks and there is light (sim.sees, the same rule as targeting).
+            for (const c of this.loaded.values())
+                for (const [e, im] of c.small)
+                    im.setAlpha(Math.hypot(e.x - p.x, e.y - p.y) > span ? 0 : fade(im.alpha, sim.sees(e.x, e.y)));
             for (const im of this.faded)
                 if (im.active)
                     im.setAlpha(1);
@@ -533,7 +560,8 @@ export class Renderer {
                 const im = this.image(e);
                 if (!im)
                     continue;
-                const hidesPlayer = p.x + 8 > im.x && p.x - 8 < im.x + im.displayWidth && p.y > im.y && p.y < e.y + 3;
+                // Only when leaves are actually drawn over the explorer's body (not the frame's transparent margin).
+                const hidesPlayer = p.y < e.y + 3 && BODY.some(([dx, dy]) => this.opaqueAt(im, p.x + dx, p.y + dy));
                 if (hidesPlayer)
                     this.faded.push(im.setAlpha(.35));
             }
@@ -564,6 +592,8 @@ export class Renderer {
                 if (!scene.textures.exists(key))
                     scene.textures.addCanvas(key, sprite({ id: key, kind, x: 0, y: 0, radius: 0, variant }));
                 const im = this.placed.get(p.id) ?? scene.add.image(0, 0, key).setOrigin(0);
+                if (SMALL_THINGS.includes(p.kind))
+                    im.setAlpha(fade(im.alpha, sim.sees(p.x, p.y)));
                 this.placed.set(p.id, im.setTexture(key).setPosition(Math.round(p.x - 24), Math.round(p.y - 30)).setDepth(p.y));
             }
         for (const [id, im] of this.placed)
@@ -573,19 +603,36 @@ export class Renderer {
             }
     }
     /** Day/night vignette as a DOM layer (screen space), restyled only when it changes. */
-    shadeFor(s, p, origin, firelight, torch) {
-        const hour = worldClock(s).hourOfDay, night = (hour < 6 || hour >= 19) && !firelight;
-        const px = Math.round((p.x - origin.x) * this.view.zoom), py = Math.round((p.y - origin.y) * this.view.zoom);
-        const key = `${night}|${torch}|${px}|${py}|${this.w}|${this.h}`;
+    shadeFor(s, p, origin, night, fires, torch) {
+        const z = this.view.zoom, px = Math.round((p.x - origin.x) * z), py = Math.round((p.y - origin.y) * z);
+        const key = `${night}|${torch}|${px}|${py}|${this.w}|${this.h}|${s.facing}|${fires.map(f => f.x + ',' + f.y).join(';')}`;
         if (key === this.shadeKey)
             return;
         this.shadeKey = key;
         const outer = Math.round(Math.max(this.w, this.h) * .67);
-        // A lit flashlight opens a wider clear circle around the player; the night stays dark beyond it.
-        this.shade.style.background = night && torch
-            ? `radial-gradient(circle at ${px}px ${py}px, rgba(7,15,25,.06) 80px, rgba(4,10,19,.72) ${outer}px)`
-            : night
-                ? `radial-gradient(circle at ${px}px ${py}px, rgba(7,15,25,.22) 35px, rgba(4,10,19,.79) ${outer}px)`
-                : `radial-gradient(circle at ${px}px ${py}px, rgba(14,23,16,0) 90px, rgba(14,23,16,.27) ${outer}px)`;
+        if (night) {
+            // Night: dark everywhere except light around the explorer (wider with a flashlight) and around each lit fire.
+            // Mask layers intersect (alpha multiplies), so every light source opens its own hole.
+            const see = (torch ? PERCEPTION.torchSee : PERCEPTION.nightSee) * z, r = FACILITIES.campfire.radiusTiles * TILE * z;
+            const layers = [`radial-gradient(circle at ${px}px ${py}px, rgba(0,0,0,${torch ? .08 : .3}) ${Math.round(see * .45)}px, #000 ${Math.round(see * 1.25)}px)`,
+                ...fires.map(f => `radial-gradient(circle at ${f.x}px ${f.y}px, rgba(0,0,0,.04) ${Math.round(r * .8)}px, #000 ${Math.round(r * 1.7)}px)`)];
+            this.shade.style.background = 'rgba(4,10,19,.82)';
+            this.setMask(this.shade, layers.join(', '), layers.length > 1);
+        }
+        else {
+            this.shade.style.background = `radial-gradient(circle at ${px}px ${py}px, rgba(14,23,16,0) 90px, rgba(14,23,16,.27) ${outer}px)`;
+            this.setMask(this.shade, '', false);
+        }
+        // Facing cone: ~100° clear ahead with soft 25° edges, darker behind; a small circle around the feet stays clear.
+        // facing 0 = east, steps of 45° clockwise (screen y down); CSS conic 0deg = up, clockwise.
+        const ahead = s.facing * 45 + 90, dark = night ? 'rgba(4,10,19,.5)' : 'rgba(10,18,12,.42)';
+        this.cone.style.background = `conic-gradient(from ${ahead - 75}deg at ${px}px ${py}px, ${dark} 0deg, transparent 25deg, transparent 125deg, ${dark} 150deg)`;
+        this.setMask(this.cone, `radial-gradient(circle at ${px}px ${py}px, transparent ${Math.round(PERCEPTION.near * z * 1.6)}px, #000 ${Math.round(PERCEPTION.near * z * 5)}px)`, false);
+    }
+    setMask(el, mask, intersect) {
+        const st = el.style;
+        st.maskImage = st.webkitMaskImage = mask;
+        st.maskComposite = intersect ? 'intersect' : '';
+        st.webkitMaskComposite = intersect ? 'source-in' : '';
     }
 }

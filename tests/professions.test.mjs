@@ -144,6 +144,7 @@ test('skills shorten matching work through the shared rule', () => {
   const pick = id => {
     const { s: x, sim: y } = run(id, 'run-forage'), f = world.nearby(x.x, x.y, 400).find(e => e.id === 'starter:1');
     x.bag = {}; // starting gear may hold a forage kit (tested in gear.test.mjs)
+    x.facing = (Math.round(Math.atan2(f.y - x.y, f.x - x.x) / (Math.PI / 4)) + 8) % 8; // small things are seen only ahead (rules v25)
     y.begin(f.id, 'collect');
     return x.action.endMs - x.action.startMs;
   };

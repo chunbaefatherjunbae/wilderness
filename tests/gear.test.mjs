@@ -16,6 +16,7 @@ test('forage kit: gathering takes 25% less time while carried', () => {
   const pick = kit => {
     const { s, sim } = run('guide', 'gear-forage'), f = world.nearby(s.x, s.y, 400).find(e => e.id === 'starter:1');
     if (kit) s.bag = { forage_kit: 1 };
+    s.facing = (Math.round(Math.atan2(f.y - s.y, f.x - s.x) / (Math.PI / 4)) + 8) % 8; // small things are seen only ahead (rules v25)
     sim.begin(f.id, 'collect');
     return length(s);
   };

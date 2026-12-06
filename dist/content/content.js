@@ -116,7 +116,11 @@ export const SKILL_TIME_STEP = .1;
  */
 /** [임시] Flashlight: on by itself in the dark while awake and carried; 8 game h of battery, not rechargeable. One per run (camp loot). */
 export const FLASHLIGHT = { batteryMs: 8 * 3_600_000 };
-export const PERCEPTION = { reach: 52, darkReach: 30, perDark: 3, smokeTiles: 20, perSmoke: 2 };
+export const PERCEPTION = { reach: 52, darkReach: 30, perDark: 3, smokeTiles: 20, perSmoke: 2,
+    /** [임시] Small things are seen only ahead (cone, degrees) and in light; within `near` px they are felt anyway. */
+    coneDeg: 120, near: 20, nightSee: 64, torchSee: 224 };
+/** Things small enough to vanish when not looked at (trees, bushes, places and facilities stay visible). */
+export const SMALL_THINGS = ['branch', 'stone', 'fruit_red', 'fruit_yellow', 'pile'];
 /** Object particle by final consonant (을/를) for Hangul labels. */
 export function obj(word) {
     const c = word.charCodeAt(word.length - 1) - 0xac00;

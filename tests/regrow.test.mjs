@@ -8,7 +8,7 @@ import { validState } from '../dist/storage/schema.js';
 
 const world = new World('regrow');
 const finish = (s, sim) => { while (s.action) sim.tick(0, 0); };
-const pick = id => { const s = newState(world, 'regrow-1', 'guide'); s.bag = {}; const sim = new Simulation(world, s); sim.begin(id, 'collect'); finish(s, sim); return { s, sim }; };
+const pick = id => { const s = newState(world, 'regrow-1', 'guide'); s.bag = {}; const sim = new Simulation(world, s), e = world.nearby(s.x, s.y, 400).find(x => x.id === id); s.facing = (Math.round(Math.atan2(e.y - s.y, e.x - s.x) / (Math.PI / 4)) + 8) % 8; sim.begin(id, 'collect'); finish(s, sim); return { s, sim }; };
 const gone = (s, id) => Object.values(s.removed).some(c => c[id]);
 
 test('picked fruit returns after regrowMs; saves validate meanwhile', () => {

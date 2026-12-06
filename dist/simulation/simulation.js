@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,8 +17,8 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. */
-export const RULES_VERSION = 24;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. */
+export const RULES_VERSION = 25;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. */
 export const CONTENT_VERSION = 16;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -137,8 +137,8 @@ export class Simulation {
     }
     /** Night away from a lit fire (before any flashlight). */
     unlit() {
-        const s = this.state, hour = Math.floor((s.config.startMinuteOfDay + Math.floor(s.elapsedMs / 60_000)) % 1440 / 60);
-        if (hour >= TRIP.nightTo && hour < TRIP.nightFrom)
+        const s = this.state;
+        if (!this.night())
             return false;
         return !this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => p.kind === 'campfire' && this.lit(p));
     }
@@ -151,7 +151,35 @@ export class Simulation {
     reach() {
         if (!this.dark())
             return PERCEPTION.reach;
-        return Math.round(Math.max(12, (PERCEPTION.darkReach + PERCEPTION.perDark * (this.attr('PER') - ATTR.base)) * this.trait('darkSight')));
+        const dark = Math.max(12, (PERCEPTION.darkReach + PERCEPTION.perDark * (this.attr('PER') - ATTR.base)) * this.trait('darkSight'));
+        return Math.round(dark + (PERCEPTION.reach - dark) * this.glow());
+    }
+    /** Night hours (before any light source). */
+    night() {
+        const s = this.state, hour = Math.floor((s.config.startMinuteOfDay + Math.floor(s.elapsedMs / 60_000)) % 1440 / 60);
+        return !(hour >= TRIP.nightTo && hour < TRIP.nightFrom);
+    }
+    /** Can the explorer see a small thing at (x, y)? Ahead within the cone and in light (day, flashlight, firelight, close by). */
+    sees(x, y) {
+        const s = this.state, d = Math.hypot(x - s.x, y - s.y);
+        if (d <= PERCEPTION.near)
+            return true;
+        const off = Math.abs(((Math.atan2(y - s.y, x - s.x) * 180 / Math.PI - s.facing * 45) % 360 + 540) % 360 - 180);
+        if (off > PERCEPTION.coneDeg / 2)
+            return false;
+        if (!this.night() || d <= (this.torch() ? PERCEPTION.torchSee : PERCEPTION.nightSee))
+            return true;
+        const r = FACILITIES.campfire.radiusTiles * TILE;
+        return this.placedNear(x, y, r * 1.5).some(p => this.lit(p) && dist({ x, y }, p) <= r * 1.5);
+    }
+    /** Fading firelight outside a lit fire's full radius: 1 at the radius, 0 at twice the radius (night only matters). */
+    glow() {
+        const s = this.state, r = FACILITIES.campfire.radiusTiles * TILE;
+        let g = 0;
+        for (const p of this.placedNear(s.x, s.y, 2 * r))
+            if (this.lit(p))
+                g = Math.max(g, Math.min(1, 2 - dist(s, p) / r));
+        return g;
     }
     /** Indirect cue (GDD G07): smoke from the attacked camp, noticed once when close enough; perception widens it. */
     smoke() {
@@ -988,12 +1016,12 @@ export class Simulation {
     }
     targets() {
         const s = this.state, site = s.rescue.phase === 'window' ? this.site() : undefined;
-        const r = this.reach(), list = this.world.nearby(s.x, s.y, r + 24).filter(e => !isRemoved(s.removed, e) && dist(s, e) < r && e.kind !== 'tree' && (e.kind !== 'bush' || hasTool(s.bag, 'cutting'))); // bushes only matter with a blade
+        const r = this.reach(), list = this.world.nearby(s.x, s.y, r + 24).filter(e => !isRemoved(s.removed, e) && dist(s, e) < r && e.kind !== 'tree' && (!SMALL_THINGS.includes(e.kind) || this.sees(e.x, e.y)) && (e.kind !== 'bush' || hasTool(s.bag, 'cutting'))); // bushes only matter with a blade
         if (site && dist(s, site) < 52)
             list.push({ id: site.id, kind: 'rescue', x: site.x, y: site.y, radius: 0, variant: 0 });
         // A lit fire is its own light: always within the normal reach. The rescue site is marked (beacon) and keeps it too.
         for (const p of this.placedNear(s.x, s.y, 52))
-            if (dist(s, p) < r || (p.kind === 'campfire' && this.lit(p)))
+            if ((dist(s, p) < r && (!SMALL_THINGS.includes(p.kind) || this.sees(p.x, p.y))) || (p.kind === 'campfire' && this.lit(p)))
                 list.push({ id: p.id, kind: p.kind, x: p.x, y: p.y, radius: 0, variant: 0 });
         return list;
     }
