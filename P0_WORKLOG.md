@@ -515,3 +515,8 @@
 - 변경: `FISH`, 아이템 `fishing_line`/`fish_raw`/`fish_cooked`, 제작 `fishing_line`, 행동 `fish`(가방 낚싯줄 `낚시`, 물가에서만), 구운 생선 문구. 어부 공개. 직업 화면 4열(10종이 iPhone SE 가로에서 스크롤 없이 보임 — 기존 레이아웃 검사는 패널 안 스크롤 잘림을 못 잡음). RULES 42, CONTENT 31.
 - 검증: `npx tsc --noEmit` 통과, `npm test` 151/151(`tests/fish.test.mjs`), `npx playwright test` 103 통과·2 건너뜀.
 - 미검증: 실기기, 낚시 확률 균형.
+
+## 기록·업적 화면 — 2026-12-06
+- 변경: `src/simulation/records.ts`(`records()`, `ACHIEVEMENTS` 8종), `readLedger()`(끝난 회차 원장), 홈 `기록` 버튼과 화면. 해금 없음(GDD [임시]).
+- 검증: `npx tsc --noEmit` 통과, `npm test` 153/153(`tests/records.test.mjs`), `npx playwright test` 105 통과·2 건너뜀(기록 화면 E2E 추가).
+- 미검증: 실기기, 오래된 규칙 버전 원장 항목 표시(형식만 확인하고 건너뜀).

@@ -3,11 +3,12 @@ import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type Cha
 import { ENTITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER, type ItemId, type RecipeId, type Slot } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem, type TraitId } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, specialProfessions, skillPointsLeft, type Attributes, type ProfessionId, type ScenarioId, type SkillId } from '../content/professions.js';
-import { clockAt, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
+import { clockAt, duration, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
 import { drawMap } from '../presentation/mapView.js';
-import { importSave, openStore, readRaw, readSave, writeSave } from '../storage/indexedDb.js';
+import { importSave, openStore, readLedger, readRaw, readSave, writeSave } from '../storage/indexedDb.js';
+import { ACHIEVEMENTS, records } from '../simulation/records.js';
 import { SaveQueue } from '../storage/saveQueue.js';
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const targetLabel = el('target');
@@ -164,7 +165,7 @@ function home() {
   // The special mode (decision 2026-12-05: soldier only from here, never in the normal list).
   const specialBtn = button('특수모드', begin(specialProfessions()[0]?.id));
   newBtn.disabled = specialBtn.disabled = !!storageError || !saveQueue;
-  const bs = [newBtn, ...(specialProfessions().length ? [specialBtn] : []), button('설정', () => showPanel('settings'))];
+  const bs = [newBtn, ...(specialProfessions().length ? [specialBtn] : []), button('기록', () => void showRecords()), button('설정', () => showPanel('settings'))];
   if (loaded?.lifecycle === 'ended') {
     const last = loaded;
     paragraph(`지난 회차: ${OUTCOME_TITLE[last.outcome!.kind]} · 생존 ${formatDuration(survivalTime(last))}`, true);
@@ -356,6 +357,36 @@ const OPENING: Record<ScenarioId, string> = {
   AIR: '타고 있던 소형 비행기가 정글에 추락했다. 사고 신고는 접수됐지만, 폭풍철 외딴 섬이라 구조대는 7일 뒤에야 들어올 수 있다. 잔해를 뒤져 보자.',
   MIL: '가상의 훈련 임무 중 부대와 떨어져 통신이 끊겼다. 능선이나 높은 바위에 올라 무전으로 구조를 요청해야 한다. 요청하기 전까지 구조대는 오지 않는다.'
 };
+/** Permanent records (GDD G10): stats and achievements from the ledger of ended runs; a record only, no bonuses. */
+async function showRecords() {
+  let r;
+  try {
+    r = records(db ? await readLedger(db) : []);
+  } catch (e) {
+    beginPanel('records');
+    title('기록');
+    paragraph(`기록을 읽지 못했어: ${String(e)}`);
+    buttons(button('돌아가기', home, true));
+    return;
+  }
+  beginPanel('records');
+  panel.classList.add('wide');
+  title('기록');
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  line('끝난 회차', `${r.runs}회`, grid);
+  line('생환', `${r.outcomes.rescued}회`, grid);
+  line('사망', `${r.outcomes.dead}회`, grid);
+  line('구조 실패·포기', `${r.outcomes.failed + r.outcomes.abandoned}회`, grid);
+  line('가장 오래 버틴 시간', formatDuration(duration(r.longestMs)), grid);
+  line('가장 멀리 걸은 거리', `${r.farthestTiles}칸`, grid);
+  panel.append(grid);
+  const best = Object.entries(r.best) as [ProfessionId, { ms: number; rescued: boolean }][];
+  if (best.length) paragraph('직업별 최고 기록: ' + best.map(([k, b]) => `${PROFESSIONS[k].label} ${formatDuration(duration(b.ms))}${b.rescued ? ' 생환' : ''}`).join(' · '), true);
+  paragraph(`업적 ${r.achieved.length}/${ACHIEVEMENTS.length} — 기록으로만 남고 능력이나 직업을 열어 주지는 않아.`);
+  for (const a of ACHIEVEMENTS) line(`${r.achieved.includes(a.id) ? '✓' : '·'} ${a.label}`, a.note);
+  buttons(button('돌아가기', home, true));
+}
 async function startNew(seed: string, professionId: ProfessionId, character?: Character) {
   beginPanel('loading');
   title('정글 생성 중');

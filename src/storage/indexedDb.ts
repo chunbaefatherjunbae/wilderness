@@ -35,6 +35,14 @@ export async function readSave(db: IDBDatabase): Promise<Loaded> {
     t.onerror = () => reject(t.error);
   });
 }
+/** Every ended run in the permanent ledger (records screen). Entries that are not plain ended runs are skipped, not fatal. */
+export async function readLedger(db: IDBDatabase): Promise<State[]> {
+  return new Promise((resolve, reject) => {
+    const r = db.transaction('ledger', 'readonly').objectStore('ledger').getAll();
+    r.onsuccess = () => resolve((r.result as unknown[]).filter((s): s is State => !!s && typeof s === 'object' && (s as State).lifecycle === 'ended' && !!(s as State).outcome && !!(s as State).config));
+    r.onerror = () => reject(r.error);
+  });
+}
 /** The raw active record, for a backup file (checked on the way back in by importSave, never here). */
 export async function readRaw(db: IDBDatabase): Promise<unknown> {
   return new Promise((resolve, reject) => {

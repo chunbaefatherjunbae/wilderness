@@ -133,3 +133,13 @@ test('backup: export the active save to a file and import it back (the replaced 
   await expect(resumeButtons(page)).toHaveCount(1);
   expect((await idb(page, 'get', 'active')).current.config.runId).toBe(saved.current.config.runId);
 });
+
+test('records screen opens from home and shows stats and achievements (empty ledger)', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: '기록', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '기록' })).toBeVisible();
+  await expect(page.locator('#panel')).toContainText('끝난 회차');
+  await expect(page.locator('#panel')).toContainText('업적 0/8');
+  await page.getByRole('button', { name: '돌아가기', exact: true }).click();
+  await expect(page.getByRole('button', { name: '새 탐사', exact: true })).toBeVisible();
+});
