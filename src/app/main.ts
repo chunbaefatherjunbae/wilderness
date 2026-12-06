@@ -50,7 +50,11 @@ const OUTCOME_TITLE: Record<OutcomeKind, string> = { rescued: '생환', failed: 
 const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', ignite: '불 붙이기', search: '뒤지기', hunt: '사냥', aid: '돌보기', rest: '쉬기', inspect: '조사' } as const;
 /** Button word for the default action: cutting a bush reads as cutting, not picking up. */
 /** Work that needs no target, offered on the action button where it can be done: a palm in reach, a beach at low tide. */
-const spot = () => !sim ? undefined : sim.palmNear() ? 'climb' as const : sim.shore() && sim.lowTide() ? 'clam' as const : undefined;
+const spot = () => {
+  if (!sim) return undefined;
+  const palm = sim.palmNear();
+  return palm && !((sim.state.culled[palm.id] ?? 0) > sim.state.elapsedMs) ? 'climb' as const : sim.shore() && sim.lowTide() ? 'clam' as const : undefined; // a picked palm is bare: nothing to offer
+};
 const SPOT_LABEL = { climb: '야자 오르기', clam: '조개 캐기' };
 const doSpot = () => {
   const k = spot();
