@@ -1,7 +1,10 @@
 // P0-02 / ART_GUIDE A04-A05 layout checks, run once per landscape device preset (see playwright.config.mjs).
 // Emulated viewports with zero safe-area insets: real notch/home-indicator insets need real devices.
 import { test, expect } from '@playwright/test';
-import { openHome, startRun } from './helpers.mjs';
+import { openHome, startRun, seedActive, resumeRun } from './helpers.mjs';
+import { World } from '../../dist/world/world.js';
+import { newState } from '../../dist/simulation/simulation.js';
+import { SCHEMA_VERSION } from '../../dist/storage/schema.js';
 
 const box = async (page, selector) => ({ selector, ...(await page.locator(selector).boundingBox()) });
 const inside = (b, v) => b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width + .5 && b.y + b.height <= v.height + .5;
@@ -69,4 +72,22 @@ test('panels: every button is fully visible without scrolling', async ({ page, v
   await page.getByRole('button', { name: '포기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '탐사 포기' })).toBeVisible();
   await check('report');
+});
+
+test('full bag: footer buttons stay on screen while the list scrolls; tapping outside closes', async ({ page, viewport }, info) => {
+  const s = newState(new World('layout-bag'), 'e2e-full-bag');
+  s.bag = { branch: 3, stone: 3, fruit_red: 2, fruit_yellow: 2, sharp_stone: 1, compass: 1, knife: 1, field_guide: 1, first_aid_kit: 1, bottle: 1, bottle_raw: 1, bottle_boiled: 1, backpack: 1 };
+  await seedActive(page, { schemaVersion: SCHEMA_VERSION, current: { ...s, revision: 1 } });
+  await resumeRun(page);
+  await page.locator('#bag').click();
+  await page.screenshot({ path: info.outputPath('bag-full.png') });
+  for (const name of ['제작', '닫기']) {
+    const bb = await page.getByRole('button', { name, exact: true }).boundingBox();
+    expect.soft(inside(bb, viewport), `"${name}" inside ${viewport.width}x${viewport.height}`).toBe(true);
+  }
+  await page.locator('#panel').evaluate(p => p.scrollTo(0, p.scrollHeight));
+  await expect(page.getByRole('button', { name: '닫기', exact: true })).toBeInViewport({ ratio: 1 });
+  await page.mouse.click(4, viewport.height / 2); // overlay padding, outside the panel
+  await expect(page.locator('#overlay')).toBeHidden();
+  await expect(page.locator('#controls')).toBeVisible();
 });

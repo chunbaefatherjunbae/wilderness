@@ -764,9 +764,28 @@ el('journal').onclick = () => {
   void save()
 };
 const moveKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+// Panels the player opened during play; a tap outside them resumes. Notices, endings and errors must be answered.
+const DISMISSABLE = ['pause', 'settings', 'bag', 'craft', 'journal', 'actions', 'rest', 'dev', 'map'];
+let backdropDown = false;
+overlay.onpointerdown = e => { backdropDown = e.target === overlay };
+overlay.onclick = e => {
+  if (backdropDown && e.target === overlay && sim && !storageError && DISMISSABLE.includes(mode)) play();
+  backdropDown = false;
+};
+// iOS ignores touch-action for double-tap zoom in places: cancel a quick second tap and replay it as a click.
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {
+  const quick = e.timeStamp - lastTouchEnd < 350;
+  lastTouchEnd = e.timeStamp;
+  if (!quick || !e.cancelable || (e.target as Element).closest('input')) return;
+  e.preventDefault();
+  const t = e.target as HTMLElement;
+  (t === overlay ? t : t.closest<HTMLElement>('button'))?.click();
+}, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sim && !storageError) {
-    if (mode === 'play') pauseFor('일시정지'); else if (['pause', 'settings', 'bag', 'craft', 'journal', 'actions', 'notice', 'rest', 'dev', 'map'].includes(mode)) play();
+    if (mode === 'play') pauseFor('일시정지'); else if (DISMISSABLE.includes(mode) || mode === 'notice') play();
     return
   }
   if (!running() || e.target instanceof HTMLInputElement) return;
