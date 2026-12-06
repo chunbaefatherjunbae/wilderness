@@ -2,7 +2,7 @@
 import type { Kind } from '../world/world.js';
 import type { SkillId } from './professions.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'bottle_raw_1q' | 'bottle_raw_3q' | 'bottle_boiled_1q' | 'bottle_boiled_3q' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked' | 'poncho' | 'leaf_cape' | 'jungle_hat' | 'radio' | 'fishing_line' | 'fish_raw' | 'fish_cooked' | 'clam_raw' | 'clam_cooked';
+export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'bottle_raw_1q' | 'bottle_raw_3q' | 'bottle_boiled_1q' | 'bottle_boiled_3q' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked' | 'poncho' | 'leaf_cape' | 'jungle_hat' | 'radio' | 'fishing_line' | 'fish_raw' | 'fish_cooked' | 'clam_raw' | 'clam_cooked' | 'coconut';
 /** Body slots for worn gear (GDD G06). Only some have items yet. */
 export type Slot = 'head' | 'face' | 'body' | 'legs' | 'hands' | 'feet' | 'waist' | 'back';
 export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', body: '상의', legs: '하의', hands: '손', feet: '발', waist: '허리', back: '등' };
@@ -32,6 +32,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   fish_cooked: { id: 'fish_cooked', label: '구운 생선', massG: 200, volumeMl: 300, tags: ['food', 'meat'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 150_000 }, spoilMs: 172_800_000, from: 'fish_raw' },
   clam_raw: { id: 'clam_raw', label: '날조개', massG: 150, volumeMl: 200, tags: ['food', 'meat', 'raw'], food: { energyMs: 14_400_000, waterMs: 0, durationMs: 60_000 }, spoilMs: 43_200_000, dried: 'clam_cooked' },
   clam_cooked: { id: 'clam_cooked', label: '구운 조개', massG: 100, volumeMl: 200, tags: ['food', 'meat'], food: { energyMs: 14_400_000, waterMs: 0, durationMs: 60_000 }, spoilMs: 172_800_000, from: 'clam_raw' },
+  coconut: { id: 'coconut', label: '코코넛', massG: 800, volumeMl: 1200, tags: ['food'], food: { energyMs: 28_800_000, waterMs: 21_600_000, durationMs: 180_000 }, spoilMs: 604_800_000 },
   knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
   field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
   first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] },
@@ -199,6 +200,11 @@ export const FISH = { ms: 1_800_000, base: .35, perHunt: .1, aquatic: .15, max: 
  * raw clams (run RNG). A dig the tide overtakes finds nothing.
  */
 export const TIDE = { periodMs: 44_700_000, lowMs: 7_200_000, digMs: 1_200_000, max: 3, seaTiles: 2 };
+/**
+ * [임시 2026-12-06] Coconuts: climbing a palm in reach takes `climbMs` and brings down `n` coconuts (food and water).
+ * A slip (`fall`, agility ±, double in rain or dark) bruises a leg and brings down nothing. A picked palm is bare for `regrowMs`.
+ */
+export const COCONUT = { climbMs: 1_200_000, fall: .08, n: 2, regrowMs: 72 * 3_600_000, reach: 44 };
 export const RADIO = { callMs: 600_000, waitMs: 72 * 3_600_000, viewpointTiles: 2 };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };

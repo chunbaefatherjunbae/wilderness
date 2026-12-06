@@ -647,3 +647,4 @@
 - 안개 화면 캡처 확인(06:33, 뿌연 막, 몇 걸음 밖 돌은 대상 아님). HUD 날씨 아이콘은 안개일 때 흐림 아이콘.
 - 안개를 별도 층(#fog)으로 밤 그늘 위에 올려 해 뜨기 전에도 보이게.
 - 물때·조개: `TIDE`, `Simulation.lowTide()/untilLowTide()/shore()`, 행동 `clam`(쉬기 창 버튼), 아이템 `clam_raw/clam_cooked`, 도감 '조개'. RULES 54, CONTENT 33. `tests/clam.test.mjs`. 도감 E2E 0/18.
+- 야자 오르기: `COCONUT`, `Simulation.palmNear()`, 행동 `climb`(대상 야자 id), 아이템 `coconut`. 딴 야자는 `state.culled`에 다시 열리는 시각(저장 형식 변경 없음, 검증 정규식 확장). RULES 55, CONTENT 34. `tests/coconut.test.mjs`. HUD 해변 썰물/밀물. 테스트 171 통과, E2E 115 통과.

@@ -109,6 +109,7 @@ function validAction(a: unknown) {
     case 'aid': return x.target === 'mate';
     case 'boil': return /^campfire:\d+$/.test(x.target);
     case 'hunt': return /^boar:\d+:\d+$/.test(x.target);
+    case 'climb': return /^\d+:\d+:palm$/.test(x.target);
     case 'dry': return x.target in ITEMS && !!ITEMS[x.target as ItemId].dried;
     default: return false;
   }
@@ -170,7 +171,7 @@ export function validState(v: unknown): v is State {
     && validRemoved(s.removed) && record(s.bag) && Object.entries(s.bag).every(([k, n]) => k in ITEMS && nonNegativeInt(n))
     && nonNegativeInt(s.battery) && s.battery <= FLASHLIGHT.batteryMs && nonNegativeInt(s.wet) && s.wet <= WET.maxMs && nonNegativeInt(s.chill) && s.chill <= CHILL.maxMs
     && Array.isArray(s.animals) && s.animals.every(validAnimal) && new Set(s.animals.map(a => a.id)).size === s.animals.length
-    && record(s.culled) && Object.entries(s.culled).every(([id, at]) => /^boar:\d+:\d+$/.test(id) && nonNegativeInt(at))
+    && record(s.culled) && Object.entries(s.culled).every(([id, at]) => /^(boar:\d+:\d+|\d+:\d+:palm)$/.test(id) && nonNegativeInt(at))
     && (s.seen === undefined || (Array.isArray(s.seen) && s.seen.length <= 64 && new Set(s.seen).size === s.seen.length && s.seen.every(k => typeof k === 'string' && /^[a-z_]{1,24}$/.test(k))))
     && record(s.regrowAt) && Object.entries(s.regrowAt).every(([k, at]) => { const [chunk, id] = k.split('|'); return nonNegativeInt(at) && at > s.elapsedMs && s.removed[chunk]?.[id] === true && /:fruit_(red|yellow)$|^starter:1$/.test(id); })
     && record(s.worn) && Object.entries(s.worn).every(([slot, k]) => Object.hasOwn(SLOT_LABEL, slot) && typeof k === 'string' && k in ITEMS && ITEMS[k as ItemId].wear === slot)
