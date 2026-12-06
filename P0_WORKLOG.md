@@ -656,3 +656,4 @@
 - 결과 화면에 '이번에 마주친 것'(회차 `seen`의 도감 이름). E2E 레이아웃·구조·생존 통과(WebKit 구조 복원 1건 간헐, 재실행 통과).
 - 번개 `LIGHTNING`, `Simulation.lightning()`(폭우 + `highGround()`). RULES 59. 테스트 175.
 - 폭우 연출: 7~23초마다 화면 번쩍임(`#game.flash::after`, 감소된 동작 설정이면 없음) + 0.5~2초 뒤 합성 천둥(`fx('thunder')`). 소음 버퍼 반복 재생으로 긴 소리 끊김 방지. 실제 화면 번쩍임은 눈으로 미확인.
+- 별 보고 방향 `Simulation.starsOut()`, `bearing()` 분기. RULES 60. 테스트 175.

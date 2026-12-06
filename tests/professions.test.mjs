@@ -126,8 +126,9 @@ test('botanist can usually tell the fruit apart; others cannot without a guide',
 });
 
 test('bearing to the site: terrain knowledge or compass gives direction; navigation adds a time estimate', () => {
-  const open = (id, bag) => {
+  const open = (id, bag, stars = false) => {
     const { s, sim } = run(id, 'run-bearing');
+    sim.starsOut = () => stars;
     s.bag = bag;
     s.elapsedMs = RESCUE_WAIT_MS - STEP_MS;
     sim.tick(0, 0);
@@ -137,6 +138,11 @@ test('bearing to the site: terrain knowledge or compass gives direction; navigat
   assert.match(open('guide', {}), /^(동|서|남|북|북동|북서|남동|남서)쪽, 직선으로 걸어 약 \d+시간$/);
   assert.equal(open('botanist', {}), '');
   assert.match(open('botanist', { compass: 1 }), /^(동|서|남|북|북동|북서|남동|남서)쪽$/);
+  // A clear night sky: direction without a compass, for someone with some navigation.
+  const nav = Object.values(PROFESSIONS).filter(p => (p.skills.navigation ?? 0) >= 1 && !p.knowledge?.includes('terrain')).map(p => p.id);
+  assert.ok(nav.includes('hunter'));
+  for (const id of nav) assert.match(open(id, {}, true), /^(동|서|남|북|북동|북서|남동|남서)쪽.* \(별을 보고\)$/, id);
+  assert.equal(open('botanist', {}, true), '', 'no navigation: the stars do not help');
 });
 
 test('skills shorten matching work through the shared rule', () => {
