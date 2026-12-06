@@ -1,6 +1,6 @@
 // Save record format, validation and migration. Pure: no IndexedDB, so it is unit-testable in Node.
 import { GENERATOR_VERSION, WORLD } from '../world/world.js';
-import { FLASHLIGHT, WET, CHILL, ITEMS, RECIPES, SLOT_LABEL, type ItemDef, type ItemId } from '../content/content.js';
+import { FLASHLIGHT, RADIO, WET, CHILL, ITEMS, RECIPES, SLOT_LABEL, type ItemDef, type ItemId } from '../content/content.js';
 import { PROFESSIONS, allocationProblem } from '../content/professions.js';
 import { traitProblem } from '../content/traits.js';
 import { validBody } from '../simulation/body.js';
@@ -36,6 +36,7 @@ import { CONTENT_VERSION, RESCUE_WAIT_MS, RESCUE_WINDOW_MS, RULES_VERSION, SUPPO
  * v23: state.chill (cold; rules v29, content v20).
  * v24: state.animals, state.culled (boars; rules v32, content v23).
  * v25: state.mate (an injured expedition mate; rules v37, content v28).
+ * v25 (same format, superset 2026-12-06): rescue.phase 'unrequested' and the 'radio' action for MIL (rules v41). Older v25 saves stay valid.
  * v4-v22 were short-lived development builds: archived with an explanation, not migrated.
  */
 export const SCHEMA_VERSION = 25;
@@ -77,6 +78,7 @@ function validEvents(s: State) {
   const has = (t: string, at: number) => list.filter(e => e.type === t).length === 1 && list.some(e => e.type === t && e.at === at);
   const none = (t: string) => !list.some(e => e.type === t);
   if (s.lifecycle === 'ended') return list.length === 0;
+  if (r.phase === 'unrequested') return none('rescueOpen') && none('rescueClose');
   return r.phase === 'waiting' ? has('rescueOpen', r.openMs) && has('rescueClose', r.closeMs) : r.phase === 'window' ? none('rescueOpen') && has('rescueClose', r.closeMs) : false;
 }
 function validAnimal(a: unknown) {
@@ -99,7 +101,7 @@ function validAction(a: unknown) {
     case 'pickup': return /^pile:\d+$/.test(x.target);
     case 'stoke': case 'ignite': return /^campfire:\d+$/.test(x.target);
     case 'craft': return x.target in RECIPES;
-    case 'treat': case 'bandage': return x.target === '';
+    case 'treat': case 'bandage': case 'radio': return x.target === '';
     case 'fill': return x.target === 'bottle' || x.target === 'rain';
     case 'search': return x.target === 'basecamp' || x.target === 'mate';
     case 'aid': return x.target === 'mate';
@@ -113,7 +115,17 @@ function validRescue(s: State) {
   const r = s.rescue as unknown;
   if (!record(r)) return false;
   const x = r as unknown as State['rescue'];
-  // EXP timing is fixed by GDD G02; a save carrying other numbers was not made by these rules.
+  // Timing is fixed by GDD G02 (EXP/AIR: accepted at start; MIL: at the radio call, or not yet); other numbers were not made by these rules.
+  const site = x.siteId === null || (typeof x.siteId === 'string' && RESCUE_ID.test(x.siteId));
+  if (s.config.scenarioId === 'MIL') {
+    const none = x.requestMs === 0 && x.openMs === 0 && x.closeMs === 0 && x.siteId === null;
+    if (x.phase === 'unrequested') return none && s.lifecycle === 'active';
+    if (x.phase === 'over' && none) return s.lifecycle === 'ended';
+    if (!(nonNegativeInt(x.requestMs) && x.requestMs <= s.elapsedMs && x.openMs === x.requestMs + RADIO.waitMs && x.closeMs === x.openMs + RESCUE_WINDOW_MS)) return false;
+    return x.phase === 'waiting' ? x.siteId === null && s.elapsedMs < x.openMs
+      : x.phase === 'window' ? site && s.elapsedMs >= x.openMs && s.elapsedMs < x.closeMs
+        : x.phase === 'over' && s.lifecycle === 'ended' && site;
+  }
   return x.requestMs === 0 && x.openMs === RESCUE_WAIT_MS && x.closeMs === RESCUE_WAIT_MS + RESCUE_WINDOW_MS
     && (x.phase === 'waiting' ? x.siteId === null && s.elapsedMs < x.openMs
       : x.phase === 'window' ? (x.siteId === null || (typeof x.siteId === 'string' && RESCUE_ID.test(x.siteId))) && s.elapsedMs >= x.openMs && s.elapsedMs < x.closeMs

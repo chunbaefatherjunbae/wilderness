@@ -2,7 +2,7 @@
 import type { Kind } from '../world/world.js';
 import type { SkillId } from './professions.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked' | 'poncho' | 'leaf_cape' | 'jungle_hat';
+export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked' | 'poncho' | 'leaf_cape' | 'jungle_hat' | 'radio';
 /** Body slots for worn gear (GDD G06). Only some have items yet. */
 export type Slot = 'head' | 'face' | 'body' | 'legs' | 'hands' | 'feet' | 'waist' | 'back';
 export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', body: '상의', legs: '하의', hands: '손', feet: '발', waist: '허리', back: '등' };
@@ -27,6 +27,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   sharp_stone: { id: 'sharp_stone', label: '뗀석기', massG: 250, volumeMl: 150, tags: ['tool', 'cutting'], breakChance: .2 },
   // Starting gear (M5). Each has a rule behind it: bearing (compass), cutting tool (knife), plant ID (guide), treatment (kit).
   compass: { id: 'compass', label: '나침반', massG: 60, volumeMl: 50, tags: ['compass'] },
+  radio: { id: 'radio', label: '무전기', massG: 900, volumeMl: 600, tags: ['radio'] },
   knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
   field_guide: { id: 'field_guide', label: '식물 도감', massG: 400, volumeMl: 500, tags: ['book'] },
   first_aid_kit: { id: 'first_aid_kit', label: '응급처치 키트', massG: 350, volumeMl: 600, tags: ['medical'] },
@@ -157,6 +158,12 @@ export const WRECK = {
   mateLabel: '동승자', mateInspect: '추락 때 튕겨 나간 동승자다.',
   loot: [{ item: 'first_aid_kit', chance: .7 }, { item: 'bottle', chance: .9 }, { item: 'backpack', chance: .5 }, { item: 'flashlight', chance: .5 }, { item: 'matches', chance: .5, n: 6 }, { item: 'knife', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .4, n: 2 }, { item: 'compass', chance: .4 }, { item: 'poncho', chance: .3 }] as readonly { item: ItemId; chance: number; n?: number }[]
 };
+/**
+ * [임시 2026-12-06] MIL special mode (P4 기본안): no rescue timer until a radio call is accepted. The call needs the radio
+ * and high ground (a ridge, or beside a viewpoint rock) and takes `callMs`; once accepted, help comes after `waitMs`
+ * and the usual 72 h window follows. A second call never resets the wait. The radio is never destroyed: dropped, it stays.
+ */
+export const RADIO = { callMs: 600_000, waitMs: 72 * 3_600_000, viewpointTiles: 2 };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**

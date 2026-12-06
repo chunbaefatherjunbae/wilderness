@@ -2,7 +2,7 @@ import { World, TILE } from '../world/world.js';
 import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type Character, type OutcomeKind, type State } from '../simulation/simulation.js';
 import { ENTITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER, type ItemId, type RecipeId, type Slot } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem, type TraitId } from '../content/traits.js';
-import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, skillPointsLeft, type Attributes, type ProfessionId, type ScenarioId, type SkillId } from '../content/professions.js';
+import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, specialProfessions, skillPointsLeft, type Attributes, type ProfessionId, type ScenarioId, type SkillId } from '../content/professions.js';
 import { clockAt, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
@@ -29,7 +29,7 @@ const setPref = (k: string, on: boolean) => {
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
 const renderer = new Renderer(el<HTMLCanvasElement>('world'), new URLSearchParams(location.search).get('art'));
 /** What carried gear does (bag notes; the rules live in simulation/content). */
-const ITEM_NOTE: Partial<Record<ItemId, string>> = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어지고 거머리가 덜 붙는다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', cordage: '로프처럼 가지고 있으면 시설을 더 빨리 짓는다.', fiber: '세 묶음으로 노끈을 꼴 수 있다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.', poncho: '입고 있으면 비에 훨씬 덜 젖는다.', leaf_cape: '두르고 있으면 비에 덜 젖는다.', jungle_hat: '쓰고 있으면 비에 조금 덜 젖는다.', spear: '멧돼지를 사냥할 수 있다. 실패하면 달려든다.', meat_raw: '불에 구워 먹어야 안전하다.' };
+const ITEM_NOTE: Partial<Record<ItemId, string>> = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어지고 거머리가 덜 붙는다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', cordage: '로프처럼 가지고 있으면 시설을 더 빨리 짓는다.', fiber: '세 묶음으로 노끈을 꼴 수 있다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.', poncho: '입고 있으면 비에 훨씬 덜 젖는다.', leaf_cape: '두르고 있으면 비에 덜 젖는다.', jungle_hat: '쓰고 있으면 비에 조금 덜 젖는다.', spear: '멧돼지를 사냥할 수 있다. 실패하면 달려든다.', meat_raw: '불에 구워 먹어야 안전하다.', radio: '능선이나 높은 바위 곁에서 구조를 요청할 수 있다. 부서지지 않는다.' };
 const pad = (n: number) => String(n).padStart(2, '0');
 const formatDuration = (d: Duration) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
 const formatClock = (s: State, ms: number) => {
@@ -155,13 +155,16 @@ function home() {
   input.placeholder = '비워두면 새 정글 생성';
   panel.append(input);
   line('시간 배율', SUPPORTED_DAY_MINUTES.map(m => `하루 ${m}분`).join(' / '));
-  const newBtn = button('새 탐사', () => {
+  const begin = (id?: ProfessionId) => () => {
     const seed = input.value.trim() || crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
     const question = loaded?.lifecycle === 'active' ? '진행 중인 회차를 새 월드로 교체할까? 지금 회차는 이어할 수 없게 돼.' : saveIssue ? '읽을 수 없는 저장을 별도 보관하고 새 탐사를 시작할까?' : '';
-    if (question) confirmPanel(question, () => chooseProfession(seed)); else chooseProfession(seed)
-  }, true);
-  newBtn.disabled = !!storageError || !saveQueue;
-  const bs = [newBtn, button('설정', () => showPanel('settings'))];
+    if (question) confirmPanel(question, () => chooseProfession(seed, id)); else chooseProfession(seed, id)
+  };
+  const newBtn = button('새 탐사', begin(), true);
+  // The special mode (decision 2026-12-05: soldier only from here, never in the normal list).
+  const specialBtn = button('특수모드', begin(specialProfessions()[0]?.id));
+  newBtn.disabled = specialBtn.disabled = !!storageError || !saveQueue;
+  const bs = [newBtn, ...(specialProfessions().length ? [specialBtn] : []), button('설정', () => showPanel('settings'))];
   if (loaded?.lifecycle === 'ended') {
     const last = loaded;
     paragraph(`지난 회차: ${OUTCOME_TITLE[last.outcome!.kind]} · 생존 ${formatDuration(survivalTime(last))}`, true);
@@ -184,13 +187,14 @@ function home() {
 }
 /** Character choice before a new run (spec §8): no scenario groups shown; possible gear never shown as certain. */
 function chooseProfession(seed: string, id: ProfessionId = 'guide') {
+  const special = !!PROFESSIONS[id].specialMode;
   beginPanel('profession');
   panel.classList.add('wide');
-  title('직업 선택');
+  title(special ? '특수모드' : '직업 선택');
   const wrap = document.createElement('div'), list = document.createElement('div'), info = document.createElement('div');
   wrap.className = 'choose';
   list.className = 'choices';
-  for (const p of playableProfessions()) {
+  for (const p of special ? specialProfessions() : playableProfessions()) {
     const b = button(p.label, () => chooseProfession(seed, p.id), p.id === id);
     b.setAttribute('aria-pressed', String(p.id === id));
     list.append(b);
@@ -204,7 +208,8 @@ function chooseProfession(seed: string, id: ProfessionId = 'guide') {
   add(p.summary, false);
   add('숙련: ' + (Object.entries(p.skills) as [SkillId, number][]).map(([k, v]) => `${SKILL_LABEL[k]} ${LEVEL_LABEL[v]}`).join(' · '));
   if (p.knowledge.length) add('전문 지식: ' + p.knowledge.map(k => KNOWLEDGE_LABEL[k]).join(' · '));
-  if (gear.length) add(`가지고 있을 수 있는 물건: ${gear.join(', ')} (사고 때 잃어버렸을 수 있어)`);
+  if (gear.length) add(`가지고 있을 수 있는 물건: ${gear.join(', ')} (사고 때 잃어버렸을 수 있어${special ? '. 무전기는 반드시 가지고 있어' : ''})`);
+  if (special) add('구조 요청 전에는 구조 시간이 흐르지 않는다. 능선이나 높은 바위 곁에서 무전으로 요청하면 72시간 뒤 구조 지점이 통보된다.');
   wrap.append(list, info);
   panel.append(wrap);
   buttons(button('취소', home), button('다음: 능력 배분', () => allocate(seed, id, baseAttributes(), { ...p.skills }), true));
@@ -349,7 +354,7 @@ async function save() {
 const OPENING: Record<ScenarioId, string> = {
   EXP: '습격을 피해 달아나다 정신을 잃었다. 구조 요청은 접수됐지만, 폭풍철 외딴 섬이라 구조대는 7일 뒤에야 들어올 수 있다.',
   AIR: '타고 있던 소형 비행기가 정글에 추락했다. 사고 신고는 접수됐지만, 폭풍철 외딴 섬이라 구조대는 7일 뒤에야 들어올 수 있다. 잔해를 뒤져 보자.',
-  MIL: '부대와 떨어졌다. 높은 곳에서 무전으로 구조를 요청해야 한다.'
+  MIL: '가상의 훈련 임무 중 부대와 떨어져 통신이 끊겼다. 능선이나 높은 바위에 올라 무전으로 구조를 요청해야 한다. 요청하기 전까지 구조대는 오지 않는다.'
 };
 async function startNew(seed: string, professionId: ProfessionId, character?: Character) {
   beginPanel('loading');
@@ -478,10 +483,10 @@ function showPanel(name: string, reason = '') {
     }));
   } else if (name === 'dev') {
     title('개발자');
-    paragraph(`${formatClock(s, s.elapsedMs)} · ${s.rescue.phase === 'waiting' ? `구조 통보 ${formatClock(s, s.rescue.openMs)}` : `구조 철수 ${formatClock(s, s.rescue.closeMs)}`}`, true);
+    paragraph(`${formatClock(s, s.elapsedMs)} · ${s.rescue.phase === 'unrequested' ? '구조 요청 전' : s.rescue.phase === 'waiting' ? `구조 통보 ${formatClock(s, s.rescue.openMs)}` : `구조 철수 ${formatClock(s, s.rescue.closeMs)}`}`, true);
     const skip = (ms: number, keep = false) => () => devDone(sim!.devSkip(ms, keep));
     buttons(button('+1시간', skip(HOUR_MS)), button('+6시간', skip(6 * HOUR_MS)), button('+1일', skip(24 * HOUR_MS)));
-    buttons(s.rescue.phase === 'waiting' ? button('구조 통보까지', skip(s.rescue.openMs - s.elapsedMs, true)) : button('구조 지점으로', () => devDone([sim!.devToSite()])),
+    buttons(s.rescue.phase === 'unrequested' ? button('무전 요청 접수', () => devDone([sim!.devRadio()])) : s.rescue.phase === 'waiting' ? button('구조 통보까지', skip(s.rescue.openMs - s.elapsedMs, true)) : button('구조 지점으로', () => devDone([sim!.devToSite()])),
       button('몸 회복', () => devDone([sim!.devHeal()])), button('물자 받기', () => devDone((['branch', 'stone', 'fruit_red', 'fruit_yellow'] as const).map(k => sim!.devGive(k, 4)).concat(s.bag.bottle || s.bag.bottle_raw || s.bag.bottle_boiled || s.bag.bottle_raw_half || s.bag.bottle_boiled_half ? [] : [sim!.devGive('bottle', 1)]))));
     paragraph('시간 건너뛰기는 실제 규칙대로 몸이 소모돼(사망 가능). \'구조 통보까지\'만 몸을 유지해.', true);
     buttons(button('돌아가기', () => showPanel('pause'), true));
@@ -495,7 +500,7 @@ function showPanel(name: string, reason = '') {
       showPanel('bag');
       void save(); // instant changes are saved at once, not only when the panel closes
     }));
-    const act = (kind: 'eat' | 'treat' | 'fill' | 'boil' | 'dry' | 'bandage', label: string, k: ItemId | 'rain') => button(label, () => {
+    const act = (kind: 'eat' | 'treat' | 'fill' | 'boil' | 'dry' | 'bandage' | 'radio', label: string, k: ItemId | 'rain') => button(label, () => {
       play();
       if (sim) toast(sim.beginSelf(kind, k));
       updateHud();
@@ -508,6 +513,7 @@ function showPanel(name: string, reason = '') {
       ...(k === 'bottle' && sim!.raining() ? [act('fill', '빗물 받기', 'rain')] : []),
       ...((k === 'bottle_raw' || k === 'bottle_raw_half') && sim!.fireNear() ? [act('boil', '끓이기', k)] : []),
       ...(k === 'bandage' && s.injuries.some(i => i.kind === 'cut') ? [act('bandage', '감기', k)] : []),
+      ...(k === 'radio' && s.rescue.phase === 'unrequested' ? [act('radio', '구조 요청', k)] : []),
       ...(ITEMS[k].wear ? [button('착용', () => {
         if (sim) toast(sim.wear(k));
         showPanel('bag');
@@ -547,14 +553,15 @@ function showPanel(name: string, reason = '') {
     line('직업', PROFESSIONS[s.config.professionId].label, grid);
     line('생존 시간', formatDuration(survivalTime(s)), grid);
     line('이동 거리', `${Math.floor(s.distance / TILE)} 칸`, grid);
-    if (s.rescue.phase === 'waiting') line('구조 통보 예정', formatClock(s, s.rescue.openMs), grid);
+    if (s.rescue.phase === 'unrequested') line('구조 요청', '아직 (능선·높은 바위에서 무전)', grid);
+    else if (s.rescue.phase === 'waiting') line('구조 통보 예정', formatClock(s, s.rescue.openMs), grid);
     else line('구조 철수', formatClock(s, s.rescue.closeMs), grid);
     line('시드', s.config.seed, grid);
     panel.append(grid);
     line('몸 상태', sim.symptoms().join(', ') || '특이 증상 없음');
     if (sim.diagnosis()) line('진단', sim.diagnosis());
     if (sim.campHint()) line('탐사대 야영지', sim.campHint());
-    if (s.rescue.phase !== 'waiting') {
+    if (s.rescue.phase === 'window') {
       line('구조 지점', site ? site.clue : '없음');
       if (sim.bearing()) line('방향', sim.bearing());
     }

@@ -61,8 +61,8 @@ export function allocationProblem(professionId: ProfessionId, attributes: unknow
 }
 /** EXP: expedition camp attacked; AIR: light aircraft crash; MIL: separated from the unit (special mode). GDD G02. */
 export type ScenarioId = 'EXP' | 'AIR' | 'MIL';
-/** Scenarios this build actually runs (MIL: ROADMAP P4). */
-export const IMPLEMENTED_SCENARIOS: readonly ScenarioId[] = ['EXP', 'AIR'];
+/** Scenarios this build actually runs. */
+export const IMPLEMENTED_SCENARIOS: readonly ScenarioId[] = ['EXP', 'AIR', 'MIL'];
 /**
  * Starting-gear candidate. `item` only when the item exists in this build; label-only candidates are design notes
  * and are never shown or given. `chance` already includes loss in the scenario's opening (fleeing, crash).
@@ -131,11 +131,13 @@ export const PROFESSIONS: Record<ProfessionId, ProfessionDef> = {
   },
   soldier: {
     id: 'soldier', label: '군인', summary: '야외 활동, 항법, 응급처치를 고루 익혔다. 무전으로 구조를 요청해야 한다.', scenario: 'MIL',
-    skills: { survival: 2, navigation: 2, medical: 1, electronics: 1 }, knowledge: ['terrain', 'radio'], freeSkillPoints: 2, attributeBonus: {}, playable: false, specialMode: true,
+    skills: { survival: 2, navigation: 2, medical: 1, electronics: 1 }, knowledge: ['terrain', 'radio'], freeSkillPoints: 2, attributeBonus: {}, playable: true, specialMode: true,
     // The radio is never lost or broken at the start: a run must not begin unwinnable (spec §6).
-    gear: [{ label: '무전기', chance: 1, required: true }, { label: '군용 배낭', chance: .8 }, { label: '수통', chance: .7 }, { label: '나침반', item: 'compass', chance: .6 }, { label: '응급처치 키트', item: 'first_aid_kit', chance: .6 }, { label: '손전등', chance: .5 }]
+    gear: [{ label: '무전기', item: 'radio', chance: 1, required: true }, { label: '군용 배낭', item: 'backpack', chance: .8 }, { label: '수통', item: 'bottle', chance: .7 }, { label: '나침반', item: 'compass', chance: .6 }, { label: '응급처치 키트', item: 'first_aid_kit', chance: .6 }, { label: '손전등', item: 'flashlight', chance: .5 }]
   }
 };
+/** The special-mode professions (MIL: soldier), entered from their own button on the home screen. */
+export const specialProfessions = () => Object.values(PROFESSIONS).filter(p => p.playable && p.specialMode);
 /** Professions offered on the normal new-run screen. */
 export const playableProfessions = () => Object.values(PROFESSIONS).filter(p => p.playable && !p.specialMode);
 

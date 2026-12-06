@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, WET, BOAR, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, MONKEY, SNAKE, MATE, RAIN_CATCH, CHILL, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, WET, BOAR, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, RADIO, MONKEY, SNAKE, MATE, RAIN_CATCH, CHILL, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,8 +17,8 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. */
-export const RULES_VERSION = 40;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). */
+export const RULES_VERSION = 41;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). */
 export const CONTENT_VERSION = 30;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -65,8 +65,10 @@ const DIRECTIONS = ['동쪽', '북동쪽', '북쪽', '북서쪽', '서쪽', '남
 export function newState(world, runId, professionId = 'guide', character) {
     const openMs = RESCUE_WAIT_MS, closeMs = openMs + RESCUE_WINDOW_MS;
     // Window open/close are queued once at start (seq 1, 2): the close beats any action completing at the same ms.
-    const events = [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
-    const config = newConfig(world.seed, runId, professionId, character), c = cellOf(world.start.x, world.start.y), bag = startingGear(config);
+    const config = newConfig(world.seed, runId, professionId, character), mil = config.scenarioId === 'MIL';
+    // MIL: no timer until the radio call is accepted (GDD G02); its events are queued then.
+    const events = mil ? [] : [{ at: openMs, seq: 1, type: 'rescueOpen' }, { at: closeMs, seq: 2, type: 'rescueClose' }];
+    const c = cellOf(world.start.x, world.start.y), bag = startingGear(config);
     // Starting gear that is worn goes on the body (one per slot).
     const worn = {};
     for (const k of Object.keys(bag)) {
@@ -79,7 +81,7 @@ export function newState(world, runId, professionId = 'guide', character) {
     const ages = Object.fromEntries(Object.keys(bag).filter(k => ITEMS[k].spoilMs).map(k => [k, Array(bag[k]).fill(0)]));
     const air = config.scenarioId === 'AIR' ? airStart(world, config) : undefined;
     return {
-        config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: air?.injuries ?? [], campLooted: false, campNoticed: !!air,
+        config, lifecycle: 'active', rescue: mil ? { phase: 'unrequested', requestMs: 0, openMs: 0, closeMs: 0, siteId: null } : { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: air?.injuries ?? [], campLooted: false, campNoticed: !!air,
         ...(air?.at ?? world.start), elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, wet: 0, chill: 0, regrowAt: {}, animals: [], culled: {}, mate: 'unheard', action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
     };
 }
@@ -664,6 +666,13 @@ export class Simulation {
         }
         if (a.kind === 'craft')
             return [this.finishCraft(a.target)];
+        if (a.kind === 'radio') {
+            if (r.phase !== 'unrequested')
+                return ['구조 요청은 이미 접수됐다.'];
+            if (!s.bag.radio || !this.highGround())
+                return ['신호가 끊겼다.'];
+            return [this.acceptCall()];
+        }
         if (a.kind === 'aid') {
             if (s.mate !== 'unheard' && s.mate !== 'heard')
                 return ['돌볼 사람이 없다.'];
@@ -1014,6 +1023,22 @@ export class Simulation {
         }
         return messages;
     }
+    /** Developer: have the radio call accepted here and now (MIL), as if made from high ground. */
+    devRadio() {
+        const s = this.state;
+        if (s.rescue.phase !== 'unrequested')
+            return '구조 요청은 이미 접수됐다.';
+        return this.acceptCall();
+    }
+    /** The radio call is accepted: the wait and the window start now and are queued once (a later call changes nothing). */
+    acceptCall() {
+        const s = this.state, r = s.rescue;
+        Object.assign(r, { phase: 'waiting', requestMs: s.elapsedMs, openMs: s.elapsedMs + RADIO.waitMs, closeMs: s.elapsedMs + RADIO.waitMs + RESCUE_WINDOW_MS });
+        // Open before close for the same reason as at a normal start (close beats a later action at the same ms).
+        schedule(s.events, { at: r.openMs, seq: s.nextSeq++, type: 'rescueOpen' });
+        schedule(s.events, { at: r.closeMs, seq: s.nextSeq++, type: 'rescueClose' });
+        return `구조 요청이 접수됐다. ${Math.round(RADIO.waitMs / HOUR)}시간 뒤에 구조 지점을 알려 주겠다고 한다.`;
+    }
     /** Developer: stand on a walkable tile next to the announced rescue site. */
     devToSite() {
         const s = this.state, site = this.site();
@@ -1097,6 +1122,15 @@ export class Simulation {
         const s = this.state;
         if (s.lifecycle !== 'active')
             return '';
+        if (kind === 'radio') {
+            if (!s.bag.radio)
+                return '무전기가 없다.';
+            if (s.rescue.phase !== 'unrequested')
+                return '구조 요청은 이미 접수됐다. 다시 보내도 기다리는 시간은 그대로다.';
+            if (!this.highGround())
+                return '여기서는 신호가 닿지 않는다. 능선이나 높은 바위 곁으로 가야 한다.';
+            return this.start('radio', '', RADIO.callMs, '무전으로 구조를 요청하는 중…');
+        }
         if (kind === 'dry') {
             const item = ITEMS[arg];
             if (!item?.dried || !s.bag[item.id])
@@ -1386,6 +1420,12 @@ export class Simulation {
         if (this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => this.lit(p)))
             q *= FACILITIES.campfire.sleepQuality;
         return q;
+    }
+    /** Radio reach (MIL): standing on a ridge, or beside a viewpoint rock. */
+    highGround() {
+        const s = this.state;
+        return this.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'ridge'
+            || this.world.pois.some(p => p.kind === 'viewpoint' && dist(s, p) <= RADIO.viewpointTiles * TILE);
     }
     /** The scenario's name for a world thing (AIR: the camp is the crash wreck, the mate a fellow passenger). */
     label(kind) {

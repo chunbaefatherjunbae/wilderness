@@ -504,3 +504,9 @@
 - 화면: 직업 선택 3열 배치, 잔해 코드 그림(임시, 2배 크기), 시나리오 이름(`Simulation.label`), 시작 알림 6초.
 - 검증: `npx tsc --noEmit` 통과, `npm test` 145/145(`tests/air.test.mjs` 추가), `npx playwright test` 101 통과·2 건너뜀(AIR 시작 E2E 추가, 9개 직업 레이아웃 5개 기기 통과).
 - 미검증: iPhone 실기기, AIR 난이도 균형.
+
+## P4 MIL 특수모드 1차 — 2026-12-06
+- 결정(사용자 위임, GDD [임시]): 홈 `특수모드` 버튼, 군인만, 무전기 필수·불멸, 요청 전 타이머 없음, 능선/높은 바위 곁에서 10분 무전 → 72h 대기 → 72h 창, 재요청은 초기화 없이 거절.
+- 구현: `RADIO`, 아이템 `radio`, `RescueState.phase 'unrequested'`, 행동 `radio`(`beginSelf`), `Simulation.highGround()/acceptCall()/devRadio()`, 저장 검증(MIL 일정·이벤트·행동, SCHEMA 25 상위 호환), `specialProfessions()`, 현황·개발자 화면 문구. RULES 41.
+- 검증: `npx tsc --noEmit` 통과, `npm test` 149/149(`tests/mil.test.mjs`), `npx playwright test` 101 통과·2 건너뜀·WebKit 2건 간헐 실패(재실행 통과, 기존 알려진 문제).
+- 미검증: iPhone 실기기, MIL 난이도(능선까지 거리).

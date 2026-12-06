@@ -184,3 +184,18 @@ test('AIR: a carpenter wakes by the crash wreck, hurt, with the crash opening li
   await expect.poll(async () => (await idb(page, 'get', 'active'))?.current.config.scenarioId).toBe('AIR');
   expect((await idb(page, 'get', 'active')).current.injuries).toHaveLength(1);
 });
+
+test('MIL special mode: its own home button, soldier only, starts with the radio and no rescue timer', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: '특수모드', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '특수모드' })).toBeVisible();
+  await expect(page.locator('.choices button')).toHaveText(['군인']);
+  await expect(page.locator('#panel')).toContainText('구조 요청 전에는 구조 시간이 흐르지 않는다');
+  await chooseProfession(page);
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#toast')).toContainText('무전으로 구조를 요청해야 한다');
+  await expect.poll(async () => (await idb(page, 'get', 'active'))?.current.rescue.phase).toBe('unrequested');
+  await page.locator('#bag').click();
+  await expect(page.locator('#panel')).toContainText('무전기');
+  await expect(page.getByRole('button', { name: '구조 요청', exact: true })).toBeVisible();
+});
