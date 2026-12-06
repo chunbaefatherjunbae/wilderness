@@ -228,6 +228,8 @@ export const DRIFT = { tiles: 12, chance: .6, loot: [{ item: 'branch', chance: .
  */
 /** [임시] At night boars notice and charge from further away (owner asked for more urgency, 2026-12-06). */
 export const BOAR_NIGHT = 1.6;
+/** [임시] Sleeping at night with no lit fire close by: each game hour a boar may root through the camp (wakes you, takes one food from the bag). */
+export const NIGHT_RAID = { chance: .12 };
 export const BOAR = { signTiles: 10, chance: .08, rangeTiles: 6, alertTiles: 4, chargeTiles: 2.5, calmTiles: 7, wanderSpeed: 28, chargeSpeed: 125, fleeSpeed: 95, alertMs: 216_000, chargeMs: 180_000, fleeMs: 600_000, activeChunks: 2, cullMs: 7 * 24 * 3_600_000, huntMs: 60_000, huntBase: .3, huntPerSurvival: .1, huntPerHunt: .1, trackSigns: 1.5, huntTiles: 2, meat: 2, bruise: .7 };
 /** [임시] Leeches: walking through mud or a ford, each game minute; boots halve it. A small bleeding bite on a leg. */
 export const LEECH = { chance: .03, boots: .5, healMs: 24 * 3_600_000, bleedMs: 1_800_000 };

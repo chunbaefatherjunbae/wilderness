@@ -196,3 +196,26 @@ test('storm warning: one notice an hour before a storm breaks', () => {
   for (let i = 0; i < 4 * 60_000 / STEP_MS; i++) out.push(...sim.tick(0, 0));
   assert.equal(out.filter(m => m.includes('폭우가 온다')).length, 1, out.join('|'));
 });
+
+test('night raid: asleep in the dark without a fire, a boar may take one food and wake you; never by day', () => {
+  let hit;
+  for (let r = 0; r < 40 && !hit; r++) {
+    const { s, sim } = fresh(`raid-${r}`);
+    s.body = { ...s.body, water: 60 * H, energy: 200 * H, fatigue: 15 * H };
+    s.bag = { fruit_red: 3 }; s.ages = { fruit_red: [0, 0, 0] };
+    s.elapsedMs = 12 * H; // 20:00
+    sim.beginSelf('sleep', 8);
+    const out = [];
+    while (s.action) out.push(...sim.compress(60_000).messages);
+    if (out.some(m => m.includes('멧돼지가 가방을 헤집어'))) hit = { s, out };
+  }
+  assert.ok(hit, 'some run is raided');
+  assert.equal(hit.s.bag.fruit_red, 2);
+  assert.equal(hit.s.ages.fruit_red.length, 2, 'ages stay one per unit');
+  const { s, sim } = fresh('raid-day');
+  s.body = { ...s.body, water: 60 * H, energy: 200 * H, fatigue: 15 * H };
+  s.bag = { fruit_red: 3 }; s.ages = { fruit_red: [0, 0, 0] };
+  sim.beginSelf('sleep', 4); // 08:00-12:00
+  while (s.action) sim.compress(60_000);
+  assert.equal(s.bag.fruit_red, 3);
+});
