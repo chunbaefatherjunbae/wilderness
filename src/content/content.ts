@@ -261,7 +261,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 export const DIFFICULTY: Record<Difficulty, { label: string; note: string; drain: number; startWaterH: number; threat: number; startBruise?: boolean }> = {
   easy: { label: '입문', note: '물·식량이 천천히 줄고 위험한 일이 절반으로 일어난다. 처음 해 보는 사람에게.', drain: .75, startWaterH: 36, threat: .5 },
   normal: { label: '현실', note: '기본 난이도.', drain: 1, startWaterH: 24, threat: 1 },
-  hard: { label: '극한', note: '물·식량이 빨리 줄고 거의 목마른 채, 다리에 멍이 든 채 시작한다. 위험한 일도 1.5배.', drain: 1.25, startWaterH: 16, threat: 1.5, startBruise: true }
+  hard: { label: '극한', note: '물·식량이 빨리 줄고 거의 목마른 채, 다리에 멍이 든 채 시작한다. 위험한 일도 1.5배. 남은 시간은 어림으로만 안다.', drain: 1.25, startWaterH: 16, threat: 1.5, startBruise: true }
 };
 /** [임시] Morning fog: 05–09 h after rain or a storm in the night before; nothing in the sky above, but things are told apart only this close (fraction of the normal reach), and smoke is not seen. */
 export const FOG = { from: 5, to: 9, lookbackMs: 9 * 3_600_000, reach: .6 };

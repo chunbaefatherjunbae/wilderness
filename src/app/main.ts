@@ -878,7 +878,9 @@ function doAction(id: string, kind?: ReturnType<Simulation['primary']>) {
   updateHud();
 }
 /** '약 N시간' / '약 N일' for a game-hour estimate (coarse on purpose: it is the character's own sense of it). */
-const roughly = (h: number) => h < 1 ? '1시간도 안 돼' : h < 48 ? `약 ${Math.floor(h)}시간` : `약 ${Math.floor(h / 24)}일`;
+// Hard (G11 정보 범위): the body is felt, not counted: words instead of hours.
+const roughly = (h: number) => sim?.state.config.difficulty === 'hard' ? (h < 3 ? '얼마 못 가' : h < 12 ? '한나절쯤' : h < 36 ? '하루쯤' : '며칠은')
+  : h < 1 ? '1시간도 안 돼' : h < 48 ? `약 ${Math.floor(h)}시간` : `약 ${Math.floor(h / 24)}일`;
 const LEFT_LABEL = { water: ['물', '탈수'], energy: ['식량', '굶주림'], fatigue: ['잠', '탈진'] } as const;
 let warned: Record<string, number> = {}, warnedRun = '';
 /**

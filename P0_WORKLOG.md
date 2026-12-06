@@ -666,3 +666,4 @@
 - 횃불 `TORCH`, 아이템 `torch_wood`, 제작법 `torch`, 상태 `torchMs?`(선택, 저장 검증 추가; SCHEMA 유지), `torch()` = 손전등 우선 → 횃불. RULES 63, CONTENT 35. 테스트 179, E2E 117 통과.
 - 횃불 후속: 타는 횃불이 멧돼지를 쫓음(`flame()`, 모닥불과 같은 `safe`), 처음 붙일 때 알림·다 타면 다음 횃불로 이어짐, HUD ', 횃불', 생존 수칙에 횃불·별. 테스트 180, E2E 117 통과(간헐 실패 없음).
 - 바다거북 `TURTLE`, `Simulation.turtle()`(밤 시간당 굴림), 아이템 `turtle_egg`, 도감 21. RULES 64, CONTENT 36. 테스트 181.
+- 극한 정보 범위: `roughly()`가 극한에서 어림말로(HUD·현황·경고). 규칙 변화 없음.
