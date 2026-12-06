@@ -122,6 +122,8 @@ export const WATER_RISK = { chance: .15, perSurvival: .25, onsetMinMs: 6 * 3_600
 export const SPOIL = { energy: .5, sickChance: .5, dryMs: 7_200_000 };
 /** [임시] Cooking raw meat at a lit fire (the drying action); eating it raw counts as spoiled food (half energy, sickness roll). */
 export const COOK_MS = 1_800_000;
+/** [임시] Fords swell in a storm and stay too deep to wade into until this long after it. */
+export const FLOOD = { afterMs: 3 * 3_600_000 };
 /**
  * [임시] Boars (P3 animals 1st). Homes are fixed per chunk by the world seed; a boar exists in the run only while the player
  * is within `activeChunks` chunks of its home (farther ones are not tracked: the aggregate is "somewhere in its range").

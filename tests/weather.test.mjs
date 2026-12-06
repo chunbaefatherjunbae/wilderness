@@ -98,3 +98,25 @@ test('chill: soaked at night you cool (half under a shelter, not by a fire); ful
   assert.equal(cold.s.lifecycle, 'ended');
   assert.match(cold.s.outcome.cause, /식어/);
 });
+
+test('fords swell in a storm and for 3 h after: no wading in, but one in the water can wade out', async () => {
+  const { FLOOD } = await import('../dist/content/content.js');
+  let bank, ford;
+  outer: for (let y = 100; y < 900; y++) for (let x = 100; x < 900; x++) if (world.terrain(x, y) === 'ford' && world.terrain(x + 1, y) === 'ford' && world.walkable(x - 1, y) && world.walkable(x - 2, y) && world.terrain(x - 1, y) !== 'ford' && world.terrain(x - 2, y) !== 'ford') { bank = { x: (x - 1.5) * TILE, y: (y + .5) * TILE }; ford = { x: (x + 1.5) * TILE, y: (y + .5) * TILE }; break outer; }
+  assert.ok(bank, 'a ford beside dry land');
+  const { s, sim } = run('flood');
+  const storm = when(sim, 'storm');
+  assert.ok(sim.flooded(storm) && sim.flooded(storm + WEATHER.blockMs + FLOOD.afterMs - 60_000));
+  const walkEast = () => { const out = []; for (let i = 0; i < 60; i++) out.push(...sim.tick(1, 0)); return out; };
+  Object.assign(s, { ...bank, elapsedMs: storm, events: s.events.filter(e => e.at > storm), body: { ...s.body } });
+  const msgs = walkEast();
+  assert.notEqual(world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)), 'ford', 'kept out of the swollen ford');
+  assert.ok(msgs.some(m => m.includes('물이 불어')));
+  Object.assign(s, { ...ford });
+  for (let i = 0; i < 60; i++) sim.tick(-1, 0);
+  assert.notEqual(world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)), 'ford', 'waded out');
+  let dry = storm; while (sim.flooded(dry)) dry += WEATHER.blockMs;
+  Object.assign(s, { ...bank, elapsedMs: dry });
+  for (let i = 0; i < 90 && world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) !== 'ford'; i++) sim.tick(1, 0);
+  assert.equal(world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)), 'ford', 'wades in once the water is down');
+});
