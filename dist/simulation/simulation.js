@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. */
-export const RULES_VERSION = 22;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. */
-export const CONTENT_VERSION = 15;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. */
+export const RULES_VERSION = 23;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. */
+export const CONTENT_VERSION = 16;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -75,7 +75,7 @@ export function newState(world, runId, professionId = 'guide', character) {
     const ages = Object.fromEntries(Object.keys(bag).filter(k => ITEMS[k].spoilMs).map(k => [k, Array(bag[k]).fill(0)]));
     return {
         config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false, campNoticed: false,
-        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
+        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, regrowAt: {}, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
     };
 }
 export class Simulation {
@@ -197,6 +197,14 @@ export class Simulation {
     step(ms, mode) {
         const s = this.state, messages = [], before = levels(s.body);
         s.elapsedMs += ms;
+        for (const [key, at] of Object.entries(s.regrowAt))
+            if (at <= s.elapsedMs) {
+                const [chunk, id] = key.split('|');
+                delete s.regrowAt[key];
+                delete s.removed[chunk][id];
+                if (!Object.keys(s.removed[chunk]).length)
+                    delete s.removed[chunk];
+            }
         if (this.torch()) {
             s.battery = Math.max(0, s.battery - ms);
             if (!s.battery)
@@ -403,6 +411,8 @@ export class Simulation {
         if (full)
             return [full]; // the thing stays in the world
         (s.removed[chunkKeyAt(e.x, e.y)] ??= {})[e.id] = true;
+        if (def.regrowMs)
+            s.regrowAt[`${chunkKeyAt(e.x, e.y)}|${e.id}`] = s.elapsedMs + def.regrowMs;
         this.gain(def.item, 1);
         return [`${ITEMS[def.item].label} 획득` + (def.tool ? this.useTool(def.tool, a.seq) : '')];
     }

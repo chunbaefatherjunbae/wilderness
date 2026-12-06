@@ -225,6 +225,7 @@ export class Renderer {
   private placed = new Map<string, Phaser.GameObjects.Image>();
   private readonly shade = document.createElement('div');
   private shadeKey = '';
+  private regrowSeen = 0;
   private w = 1;
   private h = 1;
   constructor(readonly canvas: HTMLCanvasElement, artMode: string | boolean | null = null) {
@@ -395,6 +396,10 @@ export class Renderer {
       rebuilt = this.stream(world, origin, s.removed);
       this.scene.cameras.main.setScroll(origin.x, origin.y);
       for (const c of this.loaded.values()) for (const id in s.removed[c.key] ?? {}) c.ims.get(id)?.setVisible(false);
+      // Regrown things come back: a full visibility pass when the regrowth list shrinks (rare).
+      const regrow = Object.keys(s.regrowAt).length;
+      if (regrow < this.regrowSeen) for (const c of this.loaded.values()) for (const [id, im] of c.ims) im.setVisible(!s.removed[c.key]?.[id]);
+      this.regrowSeen = regrow;
       for (const im of this.faded) if (im.active) im.setAlpha(1);
       this.faded = [];
       // Canopy hiding the character is made see-through (ART_GUIDE A03 layer 4).

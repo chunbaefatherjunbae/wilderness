@@ -77,7 +77,7 @@ export const RECIPES: Record<RecipeId, RecipeDef> = {
   cordage: { id: 'cordage', label: '노끈', skill: 'crafting', inputs: [{ tag: 'fiber', n: 3 }], tools: [], durationMs: 1_800_000, make: { item: 'cordage' } }
 };
 export const TAG_LABEL: Record<string, string> = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구', fiber: '식물 섬유', cord: '끈' };
-export type EntityDef = { label: string; inspect: string; collect?: { item: ItemId; durationMs: number; skill?: SkillId; /** Tool tag the gathering needs (the tool is kept). */ tool?: string }; drink?: { waterMs: number; durationMs: number } };
+export type EntityDef = { label: string; inspect: string; collect?: { item: ItemId; durationMs: number; skill?: SkillId; /** Tool tag the gathering needs (the tool is kept). */ tool?: string; /** Comes back this long after gathering (game ms). */ regrowMs?: number }; drink?: { waterMs: number; durationMs: number } };
 /** [임시] Durations in game ms (1 game min = 0.83 real s at the 20-minute day). */
 export const ENTITIES: Record<Kind, EntityDef> = {
   tree: { label: '나무', inspect: '굵은 나무다.' },
@@ -85,8 +85,9 @@ export const ENTITIES: Record<Kind, EntityDef> = {
   bush: { label: '수풀', inspect: '빽빽한 수풀이다. 자르는 도구가 있으면 섬유를 얻을 수 있다.', collect: { item: 'fiber', durationMs: 180_000, skill: 'forage', tool: 'cutting' } },
   stone: { label: '돌', inspect: '손에 들 수 있는 돌이다.', collect: { item: 'stone', durationMs: 60_000 } },
   branch: { label: '나뭇가지', inspect: '지면에 떨어진 마른 가지다.', collect: { item: 'branch', durationMs: 60_000 } },
-  fruit_red: { label: '붉은 열매', inspect: '붉은 열매가 달린 덤불이다.', collect: { item: 'fruit_red', durationMs: 90_000, skill: 'forage' } },
-  fruit_yellow: { label: '노란 열매', inspect: '노란 열매가 달린 덤불이다.', collect: { item: 'fruit_yellow', durationMs: 90_000, skill: 'forage' } },
+  fruit_red: { label: '붉은 열매', inspect: '붉은 열매가 달린 덤불이다.', collect: { item: 'fruit_red', durationMs: 90_000, skill: 'forage', regrowMs: 259_200_000 } },
+  fruit_yellow: { label: '노란 열매', inspect: '노란 열매가 달린 덤불이다.', collect: { item: 'fruit_yellow', durationMs: 90_000, skill: 'forage', regrowMs: 259_200_000 } },
+  // [임시] Fruit comes back on a picked bush 72 game h later (State.regrowAt); branches, stones and cut bushes do not.
   // [임시] One drink restores 24 h of water reserve; untreated water may make you ill (WATER_RISK).
   water: { label: '물가', inspect: '물이 고이거나 흐르는 곳이다. 수질은 확인되지 않았다.', drink: { waterMs: 86_400_000, durationMs: 120_000 } },
   camp: { label: '버려진 야영지', inspect: '오래전에 사람이 머문 흔적이 있다.' },

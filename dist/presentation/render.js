@@ -262,6 +262,7 @@ export class Renderer {
     placed = new Map();
     shade = document.createElement('div');
     shadeKey = '';
+    regrowSeen = 0;
     w = 1;
     h = 1;
     constructor(canvas, artMode = null) {
@@ -453,6 +454,13 @@ export class Renderer {
             for (const c of this.loaded.values())
                 for (const id in s.removed[c.key] ?? {})
                     c.ims.get(id)?.setVisible(false);
+            // Regrown things come back: a full visibility pass when the regrowth list shrinks (rare).
+            const regrow = Object.keys(s.regrowAt).length;
+            if (regrow < this.regrowSeen)
+                for (const c of this.loaded.values())
+                    for (const [id, im] of c.ims)
+                        im.setVisible(!s.removed[c.key]?.[id]);
+            this.regrowSeen = regrow;
             for (const im of this.faded)
                 if (im.active)
                     im.setAlpha(1);
