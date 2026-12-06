@@ -58,6 +58,18 @@ test('a boar warns, then charges a player who stays close; the hit hurts a leg; 
   assert.ok(validState(a.s));
 });
 
+test('a burning torch in hand keeps a boar off in the dark', () => {
+  const { s, sim, boar } = nearBoar('torch-boar');
+  sim.night = () => true;
+  sim.unlit = () => true;
+  sim.raining = () => false;
+  s.bag = { torch_wood: 3 };
+  assert.ok(sim.torch());
+  Object.assign(boar, { x: s.x - 3 * TILE, y: s.y, mode: 'wander' });
+  for (let i = 0; i < 600; i++) sim.tick(0, 0);
+  assert.equal(s.injuries.length, 0);
+});
+
 test('a lit fire near the player keeps a boar off; a boar close by wakes a sleeper', () => {
   const { s, sim, boar } = nearBoar('fire');
   s.placed = { [chunkKeyAt(s.x + 10, s.y)]: [{ id: `campfire:${s.nextSeq++}`, kind: 'campfire', x: s.x + 10, y: s.y, fuelUntilMs: s.elapsedMs + 6 * 3_600_000 }] };
