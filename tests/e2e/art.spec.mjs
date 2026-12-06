@@ -116,6 +116,11 @@ test('art frames keep their feet, depth, canopy fade and chunk lifecycle', async
     const canopy = { alpha: tree.alpha, playerDepth: renderer.player.depth };
     renderer.draw(sim, false, 0, undefined, { x: tree.x + 4, y: tree.y + 6 }); // the frame's transparent top-left corner
     canopy.cornerAlpha = tree.alpha;
+    // Walking along the canopy's top rim: leaves over the feet only must not blink the whole tree see-through.
+    let rim = y - 120;
+    while (!renderer.opaqueAt(tree, x, rim - 3)) rim++;
+    renderer.draw(sim, false, 0, undefined, { x, y: rim });
+    canopy.rimAlpha = tree.alpha;
     // A bush (as tall as the explorer) in front of the explorer also turns see-through.
     const bush = world.nearby(x, y, 600).find(e => e.kind === 'bush' && !world.blocked(e.x, e.y - 8, {}));
     renderer.draw(sim, false, 0, undefined, { x: bush.x, y: bush.y - 8 });
@@ -143,7 +148,7 @@ test('art frames keep their feet, depth, canopy fade and chunk lifecycle', async
       tree: ['entity:tree0', tree.x - 36, tree.y - 57, tree.y, 1], // 1 art px per world unit
       player: ['art-pilot', 'person:2:0', tree.x - 12, tree.y + 21 - 31, tree.y + 21],
     },
-    canopy: { alpha: .35, playerDepth: tree.y - 21, cornerAlpha: 1, bushAlpha: .35 }, alphaAfter: 1,
+    canopy: { alpha: .35, playerDepth: tree.y - 21, cornerAlpha: 1, rimAlpha: 1, bushAlpha: .35 }, alphaAfter: 1,
     walk0: 'person:2:0', walk1: 'person:2:1', west: 'person:4:0',
     unloaded: true, reused: true, floorMatches: true, otherTileDiffers: true, pose: ['art-pilot', 'person:2:0'],
   });

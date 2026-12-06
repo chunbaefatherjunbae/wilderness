@@ -482,8 +482,9 @@ export class Renderer {
         if (e.kind !== 'tree' && e.kind !== 'palm' && e.kind !== 'bush') continue; // bushes are as tall as the explorer (Option A art)
         const im = this.image(e);
         if (!im) continue;
-        // Only when leaves are actually drawn over the explorer's body (not the frame's transparent margin).
-        const hidesPlayer = p.y < e.y + 3 && BODY.some(([dx, dy]) => this.opaqueAt(im, p.x + dx, p.y + dy));
+        // Only when leaves actually cover a good part of the body (6 of 15 points; bushes are body-high, so any): feet or a trunk edge alone made the
+        // whole tree blink see-through while walking along its rim (user recording 2026-12-06).
+        const hidesPlayer = p.y < e.y + 3 && BODY.filter(([dx, dy]) => this.opaqueAt(im, p.x + dx, p.y + dy)).length >= (e.kind === 'bush' ? 1 : 6);
         if (hidesPlayer) this.faded.push(im.setAlpha(.35));
       }
       const pose = `person:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 0}`;

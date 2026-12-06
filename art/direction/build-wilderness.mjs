@@ -120,7 +120,8 @@ try {
       east: [side(0), side(1), side(2)],
     };
     for (let d = 0; d < 8; d++) {
-      const flip = d >= 3 && d <= 5, set3 = d === 0 || d === 4 ? poses.east : d >= 5 && d <= 7 ? poses.north : poses.south;
+      // The owner's front sprite looks slightly to the viewer's left, so SE (1) is its mirror and SW (3) is as drawn.
+      const flip = d === 1 || d === 4 || d === 5, set3 = d === 0 || d === 4 ? poses.east : d >= 5 && d <= 7 ? poses.north : poses.south;
       ['idle', '0', '1'].forEach((pose, i) => add(`person:${d}:${pose}`, flip ? mirror(set3[i]) : set3[i], flip ? [23 - ca[0], ca[1]] : ca));
     }
     return { png: sheet.canvas.toDataURL(), atlas: { frames, meta: { image: 'woodland.png', size: { w: 1024, h: 512 } } } };
