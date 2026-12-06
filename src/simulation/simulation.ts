@@ -8,6 +8,7 @@ import { ATTR, PROFESSIONS, allocationProblem, baseAttributes, finalAttribute, t
 import type { Bag, Limits } from './inventory.js';
 import { addInjury, bleeding, festering, healInjuries, hurt, INFECT, injurySymptoms, walkFactor, workFactor, INJURY, PART_LABEL, type Injury, type Part } from './injury.js';
 import { TRAITS, traitProblem, type TraitEffect, type TraitId } from '../content/traits.js';
+import { VOICE } from '../content/voice.js';
 import { VIEWPOINT_REVEAL, WALK_REVEAL, cellOf, emptyMap, explored, reveal } from './map.js';
 /** Fixed simulation step: 30 steps per real second while the game runs. */
 export const STEPS_PER_SECOND = 30, STEP = 1 / STEPS_PER_SECOND;
@@ -556,8 +557,8 @@ export class Simulation {
     const sky = this.weather();
     s.elapsedMs += ms;
     const hourAt = (t: number) => Math.floor((s.config.startMinuteOfDay + Math.floor(t / 60_000)) / 60);
-    if (hourAt(s.elapsedMs) !== hourAt(s.elapsedMs - ms) && hourAt(s.elapsedMs) % 24 === TRIP.nightFrom) messages.push('해가 진다. 밤에는 멧돼지가 예민해지고 뱀과 발 헛디딤이 잦다. 불 곁이 안전하다.');
-    if (sky !== 'storm' && this.weather(s.elapsedMs + STORM_WARN_MS) === 'storm' && this.weather(s.elapsedMs - ms + STORM_WARN_MS) !== 'storm') messages.push('하늘이 검게 내려앉고 바람이 거세진다. 한 시간 안에 폭우가 온다. 쉼터와 불을 챙겨야 한다.');
+    if (hourAt(s.elapsedMs) !== hourAt(s.elapsedMs - ms) && hourAt(s.elapsedMs) % 24 === TRIP.nightFrom) messages.push('해가 진다. 밤에는 멧돼지가 예민해지고 뱀과 발 헛디딤이 잦다. 불 곁이 안전하다.', `“${VOICE[s.config.professionId].night}”`);
+    if (sky !== 'storm' && this.weather(s.elapsedMs + STORM_WARN_MS) === 'storm' && this.weather(s.elapsedMs - ms + STORM_WARN_MS) !== 'storm') messages.push('하늘이 검게 내려앉고 바람이 거세진다. 한 시간 안에 폭우가 온다. 쉼터와 불을 챙겨야 한다.', `“${VOICE[s.config.professionId].storm}”`);
     messages.push(...this.rain(sky, ms));
     if (Math.floor(s.elapsedMs / 3_600_000) !== Math.floor((s.elapsedMs - ms) / 3_600_000)) messages.push(...this.monkeys(), ...this.raid(mode));
     if ((s.mate === 'unheard' || s.mate === 'heard') && s.elapsedMs >= MATE.lastsMs) s.mate = 'dead'; // unfound in time: no news reaches the player

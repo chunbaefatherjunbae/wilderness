@@ -1,6 +1,7 @@
 import { World, TILE } from '../world/world.js';
 import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
 import { BOTTLE, DIFFICULTY, ENTITIES, FACILITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER } from '../content/content.js';
+import { VOICE } from '../content/voice.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, specialProfessions, skillPointsLeft } from '../content/professions.js';
 import { clockAt, duration, playTimeMs, survivalTime, worldClock } from '../simulation/time.js';
@@ -94,6 +95,12 @@ function toast(text, ms = 2200) {
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => t.classList.remove('show'), ms);
+}
+/** Simulation messages from one frame shown together, one per line (the last one used to hide the rest). */
+function toastAll(list) {
+    const unique = [...new Set(list.filter(Boolean))];
+    if (unique.length)
+        toast(unique.join('\n'), 2200 + (unique.length - 1) * 1800);
 }
 function button(label, fn, primary = false) {
     const b = document.createElement('button');
@@ -533,7 +540,7 @@ async function startNew(seed, professionId, character) {
         sim = new Simulation(world, newState(world, undefined, professionId, character));
         if (await save()) {
             play();
-            toast(OPENING[sim.state.config.scenarioId], 6000);
+            toast(`${OPENING[sim.state.config.scenarioId]}\n“${VOICE[sim.state.config.professionId].start}”`, 7000);
         }
     }
     catch (e) {
@@ -1275,19 +1282,19 @@ function frame(now) {
                 else {
                     const r = sim.compress(compressBudget + Math.min(dt, .1) * 1000 * COMPRESS_RATE);
                     compressBudget = sim.state.action ? r.left : 0;
-                    for (const m of r.messages)
-                        toast(m);
+                    toastAll(r.messages);
                 }
                 prev = { x: sim.state.x, y: sim.state.y };
             }
             else {
                 compressBudget = 0;
+                const said = [];
                 while (acc >= STEP && sim.state.lifecycle === 'active') {
                     prev = { x: sim.state.x, y: sim.state.y };
-                    for (const m of sim.tick(x, y))
-                        toast(m);
+                    said.push(...sim.tick(x, y));
                     acc -= STEP;
                 }
+                toastAll(said);
             }
             // Save when an action finished (pickup, meal, drink, wake-up).
             const gained = actionBefore !== undefined && sim.state.action?.seq !== actionBefore;

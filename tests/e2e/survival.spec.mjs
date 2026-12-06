@@ -35,7 +35,7 @@ test('sleep 4 h: time races, the player wakes at the chosen time, fatigue sympto
   await page.getByRole('button', { name: '잠 4시간', exact: true }).click();
   await expect(page.locator('#sleeping')).toBeVisible();
   await expect(page.locator('#action')).toHaveText('중단');
-  await expect(page.locator('#toast')).toHaveText('잠에서 깼다.', { timeout: 10_000 });
+  await expect(page.locator('#toast')).toContainText('잠에서 깼다.', { timeout: 10_000 }); // may share the toast with same-moment news (rain)
   await expect(page.locator('#time')).toHaveText(/^12:0\d$/);
   await expect(page.locator('#sleeping')).toBeHidden();
   await expect(page.locator('#symptoms')).not.toContainText('피로');
