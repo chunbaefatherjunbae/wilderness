@@ -10,7 +10,7 @@ test('every device pixel ratio maps art pixels to whole device pixels', () => {
     const devicePxPerArtPx = v.zoom * dpr;
     assert.ok(Math.abs(devicePxPerArtPx - v.ppu * k) < 1e-9, `dpr ${dpr}: ${devicePxPerArtPx} device px per art px`);
     assert.ok(Math.abs(v.backingWidth * k - 844 * dpr) <= k, 'backing px x k ~= device px');
-    assert.ok(v.zoom >= .66 && v.zoom <= 2, `zoom ${v.zoom} for dpr ${dpr}`);
+    assert.ok(v.zoom >= 1.3 && v.zoom <= 3, `zoom ${v.zoom} for dpr ${dpr}`); // Option A art: 2-2.4x camera
   }
 });
 

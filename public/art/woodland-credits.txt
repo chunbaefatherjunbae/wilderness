@@ -1,10 +1,5 @@
-Woodland environment sprites adapted from “32x32 (and 16x16) RPG Tiles--Forest and some Interior Tiles”
-by Stephen Challener (Redshrike) and the Open Surge team, commissioned by Gaurav Munjal.
-https://opengameart.org/content/32x32-rpg-tiles-forest-and-some-interior-tiles
-http://opensnc.sourceforge.net
-CC BY 3.0 Unported: https://creativecommons.org/licenses/by/3.0/
-
-Changes: cropped the dark forest sheet, removed the white background, adjusted
-color and contrast, resized sprites with nearest-neighbor sampling, and packed
-the adapted sprites into the woodland atlas. Terrain edges are composited in-game.
-The locally authored explorer frames are separate artwork.
+Woodland atlas (woodland.png / woodland.json): artwork made by the project owner (Option A, unified pixel density,
+art/source/option_a). Sprites not in that set (side and walking explorer frames, tree/bush/item colour variants,
+fruit shrubs, non-forest ground tiles) are derived from it by art/direction/build-wilderness.mjs.
+The previous woodland atlas adapted from Stephen Challener (Redshrike) / Open Surge (CC BY 3.0) is no longer used here;
+its source and credits stay in art/direction for the art=pilot comparison build.

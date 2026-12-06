@@ -55,57 +55,11 @@ function treeSprite(v) {
             px(c, ['#557245', '#698657', '#3e5d38'][i % 3], 14 + random(k, 'leafx', i) * 43, 12 + random(k, 'leafy', i) * 34, 2, 2);
     });
 }
-// Extra tree shapes drawn in code (1x, scaled like atlas trees). Anchor: trunk base.
-const TREE_SHAPES = {
-    palm: { w: 64, h: 80, ax: 30, ay: 77 },
-    slender: { w: 44, h: 84, ax: 22, ay: 80 },
-};
-function palmSprite(v) {
-    const { w, h } = TREE_SHAPES.palm, k = 'palm' + v, lean = v % 2 ? -1 : 1;
-    return bitmap(w, h, c => {
-        px(c, '#1c2c21', 22, 75, 18, 5);
-        let top = { x: 30, y: 24 };
-        for (let y = 76; y > 24; y--) {
-            const x = 30 + Math.round(lean * ((76 - y) / 52) ** 2 * 7);
-            px(c, (y >> 2) % 2 ? '#7a6644' : '#5f4f35', x - 1, y, 4, 1);
-            px(c, '#9a8460', x, y, 1, 1);
-            top = { x: x + 1, y };
-        }
-        for (let i = 0; i < 9; i++) {
-            const a = (i / 9) * Math.PI * 2 + random(k, i, 'a') * .4, len = 20 + random(k, i, 'l') * 8;
-            for (let t = 2; t < len; t++) {
-                const x = top.x + Math.cos(a) * t, y = top.y + Math.sin(a) * t * .55 + (t / len) ** 2 * 10;
-                px(c, ['#2a4830', '#355735', '#46663d'][i % 3], x, y, 2, 2);
-                if (t % 2 && t < len - 2)
-                    px(c, '#56784a', x + Math.sin(a) * 2, y + 2, 1, 2);
-            }
-        }
-        px(c, '#4d3f2a', top.x - 2, top.y - 1, 4, 3);
-    });
-}
-function slenderSprite(v) {
-    const { w, h } = TREE_SHAPES.slender, k = 'slender' + v;
-    return bitmap(w, h, c => {
-        px(c, '#1c2c21', 13, 77, 18, 5);
-        px(c, '#5f5139', 20, 36, 5, 44);
-        px(c, '#857250', 21, 44, 1, 30);
-        const blobs = Array.from({ length: 34 }, (_, i) => ({ x: 22 + (random(k, i, 'x') - .5) * 26, y: 26 + (random(k, i, 'y') - .5) * 42, r: 5 + Math.floor(random(k, i, 'r') * 7) }));
-        for (const { x, y, r } of blobs)
-            px(c, '#122017', x - r / 2 - 1, y - r / 2 + 1, r + 5, r + 2); // dark rim, like the atlas trees
-        blobs.forEach(({ x, y, r }, i) => {
-            px(c, ['#1a2f22', '#213b29', '#2a4830', '#355735'][i % 4], x - r / 2, y - r / 2, r + 3, r);
-            px(c, ['#2c4a30', '#3a5c38'][i % 2], x - r / 2 + 1, y - r / 2 - 1, r, 2);
-        });
-        for (let i = 0; i < 18; i++)
-            px(c, ['#4a6a3e', '#577648'][i % 2], 10 + random(k, 'lx', i) * 24, 8 + random(k, 'ly', i) * 38, 2, 2);
-    });
-}
-/** Visual-only tree look from the entity id: shape, mirror, tint (never touches world rules). */
+/** Visual-only tree look from the entity id: mirror and tint (never touches world rules). */
 function treeLook(e) {
-    const r = random('tree-look', e.id), m = random('tree-mirror', e.id) < .5;
-    const shape = r < .18 ? 'palm' : r < .32 ? 'slender' : undefined;
+    const m = random('tree-mirror', e.id) < .5;
     const tint = [0xffffff, 0xeef5e6, 0xdde8d6, 0xfff6e8][Math.floor(random('tree-tint', e.id) * 4)];
-    return { shape, mirror: m, tint };
+    return { mirror: m, tint };
 }
 function sprite(e) {
     const k = e.kind + e.variant;
@@ -272,18 +226,17 @@ function person(facing, walk) {
     return a;
 }
 const TERRAINS = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge', 'sea', 'sand'];
-const VARIANTS = 6;
+// Ground: 8 tiles per terrain = two 64px seamless tiles split in 32px quadrants (atlas), or 8 code variants.
+const VARIANTS = 8;
 const PILOT = 'art-pilot', WOODLAND = 'woodland';
 const TILE_COLUMNS = TERRAINS.length * VARIANTS;
 const edgeIndex = (terrain, mask) => TILE_COLUMNS + EDGE_TERRAINS.indexOf(terrain) * 15 + mask - 1;
-// The 24×36 explorer is drawn at 2× (whole pixels stay crisp) so it reads larger than bushes and props (user review 2026-12-06).
-const PERSON_SCALE = 2;
-// Scale baseline (2026-12-06): trees share the explorer's 2x pixel size and stand ~2.4x their height (sparse: world v5).
-const TREE_SCALE = 2;
-// Points on the explorer's body relative to the feet (2x sprite, ~56 px tall): feet, waist, head.
+// Scale baseline (Option A art, 2026-12-06): every sprite and tile is drawn at one pixel density (1 art px = 1 world
+// unit); the camera zooms instead (camera.targetZoom), so nothing is scaled per sprite.
 /** Eases an alpha toward shown (1) or hidden (0) a little each frame. */
 const fade = (a, shown) => { const t = shown ? 1 : 0, n = a + (t - a) * .25; return Math.abs(t - n) < .02 ? t : n; };
-const BODY = [[-6, -6], [6, -6], [0, -28], [0, -50]];
+// Points on the explorer's body relative to the feet (24×36 sprite, ~33 px tall): feet, waist, head.
+const BODY = [[-3, -3], [3, -3], [0, -14], [0, -26]];
 const PILOT_FLOOR = 'tile:forest:0', PILOT_TREE = 'entity:tree0', PILOT_PERSON = 'person:2:0';
 function ringBitmap() {
     return bitmap(36, 20, c => {
@@ -370,7 +323,7 @@ export class Renderer {
                 return f;
         };
         this.woodland = scene.textures.exists(WOODLAND) ? scene.textures.get(WOODLAND) : undefined;
-        this.forestTiles = [0, 1, 2, 3].every(v => this.woodland?.has(`forest:${v}`));
+        this.forestTiles = TERRAINS.every(t => [0, 1, 2, 3, 4, 5, 6, 7].every(v => this.woodland?.has(`tile:${t}:${v}`)));
         const floor = frame(PILOT_FLOOR, TILE, TILE);
         this.pilotTree = !!frame(PILOT_TREE, 72, 72);
         this.pilotPerson = !!frame(PILOT_PERSON, 24, 36);
@@ -378,7 +331,7 @@ export class Renderer {
             TERRAINS.forEach((t, ti) => {
                 for (let v = 0; v < VARIANTS; v++) {
                     const x = (ti * VARIANTS + v) * TILE;
-                    const source = t === 'forest' && this.forestTiles ? this.woodland.get(`forest:${v % 4}`)
+                    const source = this.forestTiles ? this.woodland.get(`tile:${t}:${v}`)
                         : t === 'forest' && v === 0 ? floor : undefined;
                     const image = source?.source.image;
                     if (source && image instanceof HTMLImageElement) {
@@ -439,37 +392,36 @@ export class Renderer {
             for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
                 const terrain = world.terrain(x, y);
                 const edge = this.forestTiles && terrain === 'forest' ? forestEdge(world, x, y) : undefined;
-                row.push(edge ? edgeIndex(edge.terrain, edge.mask) :
-                    TERRAINS.indexOf(terrain) * VARIANTS + Math.floor(random(world.seed, 'tile', x, y) * VARIANTS));
+                // Atlas ground: the quadrant follows the tile position (seamless 64px pattern); the calmer floor 02 covers ~30% of 2×2 blocks.
+                const v = this.forestTiles ? x % 2 + (y % 2) * 2 + (random(world.seed, 'tile', x >> 1, y >> 1) < .3 ? 4 : 0) : Math.floor(random(world.seed, 'tile', x, y) * VARIANTS);
+                row.push(edge ? edgeIndex(edge.terrain, edge.mask) : TERRAINS.indexOf(terrain) * VARIANTS + v);
             }
             data.push(row);
         }
         const map = scene.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
-        map.createLayer(0, map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0), cx * span, cy * span).setDepth(-1);
+        // Phaser's tile culling misjudges a zoomed camera with origin (0, 0) and drops left/top tiles; 256 tiles per chunk are cheap.
+        map.createLayer(0, map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0), cx * span, cy * span).setDepth(-1).setSkipCull(true);
         const ims = new Map();
         const small = [];
         for (const e of world.chunk(cx, cy)) {
             const tree = e.kind === 'tree', look = tree ? treeLook(e) : undefined;
-            const key = look?.shape ? `${look.shape}${e.variant % 2}` : `entity:${e.kind}${e.variant}`;
+            const key = `entity:${e.kind}${e.variant}`;
             const pilot = this.pilotTree && key === PILOT_TREE;
-            // The atlas stone is a tile-sized boulder; a pick-up stone uses the small code sprite (scale review 2026-12-06).
-            const artKey = e.kind !== 'stone' && this.woodland?.has(key) ? key : undefined;
+            const artKey = this.woodland?.has(key) ? key : undefined;
             const art = artKey ? this.woodland.get(artKey) : undefined;
             if (!pilot && !art && !scene.textures.exists(key))
-                scene.textures.addCanvas(key, look?.shape === 'palm' ? palmSprite(e.variant % 2) : look?.shape === 'slender' ? slenderSprite(e.variant % 2) : sprite(e));
-            const k = tree ? TREE_SCALE : 1, shape = look?.shape && TREE_SHAPES[look.shape];
-            const w = art ? art.width : shape ? shape.w : tree ? 72 : 48;
-            let ax = art ? art.pivotX * art.width : shape ? shape.ax : tree ? 36 : 24;
-            const ay = (art ? art.pivotY * art.height : shape ? shape.ay : tree ? 57 : 30) * k;
+                scene.textures.addCanvas(key, sprite(e));
+            const w = art ? art.width : tree ? 72 : 48;
+            let ax = art ? art.pivotX * art.width : tree ? 36 : 24;
+            const ay = art ? art.pivotY * art.height : tree ? 57 : 30;
             if (look?.mirror)
                 ax = w - ax; // flipX mirrors around the frame, so the trunk anchor mirrors too
-            ax *= k;
             const image = scene.add.image(Math.round(e.x - ax), Math.round(e.y - ay), art ? WOODLAND : pilot ? PILOT : key, art ? artKey : pilot ? key : undefined);
             if (look)
                 image.setFlipX(look.mirror).setTint(look.tint);
             if (SMALL_THINGS.includes(e.kind))
                 small.push([e, image.setAlpha(0)]);
-            ims.set(e.id, image.setOrigin(0).setScale(k).setDepth(e.y).setVisible(!isRemoved(removed, e)));
+            ims.set(e.id, image.setOrigin(0).setDepth(e.y).setVisible(!isRemoved(removed, e)));
         }
         this.loaded.set(cy * CHUNKS + cx, { key: `${cx},${cy}`, map, ims, small });
     }
@@ -503,7 +455,7 @@ export class Renderer {
             this.faded = [];
             heavy = true;
         }
-        const span = TILE * CHUNK, pad = 72 * TREE_SCALE; // tree sprites reach up to 57 px above / 36 px beside their anchor, times TREE_SCALE
+        const span = TILE * CHUNK, pad = 100; // tree sprites reach up to 92 px above / 43 px beside their anchor
         const range = (m) => ({
             x0: Math.max(0, Math.floor((origin.x - pad - m) / span)), x1: Math.min(CHUNKS - 1, Math.floor((origin.x + this.view.worldWidth + pad + m) / span)),
             y0: Math.max(0, Math.floor((origin.y - pad - m) / span)), y1: Math.min(CHUNKS - 1, Math.floor((origin.y + this.view.worldHeight + pad + m) / span))
@@ -561,7 +513,7 @@ export class Renderer {
                     im.setAlpha(1);
             this.faded = [];
             // Canopy hiding the character is made see-through (ART_GUIDE A03 layer 4).
-            for (const e of world.nearby(p.x, p.y, 80 * TREE_SCALE)) {
+            for (const e of world.nearby(p.x, p.y, 100)) {
                 if (e.kind !== 'tree')
                     continue;
                 const im = this.image(e);
@@ -576,8 +528,9 @@ export class Renderer {
             const pilot = this.pilotPerson && !walking && pose === PILOT_PERSON;
             const woodlandPose = walking ? pose : `person:${s.facing}:idle`;
             const woodland = this.woodland?.has(woodlandPose);
-            this.player.setTexture(woodland ? WOODLAND : pilot ? PILOT : pose, woodland ? woodlandPose : pilot ? pose : undefined)
-                .setOrigin(0).setScale(PERSON_SCALE).setPosition(Math.round(p.x - 12 * PERSON_SCALE), Math.round(p.y - 31 * PERSON_SCALE)).setDepth(p.y);
+            this.player.setTexture(woodland ? WOODLAND : pilot ? PILOT : pose, woodland ? woodlandPose : pilot ? pose : undefined).setOrigin(0);
+            const f = this.player.frame, ax = woodland ? f.pivotX * f.width : 12, ay = woodland ? f.pivotY * f.height : 31;
+            this.player.setPosition(Math.round(p.x - ax), Math.round(p.y - ay)).setDepth(p.y);
             this.syncPlaced(sim);
             const site = s.rescue.phase === 'window' ? sim.site() : undefined;
             this.marker?.setVisible(!!site);

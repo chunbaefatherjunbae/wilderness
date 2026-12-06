@@ -1,0 +1,310 @@
+{
+  "project": "PROJECT WILDERNESS",
+  "package_option": "Option A — Unified Pixel Density (Detail Preserved)",
+  "source_sheet": "355E0069-59F3-4049-B06C-9BFA8B20B107.png",
+  "logical_tile_size": [
+    32,
+    32
+  ],
+  "character_baseline_size": [
+    24,
+    36
+  ],
+  "rules": {
+    "anti_aliasing": false,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "filter_mode": "Point / Nearest-Neighbor",
+    "pivot_convention": "0-indexed pixel coordinate [x, y] at exact ground contact point for Y-sorting"
+  },
+  "assets": {
+    "character_idle_south.png": {
+      "category": "character",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        11,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "character_idle_north.png": {
+      "category": "character",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        11,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "tree_broadleaf_01.png": {
+      "category": "environment_tree",
+      "size": [
+        84,
+        94
+      ],
+      "transparent": true,
+      "anchor": [
+        41,
+        92
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -9,
+          -6
+        ],
+        "size": [
+          18,
+          8
+        ]
+      },
+      "notes": "Detail-preserved broadleaf tree matched to 24x36 character pixel density"
+    },
+    "bush_fiber_01.png": {
+      "category": "resource_plant",
+      "size": [
+        36,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        19,
+        34
+      ],
+      "collider_hint": {
+        "type": "circle",
+        "offset": [
+          0,
+          -3
+        ],
+        "radius": 7
+      }
+    },
+    "item_stone_01.png": {
+      "category": "ground_item",
+      "size": [
+        10,
+        8
+      ],
+      "transparent": true,
+      "anchor": [
+        5,
+        6
+      ]
+    },
+    "item_twig_01.png": {
+      "category": "ground_item",
+      "size": [
+        22,
+        10
+      ],
+      "transparent": true,
+      "anchor": [
+        9,
+        8
+      ]
+    },
+    "tile_forest_01_64.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "transparent": false,
+      "seamless": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "Seamless 64x64 dense moss & fallen-leaf jungle floor tile"
+    },
+    "tile_forest_02_64.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "transparent": false,
+      "seamless": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "Seamless 64x64 calmer jungle floor variant (vignette flattened)"
+    },
+    "tile_forest_01_32_q00.png": {
+      "category": "ground_tile_subquadrant",
+      "size": [
+        32,
+        32
+      ],
+      "transparent": false,
+      "parent_seamless_tile": "tile_forest_01_64.png",
+      "quadrant": [
+        0,
+        0
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "32x32 quadrant (0,0) of 64x64 seamless tile; place at (tile_x % 2 == 0, tile_y % 2 == 0) for 32px tilemap engines"
+    },
+    "tile_forest_01_32_q01.png": {
+      "category": "ground_tile_subquadrant",
+      "size": [
+        32,
+        32
+      ],
+      "transparent": false,
+      "parent_seamless_tile": "tile_forest_01_64.png",
+      "quadrant": [
+        1,
+        0
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "32x32 quadrant (1,0) of 64x64 seamless tile; place at (tile_x % 2 == 1, tile_y % 2 == 0) for 32px tilemap engines"
+    },
+    "tile_forest_01_32_q10.png": {
+      "category": "ground_tile_subquadrant",
+      "size": [
+        32,
+        32
+      ],
+      "transparent": false,
+      "parent_seamless_tile": "tile_forest_01_64.png",
+      "quadrant": [
+        0,
+        1
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "32x32 quadrant (0,1) of 64x64 seamless tile; place at (tile_x % 2 == 0, tile_y % 2 == 1) for 32px tilemap engines"
+    },
+    "tile_forest_01_32_q11.png": {
+      "category": "ground_tile_subquadrant",
+      "size": [
+        32,
+        32
+      ],
+      "transparent": false,
+      "parent_seamless_tile": "tile_forest_01_64.png",
+      "quadrant": [
+        1,
+        1
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "32x32 quadrant (1,1) of 64x64 seamless tile; place at (tile_x % 2 == 1, tile_y % 2 == 1) for 32px tilemap engines"
+    },
+    "tile_forest_02_32_q00.png": {
+      "category": "ground_tile_subquadrant",
+      "size": [
+        32,
+        32
+      ],
+      "transparent": false,
+      "parent_seamless_tile": "tile_forest_02_64.png",
+      "quadrant": [
+        0,
+        0
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "32x32 quadrant (0,0) of 64x64 seamless tile; place at (tile_x % 2 == 0, tile_y % 2 == 0) for 32px tilemap engines"
+    },
+    "tile_forest_02_32_q01.png": {
+      "category": "ground_tile_subquadrant",
+      "size": [
+        32,
+        32
+      ],
+      "transparent": false,
+      "parent_seamless_tile": "tile_forest_02_64.png",
+      "quadrant": [
+        1,
+        0
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "32x32 quadrant (1,0) of 64x64 seamless tile; place at (tile_x % 2 == 1, tile_y % 2 == 0) for 32px tilemap engines"
+    },
+    "tile_forest_02_32_q10.png": {
+      "category": "ground_tile_subquadrant",
+      "size": [
+        32,
+        32
+      ],
+      "transparent": false,
+      "parent_seamless_tile": "tile_forest_02_64.png",
+      "quadrant": [
+        0,
+        1
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "32x32 quadrant (0,1) of 64x64 seamless tile; place at (tile_x % 2 == 0, tile_y % 2 == 1) for 32px tilemap engines"
+    },
+    "tile_forest_02_32_q11.png": {
+      "category": "ground_tile_subquadrant",
+      "size": [
+        32,
+        32
+      ],
+      "transparent": false,
+      "parent_seamless_tile": "tile_forest_02_64.png",
+      "quadrant": [
+        1,
+        1
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "notes": "32x32 quadrant (1,1) of 64x64 seamless tile; place at (tile_x % 2 == 1, tile_y % 2 == 1) for 32px tilemap engines"
+    }
+  }
+}

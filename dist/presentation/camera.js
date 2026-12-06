@@ -14,7 +14,8 @@ export function viewFor(cssWidth, cssHeight, dpr, targetZoom) {
     return { zoom, ppu, backingWidth: Math.max(1, Math.round(cssWidth * ratio / k)), backingHeight: Math.max(1, Math.round(cssHeight * ratio / k)), worldWidth: cssWidth / zoom, worldHeight: cssHeight / zoom };
 }
 /** Camera-centred target zoom candidates (P0-11 compares on devices; character sprite is 36 world px tall). */
-export const targetZoom = (cssHeight) => cssHeight < 400 ? 1 : 1.2;
+// Option A art is drawn at 1 art px per world unit: the camera shows it at 2× (2.4× on taller screens).
+export const targetZoom = (cssHeight) => cssHeight < 400 ? 2 : 2.4;
 /** Top-left of the camera in world units: follows the player, clamped to the world, snapped to whole backing px. */
 export function cameraOrigin(view, x, y) {
     const snap = (v, size) => Math.round(Math.max(0, Math.min(WORLD - size, v - size / 2)) * view.ppu) / view.ppu;
