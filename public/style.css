@@ -199,3 +199,7 @@ input::placeholder{color:#5e5840}
 /* Morning fog after night rain: a pale veil that thickens toward the screen edge. */
 #fog{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 3s;background:radial-gradient(ellipse at center,#cfd6c822 0,#cfd6c855 40%,#d6dccfbb 100%)}
 #fog.on{opacity:1}
+/* Storm: a single soft sky flash now and then (at most one every 7 s; none with reduced motion). */
+#game.flash::after{content:'';position:absolute;inset:0;pointer-events:none;background:#eef3ff;opacity:0;animation:flash .5s ease-out}
+@keyframes flash{0%{opacity:0}10%{opacity:.4}25%{opacity:.08}35%{opacity:.3}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#game.flash::after{animation:none}}

@@ -938,7 +938,7 @@ function siteGuide(view: Parameters<typeof toScreen>[0], origin: Parameters<type
  * arrow at the screen edge when off screen), so play with the sound off still hears them. Pulses repeat per source.
  */
 const CUE: Record<Cue, { everyMs: number; word: string }> = { boar: { everyMs: 2600, word: '그르릉' }, charge: { everyMs: 750, word: '꾸에엑!' }, mate: { everyMs: 7000, word: '으으…' }, mosquito: { everyMs: 5000, word: '앵앵' } };
-let cueNext: Record<string, number> = {}, nextStep = 0, nextCrackle = 0, lastSeq = -1, lastHurt = -1, lastRun = '';
+let cueNext: Record<string, number> = {}, nextStep = 0, nextCrackle = 0, nextBolt = 0, lastSeq = -1, lastHurt = -1, lastRun = '';
 /** One-shot at the start of each action (presentation only). */
 const ACTION_FX: Partial<Record<string, Parameters<Sound['fx']>[0]>> = { collect: 'rustle', pickup: 'rustle', search: 'rustle', hunt: 'rustle', craft: 'knock', bandage: 'rustle', treat: 'rustle', aid: 'rustle', fish: 'splash', clam: 'rustle', climb: 'rustle', fill: 'splash', drink: 'gulp', eat: 'gulp', stoke: 'knock', ignite: 'knock', dry: 'knock', boil: 'knock' };
 function soundCues(view: Parameters<typeof toScreen>[0], origin: Parameters<typeof toScreen>[1], now: number, walking: boolean) {
@@ -956,6 +956,15 @@ function soundCues(view: Parameters<typeof toScreen>[0], origin: Parameters<type
   if (lastHurt >= 0 && hurt > lastHurt) sound.fx('hurt');
   lastHurt = hurt;
   if (now >= nextCrackle && sim.restBoosts().includes('campfire')) { nextCrackle = now + 120 + Math.random() * 500; sound.fx('crackle'); }
+  // Storm atmosphere (visual RNG, not the game's): a sky flash now and then, thunder a moment later.
+  if (sim.weather() !== 'storm') nextBolt = now + 4000;
+  else if (now >= nextBolt) {
+    nextBolt = now + 7000 + Math.random() * 16000;
+    game.classList.remove('flash');
+    void game.offsetWidth; // restart the animation
+    game.classList.add('flash');
+    setTimeout(() => sound.fx('thunder'), 500 + Math.random() * 1500);
+  }
   for (const src of sim.sounds()) {
     const key = src.id + src.kind;
     live.add(key);

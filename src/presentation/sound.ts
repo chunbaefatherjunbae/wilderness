@@ -90,7 +90,7 @@ export class Sound {
     }
   }
   /** Short one-shots: work at hand, a crackle by the fire, getting hurt, a button tap. */
-  fx(kind: 'rustle' | 'knock' | 'splash' | 'gulp' | 'crackle' | 'hurt' | 'tap') {
+  fx(kind: 'rustle' | 'knock' | 'splash' | 'gulp' | 'crackle' | 'hurt' | 'tap' | 'thunder') {
     const ctx = this.ctx;
     if (!ctx) return;
     if (kind === 'rustle') { this.burst(3200, .3, .06, 0); this.burst(2400, .25, .04, 0, .12); }
@@ -98,6 +98,7 @@ export class Sound {
     else if (kind === 'splash') this.burst(1800, .35, .1, 0);
     else if (kind === 'crackle') this.burst(2500 + Math.random() * 2500, .02, .05 + Math.random() * .05, Math.random() * .4 - .2);
     else if (kind === 'tap') this.burst(1500, .025, .05, 0);
+    else if (kind === 'thunder') { this.burst(120, 1.8, .5, 0); this.burst(80, 2.4, .35, 0, .3); }
     else this.tone(kind === 'gulp' ? 320 : 150, kind === 'gulp' ? 190 : 70, kind === 'gulp' ? .12 : .35, kind === 'gulp' ? .12 : .3, kind === 'gulp' ? 'sine' : 'square');
     if (kind === 'hurt') this.burst(180, .12, .25, 0);
   }
@@ -112,7 +113,7 @@ export class Sound {
     const ctx = this.ctx, master = this.master;
     if (!ctx || !master || !this.noise) return;
     const t = ctx.currentTime + delay, src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), e = ctx.createGain(), p = ctx.createStereoPanner();
-    src.buffer = this.noise; bp.type = 'bandpass'; bp.frequency.value = freq; p.pan.value = pan;
+    src.buffer = this.noise; src.loop = true; bp.type = 'bandpass'; bp.frequency.value = freq; p.pan.value = pan;
     e.gain.setValueAtTime(peak, t); e.gain.exponentialRampToValueAtTime(.001, t + len);
     src.connect(bp).connect(e).connect(p).connect(master);
     src.start(t, Math.random()); src.stop(t + len + .02);

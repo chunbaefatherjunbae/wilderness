@@ -138,6 +138,10 @@ export class Sound {
             this.burst(2500 + Math.random() * 2500, .02, .05 + Math.random() * .05, Math.random() * .4 - .2);
         else if (kind === 'tap')
             this.burst(1500, .025, .05, 0);
+        else if (kind === 'thunder') {
+            this.burst(120, 1.8, .5, 0);
+            this.burst(80, 2.4, .35, 0, .3);
+        }
         else
             this.tone(kind === 'gulp' ? 320 : 150, kind === 'gulp' ? 190 : 70, kind === 'gulp' ? .12 : .35, kind === 'gulp' ? .12 : .3, kind === 'gulp' ? 'sine' : 'square');
         if (kind === 'hurt')
@@ -162,6 +166,7 @@ export class Sound {
             return;
         const t = ctx.currentTime + delay, src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), e = ctx.createGain(), p = ctx.createStereoPanner();
         src.buffer = this.noise;
+        src.loop = true;
         bp.type = 'bandpass';
         bp.frequency.value = freq;
         p.pan.value = pan;
