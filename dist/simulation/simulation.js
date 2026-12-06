@@ -530,7 +530,7 @@ export class Simulation {
                 messages.push('손전등 배터리가 다 됐다.');
         }
         const bled = bleeding(s.injuries), fever = festering(s.injuries);
-        s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover') * (1 - WET.recover * s.wet / WET.maxMs), water: this.trait('water'), energy: this.trait('energy') * (1 + WET.energy * s.wet / WET.maxMs + CHILL.energy * s.chill / CHILL.maxMs), bleeding: bled, fever: fever > 0, cold: s.chill >= CHILL.maxMs });
+        s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, this.factors(bled, fever > 0));
         if (s.body.health === 0)
             return [this.end('dead', DEATH_CAUSE[critical(s.body) ?? (bled ? 'bleed' : fever ? 'fever' : s.chill >= CHILL.maxMs ? 'cold' : 'water')])];
         if (s.injuries.length) {
@@ -1436,6 +1436,20 @@ export class Simulation {
         return p.kind === 'campfire' && p.fuelUntilMs > this.state.elapsedMs;
     }
     /** Sleep/rest quality from facilities nearby (shelter around you, a lit fire within reach). */
+    /** Body drain multipliers from attributes, traits, wetness and chill (the same ones every step uses). */
+    factors(bleeding = false, fever = false) {
+        const s = this.state;
+        return { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover') * (1 - WET.recover * s.wet / WET.maxMs), water: this.trait('water'), energy: this.trait('energy') * (1 + WET.energy * s.wet / WET.maxMs + CHILL.energy * s.chill / CHILL.maxMs), bleeding, fever, cold: s.chill >= CHILL.maxMs };
+    }
+    /**
+     * Game hours until water and food run out and the body gives in to fatigue, while on the move (the body rules' own
+     * walking drain, so it never disagrees with them). Running out starts the loss of health that kills.
+     */
+    hoursLeft() {
+        const b = this.state.body, step = 600_000, n = drain({ ...b, sick: Math.min(b.sick, step) }, step, 'walk', 1, this.factors());
+        const left = (have, used) => have <= 0 ? 0 : used > 0 ? have / used * step / 3_600_000 : Infinity;
+        return { water: left(b.water, b.water - n.water), energy: left(b.energy, b.energy - n.energy), fatigue: left(MAX.fatigue - b.fatigue, n.fatigue - b.fatigue) };
+    }
     restQuality() {
         return this.restBoosts().reduce((q, f) => q * FACILITIES[f].sleepQuality, 1);
     }

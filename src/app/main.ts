@@ -176,6 +176,7 @@ function logo() {
 const ICON = {
   bag: ['..####..', '.#....#.', '########', '#..##..#', '#......#', '#.####.#', '#.#..#.#', '########'],
   journal: ['.######.', '.#....#.', '.#.##.#.', '.#....#.', '.#.##.#.', '.#....#.', '.#.##.#.', '.######.'],
+  map: ['##.###.#', '#.##.###', '##.#..##', '#.##.#.#', '##.##..#', '#..#.#.#', '##.###.#', '########'],
   rest: ['..###...', '.###....', '###.....', '###.....', '###.....', '####...#', '.######.', '..####..'],
   pause: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##'],
 };
@@ -649,6 +650,8 @@ function showPanel(name: string, reason = '') {
     line('시드', s.config.seed, grid);
     panel.append(grid);
     line('몸 상태', sim.symptoms().join(', ') || '특이 증상 없음');
+    const left = sim.hoursLeft();
+    line('버틸 수 있는 시간', `물 ${roughly(left.water)}, 식량 ${roughly(left.energy)}, 잠 없이 ${roughly(left.fatigue)} (움직일 때 기준, 바닥나면 몸이 상하기 시작한다)`);
     if (sim.diagnosis()) line('진단', sim.diagnosis());
     if (sim.campHint()) line('탐사대 야영지', sim.campHint());
     if (s.rescue.phase === 'window') {
@@ -800,6 +803,33 @@ function doAction(id: string, kind?: ReturnType<Simulation['primary']>) {
   toast(sim.begin(id, k));
   updateHud();
 }
+/** '약 N시간' / '약 N일' for a game-hour estimate (coarse on purpose: it is the character's own sense of it). */
+const roughly = (h: number) => h < 1 ? '1시간도 안 돼' : h < 48 ? `약 ${Math.floor(h)}시간` : `약 ${Math.floor(h / 24)}일`;
+const LEFT_LABEL = { water: ['물', '탈수'], energy: ['식량', '굶주림'], fatigue: ['잠', '탈진'] } as const;
+let warned: Record<string, number> = {}, warnedRun = '';
+/**
+ * Owner request 2026-12-06: show how long the character can hold out, and make it felt. The HUD names the shortest of
+ * water / food / sleep (red under 6 game h, pulsing under 2); crossing 12/6/2 h warns once; the screen edge pulses red
+ * when the body is already failing. Also the rescue countdown.
+ */
+function urgency(s: Simulation['state']) {
+  if (!sim) return;
+  if (warnedRun !== s.config.runId) { warned = {}; warnedRun = s.config.runId; }
+  const left = sim.hoursLeft(), [k, h] = (Object.entries(left) as [keyof typeof left, number][]).sort((a, b) => a[1] - b[1])[0];
+  const u = el('urgent');
+  u.textContent = h === 0 ? `${LEFT_LABEL[k][1]} 진행 중` : `${LEFT_LABEL[k][1]}까지 ${roughly(h)}`;
+  u.dataset.level = h < 2 ? 'critical' : h < 6 ? 'danger' : h < 12 ? 'warn' : '';
+  for (const [key, hours] of Object.entries(left) as [keyof typeof left, number][]) {
+    const bucket = [2, 6, 12].find(t => hours < t) ?? 99;
+    if (bucket < (warned[key] ?? 99) && hours > 0) toast(`${LEFT_LABEL[key][0]} 없이 ${roughly(hours)} 버틸 수 있다.`);
+    warned[key] = bucket;
+  }
+  const failing = Object.values(left).some(v => v === 0) || sim.symptoms().some(t => /쇠약|의식/.test(t)) || s.injuries.some(i => i.bleedMs > 0);
+  el('game').classList.toggle('critical', s.lifecycle === 'active' && failing);
+  const r = s.rescue, eta = el('eta'), until = (ms: number) => { const m = Math.max(0, Math.floor((ms - s.elapsedMs) / 60_000)); return m >= 1440 ? `${Math.floor(m / 1440)}일 ${Math.floor(m % 1440 / 60)}시간` : `${Math.floor(m / 60)}시간 ${m % 60}분`; };
+  eta.hidden = r.phase !== 'waiting' && r.phase !== 'window';
+  eta.textContent = r.phase === 'waiting' ? `구조 통보까지 ${until(r.openMs)}` : r.phase === 'window' ? `구조대 철수까지 ${until(r.closeMs)}` : '';
+}
 /** Pack UI icon (public/art/ui) for a symptom word. */
 const symptomIcon = (t: string) => /갈증|탈수/.test(t) ? 'thirst' : /허기|기력/.test(t) ? 'hunger' : /피로|탈진/.test(t) ? 'fatigue' : /배탈/.test(t) ? 'poison'
   : /저체온|오한/.test(t) ? 'temp' : /젖음/.test(t) ? 'wet' : /쇠약|의식/.test(t) ? 'hp' : 'injury';
@@ -811,13 +841,14 @@ function updateHud() {
   const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
   el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ', ' + WEATHER.label[sim.weather()] + (sim.sheltered() ? ', 쉼터 안' : '');
   el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
-  const syms = sim.symptoms().slice(0, 2), sym = syms.join(', '), symEl = el('symptoms');
+  const syms = sim.symptoms(), sym = syms.join(', '), symEl = el('symptoms');
   if (symEl.dataset.k !== sym) {
     symEl.dataset.k = sym; // rebuilt only on change (updateHud runs every frame)
     symEl.replaceChildren(...syms.map((t, i) => { const sp = Object.assign(document.createElement('span'), { textContent: t + (i < syms.length - 1 ? ', ' : ''), className: 'sym' }); sp.dataset.icon = symptomIcon(t); return sp; }));
   }
   symEl.hidden = !sym;
   el('time').dataset.icon = sim.night() ? 'time_night' : 'time_day';
+  urgency(s);
   el('terrain').dataset.icon = 'weather_' + sim.weather();
   el('sleeping').hidden = !compressed(s.action);
   const e = actionPointer !== null ? sim.targetById(actionTarget) : sim.target();
@@ -923,6 +954,11 @@ el('pause').onclick = () => {
 };
 el('bag').onclick = () => {
   showPanel('bag');
+  void save()
+};
+el('mapButton').onclick = () => {
+  if (!running()) return;
+  showPanel('map');
   void save()
 };
 el('rest').onclick = () => {
@@ -1065,6 +1101,7 @@ async function init() {
   el('bag').prepend(pixelSvg(ICON.bag, ink));
   el('journal').prepend(pixelSvg(ICON.journal, ink));
   el('rest').prepend(pixelSvg(ICON.rest, ink));
+  el('mapButton').prepend(pixelSvg(ICON.map, ink));
   el('pause').replaceChildren(pixelSvg(ICON.pause, ink));
   home();
   resize();

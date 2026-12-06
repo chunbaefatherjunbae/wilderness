@@ -122,6 +122,18 @@ test('map: the journal opens the explored map; position mark depends on the char
   await expect(page.getByRole('heading', { name: '생존 현황' })).toBeVisible();
 });
 
+test('HUD: the map button opens the map; all symptoms and the time left before dehydration are shown', async ({ page }) => {
+  const s = newState(world, 'e2e-hud', 'botanist');
+  s.body.water = 300_000; s.body.energy = 0; s.body.fatigue = s.body.fatigue + 1;
+  await seedActive(page, record(s));
+  await resumeRun(page);
+  await expect(page.locator('#urgent')).toContainText('굶주림 진행 중');
+  expect(await page.locator('#symptoms .sym').count()).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('#game')).toHaveClass(/critical/);
+  await page.locator('#mapButton').click();
+  await expect(page.locator('#map')).toBeVisible();
+});
+
 test('injury: a bleeding cut leads the symptoms; first aid stops the bleeding and the medic names the wound', async ({ page }) => {
   const s = newState(world, 'e2e-cut', 'medic');
   s.injuries = [{ part: 'handR', kind: 'cut', healMs: 40 * H, bleedMs: H, dirtyMs: 0, infected: false }];

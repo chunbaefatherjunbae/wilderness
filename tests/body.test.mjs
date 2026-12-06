@@ -146,3 +146,15 @@ test('saved mid-sleep: valid snapshot, resumes and finishes', () => {
   assert.equal(validState({ ...restored, body: { ...restored.body, water: -1 } }), false);
   assert.equal(validState({ ...restored, body: { ...restored.body, health: 0 } }), false, 'active run cannot be at 0 health');
 });
+
+test('hoursLeft: walking-rate estimate matches the drain rules; zero once empty', async () => {
+  const { World } = await import('../dist/world/world.js');
+  const { Simulation, newState } = await import('../dist/simulation/simulation.js');
+  const world = new World('left'), s = newState(world, 'left-1', 'guide'), sim = new Simulation(world, s);
+  s.body = { ...s.body, water: 15 * H, sick: 0 };
+  const a = sim.hoursLeft();
+  assert.ok(Math.abs(a.water - 10) < .01, `water at walk 1.5x: ${a.water}`); // 15 h of idle reserve / 1.5
+  s.body = { ...s.body, water: 0 };
+  assert.equal(sim.hoursLeft().water, 0);
+  assert.ok(sim.hoursLeft().energy > 0 && sim.hoursLeft().fatigue > 0);
+});

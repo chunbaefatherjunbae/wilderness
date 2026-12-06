@@ -13,14 +13,14 @@ test('play HUD: controls inside the viewport, not overlapping, touch targets >= 
   await startRun(page);
   // One synchronous read of every box: under parallel load the app may auto-pause (long frame gap) and hide the controls
   // between separate reads, which is correct app behaviour, not a layout fault.
-  const sels = ['#hud .clock', '#hud .topright', '#joystick', '#actionGroup', '#bottom', '#pause', '#action', '#bag', '#journal'];
+  const sels = ['#hud .clock', '#hud .topright', '#joystick', '#actionGroup', '#bottom', '#pause', '#action', '#bag', '#journal', '#mapButton'];
   const all = await page.evaluate(list => list.map(selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { selector, x: r.x, y: r.y, width: r.width, height: r.height }; }), sels);
   await page.screenshot({ path: info.outputPath('play.png') });
   const parts = all.slice(0, 5);
   for (const b of parts) expect.soft(inside(b, viewport), `${b.selector} inside ${viewport.width}x${viewport.height}`).toBe(true);
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++)
     expect.soft(overlap(parts[i], parts[j]), `${parts[i].selector} overlaps ${parts[j].selector}`).toBe(false);
-  for (const b of all.filter(b => ['#pause', '#action', '#bag', '#journal', '#joystick'].includes(b.selector)))
+  for (const b of all.filter(b => ['#pause', '#action', '#bag', '#journal', '#mapButton', '#joystick'].includes(b.selector)))
     expect.soft(Math.min(b.width, b.height), `${b.selector} touch target`).toBeGreaterThanOrEqual(44);
 });
 

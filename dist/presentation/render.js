@@ -496,8 +496,10 @@ export class Renderer {
             const w = art ? art.width : tree ? 72 : 48 * big;
             let ax = art ? art.pivotX * art.width : tree ? 36 : 24 * big;
             const ay = art ? art.pivotY * art.height : tree ? 57 : 30 * big;
+            // flipX mirrors around the frame centre, except frames with a custom pivot (the atlas), which Phaser mirrors around the
+            // image's x (origin 0): the drawing then spans [x - w, x], so the trunk anchor ax lands at x - ax.
             if (look?.mirror)
-                ax = w - ax; // flipX mirrors around the frame, so the trunk anchor mirrors too
+                ax = art?.customPivot ? -ax : w - ax;
             const image = scene.add.image(Math.round(e.x - ax), Math.round(e.y - ay), art ? WOODLAND : pilot ? PILOT : key, art ? artKey : pilot ? key : undefined);
             if (look)
                 image.setFlipX(look.mirror).setTint(look.tint);
@@ -511,6 +513,8 @@ export class Renderer {
     opaqueAt(im, x, y) {
         let lx = Math.floor((x - im.x) / im.scaleX), ly = Math.floor((y - im.y) / im.scaleY);
         const f = im.frame;
+        if (im.flipX && f.customPivot)
+            lx += f.width; // drawn over [x - w, x] (see load)
         if (lx < 0 || ly < 0 || lx >= f.width || ly >= f.height)
             return false;
         if (im.flipX)
@@ -660,7 +664,8 @@ export class Renderer {
             seen.add(a.id);
             const im = this.animals.get(a.id) ?? (art ? scene.add.image(0, 0, WOODLAND, 'animal:boar') : scene.add.image(0, 0, 'animal:boar')).setOrigin(0);
             const heading = a.mode === 'alert' || a.mode === 'charge' ? s.x - a.x : a.mode === 'flee' ? a.x - s.x : Math.cos(a.dir);
-            this.animals.set(a.id, im.setFlipX(heading < 0).setPosition(Math.round(a.x - 16), Math.round(a.y - 18)).setDepth(a.y));
+            const flip = heading < 0, shift = flip && im.frame.customPivot ? im.frame.width : 0; // atlas frames mirror around x (see load)
+            this.animals.set(a.id, im.setFlipX(flip).setPosition(Math.round(a.x - 16 + shift), Math.round(a.y - 18)).setDepth(a.y));
         }
         for (const [id, im] of this.animals)
             if (!seen.has(id)) {
