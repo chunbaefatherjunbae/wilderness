@@ -49,6 +49,17 @@ const formatClock = (s: State, ms: number) => {
 const OUTCOME_TITLE: Record<OutcomeKind, string> = { rescued: '생환', failed: '구조 실패', dead: '사망', abandoned: '탐사 포기' };
 const ACTION_LABEL = { signal: '구조 확인', collect: '줍기', drink: '마시기', pickup: '줍기', stoke: '땔감 넣기', ignite: '불 붙이기', search: '뒤지기', hunt: '사냥', aid: '돌보기', rest: '쉬기', inspect: '조사' } as const;
 /** Button word for the default action: cutting a bush reads as cutting, not picking up. */
+const RULES_NOTES: readonly [string, string][] = [
+  ['물', '끓이지 않은 물은 탈이 날 수 있다. 폭우 뒤 흙탕물은 더 위험하다. 코코넛 속 물은 안전하다.'],
+  ['불', '모닥불은 멧돼지와 모기를 쫓고 몸을 말린다. 성냥이나 활비비로 붙이고, 비가 오면 꺼진다.'],
+  ['밤', '19시부터 6시까지. 멧돼지가 예민해지고 발을 헛디디기 쉽다. 물가와 진흙에선 모기가 문다(며칠 뒤 열).'],
+  ['폭우', '한 시간 전에 하늘이 알려 준다. 숲에선 가지가 떨어지고, 높은 곳엔 번개가 친다. 해변에 둔 물건은 파도가 쓸어 간다.'],
+  ['한낮', '10~16시 맑은 날 탁 트인 곳은 물이 빨리 준다. 숲 그늘로.'],
+  ['바다', '썰물(하루 두 번, 두 시간) 때 모래밭에서 조개를 캔다. 야자나무에 오르면 코코넛을 딴다.'],
+  ['먹을 것', '날고기·날생선·날조개는 구워 먹는다. 열매는 섬마다 먹을 수 있는 게 다르다.'],
+  ['상처', '베인 상처는 감지 않으면 곪는다. 젖은 채 밤을 보내면 몸이 식는다.'],
+  ['구조', '통보가 오면 구조 지점으로. 가까이 가면 헬기 소리가 들린다. 시간을 넘기면 구조대가 철수한다.'],
+];
 /** Work that needs no target, offered on the action button where it can be done: a palm in reach, a beach at low tide. */
 const spot = () => {
   if (!sim) return undefined;
@@ -614,7 +625,7 @@ function showPanel(name: string, reason = '') {
     buttons(button('계속하기', play, true), button('설정', () => showPanel('settings')), button('메인으로', () => {
       void returnHome()
     }));
-    buttons(...(devMode ? [button('개발자', () => showPanel('dev'))] : []), button('탐사 포기', () => {
+    buttons(button('생존 수칙', () => showPanel('rules')), ...(devMode ? [button('개발자', () => showPanel('dev'))] : []), button('탐사 포기', () => {
       beginPanel('confirm');
       title('탐사 포기');
       paragraph('이 회차를 포기로 끝낼까? 기록은 영구히 남고 다시 이어할 수 없어.');
@@ -624,6 +635,11 @@ function showPanel(name: string, reason = '') {
         void commitEnd()
       }, true));
     }));
+  } else if (name === 'rules') {
+    // What a survival handbook would say: how the world works, never the hidden odds (G11).
+    title('생존 수칙');
+    for (const [k, v] of RULES_NOTES) row(k, v);
+    buttons(button('돌아가기', () => showPanel('pause')));
   } else if (name === 'dev') {
     title('개발자');
     paragraph(`${formatClock(s, s.elapsedMs)} · ${s.rescue.phase === 'unrequested' ? '구조 요청 전' : s.rescue.phase === 'waiting' ? `구조 통보 ${formatClock(s, s.rescue.openMs)}` : `구조 철수 ${formatClock(s, s.rescue.closeMs)}`}`, true);
@@ -1084,7 +1100,7 @@ el('journal').onclick = () => {
 };
 const moveKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 // Panels the player opened during play; a tap outside them resumes. Notices, endings and errors must be answered.
-const DISMISSABLE = ['pause', 'settings', 'bag', 'craft', 'journal', 'actions', 'rest', 'dev', 'map'];
+const DISMISSABLE = ['pause', 'rules', 'settings', 'bag', 'craft', 'journal', 'actions', 'rest', 'dev', 'map'];
 let backdropDown = false;
 overlay.onpointerdown = e => { backdropDown = e.target === overlay };
 overlay.onclick = e => {

@@ -63,6 +63,10 @@ test('panels: every button is fully visible without scrolling (list panels: the 
   await page.getByRole('button', { name: '닫기' }).click();
   await page.locator('#pause').click();
   await check('pause');
+  await page.getByRole('button', { name: '생존 수칙', exact: true }).click();
+  await expect(page.locator('#panel')).toContainText('썰물');
+  await check('rules', true);
+  await page.getByRole('button', { name: '돌아가기' }).click();
   await page.getByRole('button', { name: '설정' }).click();
   await check('settings');
   await page.getByRole('button', { name: '켜기', exact: true }).click();

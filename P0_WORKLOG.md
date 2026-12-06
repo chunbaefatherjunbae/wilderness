@@ -660,3 +660,4 @@
 - 직업별 대사 확장: 새벽 6시 '날이 밝았다.' + `VOICE.dawn`, 구조 통보 뒤 `VOICE.rescue`(11직업). E2E 115 통과 + 간헐 2건 재실행 통과(병렬 부하 때 professions.spec 간헐 실패 반복, 원인 미확인).
 - 까마귀 떼 `Simulation.crows()`, `MATE.crowTiles` 30, 도감 20. RULES 61. 테스트 176.
 - 구조 헬기 소리 `sounds()` 'rotor'(`RESCUE_HEAR_TILES` 40), 합성 둔탁한 반복음. 테스트 177. 규칙 결과 변화 없음(표시만) → RULES 유지.
+- 일시정지 '생존 수칙' 창(`RULES_NOTES`, `row`). 레이아웃 E2E에 추가, 5기기 통과. 야자를 이미 딴 나무는 행동 버튼에서 제외.
