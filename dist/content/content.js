@@ -172,7 +172,8 @@ export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, si
  * [임시] Untreated water (GDD G05, P2-M4): each drink from a source or a raw bottle rolls 15%, outdoor survival -25% per
  * level; onset 6-24 game h later, 12 h of illness (the food-poisoning illness). Boiling at a lit fire makes it safe.
  */
-export const WATER_RISK = { chance: .15, perSurvival: .25, onsetMinMs: 6 * 3_600_000, onsetMaxMs: 24 * 3_600_000, sickMs: 12 * 3_600_000, fillMs: 60_000, boilMs: 900_000 };
+/** muddy: [임시] while the fords are swollen (a storm and 3 h after), untreated water is muddy: the risk is this many times higher. */
+export const WATER_RISK = { muddy: 2, chance: .15, perSurvival: .25, onsetMinMs: 6 * 3_600_000, onsetMaxMs: 24 * 3_600_000, sickMs: 12 * 3_600_000, fillMs: 60_000, boilMs: 900_000 };
 /** [임시] Spoiled food (P2-M4): half the energy, 50% chance of the food-poisoning illness. Drying one fruit at a lit fire: 2 game h (cooking skill shortens it). */
 export const SPOIL = { energy: .5, sickChance: .5, dryMs: 7_200_000 };
 /** [임시] Cooking raw meat at a lit fire (the drying action); eating it raw counts as spoiled food (half energy, sickness roll). */

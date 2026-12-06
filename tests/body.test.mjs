@@ -299,3 +299,14 @@ test('morning fog: after night rain, 05-09 h without rain now shortens reach; no
   s.elapsedMs = 22 * H;
   assert.equal(sim.foggy(), false);
 });
+
+test('muddy water: drinking straight from swollen water doubles the risk', () => {
+  let clear = 0, muddy = 0;
+  for (let r = 0; r < 200; r++) for (const storm of [false, true]) {
+    const { s, sim } = fresh(`mud-${r}`);
+    sim['waterRisk'](50 + r, storm); // same rolls, only the muddy factor differs
+    const queued = s.events.some(ev => ev.type === 'waterborne');
+    if (queued) storm ? muddy++ : clear++;
+  }
+  assert.ok(muddy > clear * 1.4, `clear ${clear}, muddy ${muddy}`);
+});

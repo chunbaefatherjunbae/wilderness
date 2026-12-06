@@ -19,7 +19,7 @@ export function gameMsPerStep(dayMinutes: number) {
   return ms;
 }
 /** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. */
-export const RULES_VERSION = 52;
+export const RULES_VERSION = 53;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. */
 export const CONTENT_VERSION = 32;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -689,8 +689,8 @@ export class Simulation {
       const e = this.entity(a.target), drink = e && ENTITIES[e.kind].drink;
       if (!drink) return ['물가가 멀어졌다.'];
       s.body = { ...s.body, water: Math.min(MAX.water, s.body.water + drink.waterMs) };
-      this.waterRisk(a.seq);
-      return ['물을 마셨다.'];
+      this.waterRisk(a.seq, this.flooded());
+      return [this.flooded() ? '물을 마셨다. 폭우 뒤라 흙탕물이다. 끓여 마시는 게 안전하다.' : '물을 마셨다.'];
     }
     if (a.kind === 'pickup') {
       const p = this.placedById(a.target);
@@ -884,8 +884,9 @@ export class Simulation {
     return 1 - ATTR.step * (this.attr(a) - ATTR.base);
   }
   /** Untreated water: decided now from the run RNG keyed by this drink's seq and queued (saved), never re-rolled. */
-  private waterRisk(seq: number) {
-    const s = this.state, p = WATER_RISK.chance * Math.max(0, 1 - WATER_RISK.perSurvival * this.skill('survival'));
+  // shortcut: only drinking straight from the water is muddy; bottles keep no record of when they were filled.
+  private waterRisk(seq: number, muddy = false) {
+    const s = this.state, p = WATER_RISK.chance * (muddy ? WATER_RISK.muddy : 1) * Math.max(0, 1 - WATER_RISK.perSurvival * this.skill('survival'));
     if (random(s.config.seed, s.config.runId, 'water', seq) >= p) return;
     const span = WATER_RISK.onsetMaxMs - WATER_RISK.onsetMinMs;
     schedule(s.events, { at: s.elapsedMs + WATER_RISK.onsetMinMs + Math.floor(random(s.config.seed, s.config.runId, 'waterOnset', seq) * span / 60_000) * 60_000, seq: s.nextSeq++, type: 'waterborne' });
