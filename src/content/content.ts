@@ -2,7 +2,7 @@
 import type { Kind } from '../world/world.js';
 import type { SkillId } from './professions.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage';
+export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight';
 /** Body slots for worn gear (GDD G06). Only some have items yet. */
 export type Slot = 'head' | 'face' | 'body' | 'legs' | 'hands' | 'feet' | 'waist' | 'back';
 export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', body: '상의', legs: '하의', hands: '손', feet: '발', waist: '허리', back: '등' };
@@ -41,6 +41,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   // [임시] Property crafting (P2): fibre cut from a bush, twisted into cordage that serves as a cord like rope.
   fiber: { id: 'fiber', label: '식물 섬유', massG: 60, volumeMl: 250, tags: ['fiber'] },
   cordage: { id: 'cordage', label: '노끈', massG: 120, volumeMl: 150, tags: ['cord'] },
+  // [임시] P2-M6 gear perception: lights the dark like a fire while its battery lasts (FLASHLIGHT, State.battery).
+  flashlight: { id: 'flashlight', label: '손전등', massG: 200, volumeMl: 200, tags: ['light'] },
   rope: { id: 'rope', label: '로프', massG: 500, volumeMl: 800, tags: ['cord'] },
   forage_kit: { id: 'forage_kit', label: '채집 도구', massG: 400, volumeMl: 600, tags: ['forage_tool'] },
   bandage: { id: 'bandage', label: '붕대', massG: 30, volumeMl: 60, tags: ['medical'] },
@@ -102,7 +104,7 @@ export const PICKUP_MS = 30_000, STOKE_MS = 60_000;
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
 /** [임시] Searching the expedition camp once (P2-M5): 30 game min; each item rolled once per run (seed + runId). */
-export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }, { item: 'gloves', chance: .5 }, { item: 'boots', chance: .4 }] as readonly { item: ItemId; chance: number }[] };
+export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }, { item: 'gloves', chance: .5 }, { item: 'boots', chance: .4 }, { item: 'flashlight', chance: .4 }] as readonly { item: ItemId; chance: number }[] };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**
@@ -132,6 +134,8 @@ export const SKILL_TIME_STEP = .1;
  * dark (night away from a lit fire) it shrinks to `darkReach`, ±`perDark` px per perception point from 5. Smoke from
  * the attacked camp is noticed within `smokeTiles`, ±`perSmoke` tiles per perception point.
  */
+/** [임시] Flashlight: on by itself in the dark while awake and carried; 8 game h of battery, not rechargeable. One per run (camp loot). */
+export const FLASHLIGHT = { batteryMs: 8 * 3_600_000 };
 export const PERCEPTION = { reach: 52, darkReach: 30, perDark: 3, smokeTiles: 20, perSmoke: 2 };
 /** Object particle by final consonant (을/를) for Hangul labels. */
 export function obj(word: string) {

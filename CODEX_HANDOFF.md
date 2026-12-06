@@ -53,6 +53,7 @@
    - **속성 제작 1차(2026-12-06)**: `fiber`, `cordage`(tag cord), 레시피 `cordage`, 수풀 `collect.tool: 'cutting'`(도구 있을 때만 대상, 버튼 '베기'). RULES 20, CONTENT 13.
    - **지도 야영 표시(2026-12-06)**: `Simulation.mapMarks()`(내 시설, 탐색/뒤진 탐사대 야영지) → `mapView.ts`. HUD 레이아웃 E2E 흔들림 원인(부하 중 자동 일시정지)을 한 번에 재는 방식으로 해결. 최신 배포 `wilderness-b77651be8d53`(215ec7d).
    - **도구 내구도 1차(2026-12-06)**: `ItemDef.breakChance`(뗀석기 .2), `Simulation.useTool()`(튼튼한 것 먼저). RULES 21, CONTENT 14.
+   - **손전등(2026-12-06)**: `flashlight`, `FLASHLIGHT`, `State.battery`, `Simulation.torch()`/`unlit()`(dark()는 손전등 반영). SCHEMA 19, RULES 22, CONTENT 15. 화면 밤 셰이드는 손전등 미반영.
    - **다음 후보(P2 남은 것)**: 저장 시설(야영지 보관함), 머리·상의 등 나머지 착용 칸은 기상(P3) 이후. WebKit 간헐 오류 "The provided value is non-finite" 원인 미확인.
    - 이후 P2 순서 제안: M3 부위별 부상, M4 식품·물·장비 속성(끓이기, 신선도, 착용 칸/배낭), M5 속성 제작·원래 야영지, M6 장비/능력 기반 인지.
 3. 그래픽: **Redshrike 환경 + 직접 픽셀 제작 B안의 1차 적용(2026-12-06)**. 로컬 기본 빌드는 숲, 숲 경계, 나무·수풀·돌과 탐사대원 8방향 정지·보행을 표시한다. Immunity v1.1은 시각 기준이며 배포 파일에는 Redshrike CC BY 3.0 환경을 사용한다. 재현과 크레딧은 `art/direction/README.md`. iPhone 14 실기기 검토와 나머지 환경·자원 자산 제작이 남아 있다.

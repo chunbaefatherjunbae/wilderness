@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, GEAR, BANDAGE, WEAR, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). */
-export const RULES_VERSION = 21;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. */
-export const CONTENT_VERSION = 14;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. */
+export const RULES_VERSION = 22;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. */
+export const CONTENT_VERSION = 15;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -75,7 +75,7 @@ export function newState(world, runId, professionId = 'guide', character) {
     const ages = Object.fromEntries(Object.keys(bag).filter(k => ITEMS[k].spoilMs).map(k => [k, Array(bag[k]).fill(0)]));
     return {
         config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false, campNoticed: false,
-        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
+        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
     };
 }
 export class Simulation {
@@ -133,10 +133,19 @@ export class Simulation {
     cell = -1;
     /** Dark: night hours and no lit campfire nearby (TRIP). */
     dark() {
+        return this.unlit() && !this.torch();
+    }
+    /** Night away from a lit fire (before any flashlight). */
+    unlit() {
         const s = this.state, hour = Math.floor((s.config.startMinuteOfDay + Math.floor(s.elapsedMs / 60_000)) % 1440 / 60);
         if (hour >= TRIP.nightTo && hour < TRIP.nightFrom)
             return false;
         return !this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => p.kind === 'campfire' && this.lit(p));
+    }
+    /** The flashlight is on: carried, battery left, dark around, and awake (resting or sleeping switches it off). */
+    torch() {
+        const s = this.state;
+        return !!s.bag.flashlight && s.battery > 0 && !(s.action && COMPRESSED.includes(s.action.kind)) && this.unlit();
     }
     /** Reach within which things can be told apart and used: shorter in the dark, perception and traits adjust it. */
     reach() {
@@ -188,6 +197,11 @@ export class Simulation {
     step(ms, mode) {
         const s = this.state, messages = [], before = levels(s.body);
         s.elapsedMs += ms;
+        if (this.torch()) {
+            s.battery = Math.max(0, s.battery - ms);
+            if (!s.battery)
+                messages.push('손전등 배터리가 다 됐다.');
+        }
         const bled = bleeding(s.injuries), fever = festering(s.injuries);
         s.body = drain(s.body, ms, mode, mode === 'rest' || mode === 'sleep' ? this.restQuality() : 1, { move: this.less('END'), damage: this.less('CON'), recover: this.more('WIL') * this.trait('recover'), water: this.trait('water'), energy: this.trait('energy'), bleeding: bled, fever: fever > 0 });
         if (s.body.health === 0)

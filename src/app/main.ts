@@ -478,7 +478,7 @@ function showPanel(name: string, reason = '') {
       })] : []),
       ...(ITEMS[k].dried && sim!.fireNear() && sim!.freshCount(k) ? [act('dry', '말리기', k)] : [])
     ];
-    const note = (k: ItemId) => [sim!.foodNote(k), sim!.freshNote(k), k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : ITEM_NOTE[k] ?? ''].filter(Boolean).join(' ');
+    const note = (k: ItemId) => [sim!.foodNote(k), sim!.freshNote(k), k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : k === 'flashlight' ? (s.battery ? `어두우면 저절로 켜진다. 배터리 약 ${Math.ceil(s.battery / 3_600_000)}시간 남음.` : '배터리가 다 됐다.') : ITEM_NOTE[k] ?? ''].filter(Boolean).join(' ');
     // One item per row (the list scrolls; the footer buttons stay pinned).
     for (const [k, n] of entries) row(`${ITEMS[k].label} ${n}개`, note(k), ...uses(k), button('내려놓기', () => {
       if (sim) toast(sim.drop(k, 1));
