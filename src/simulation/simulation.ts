@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. */
-export const RULES_VERSION = 20;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. */
-export const CONTENT_VERSION = 13;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). */
+export const RULES_VERSION = 21;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. */
+export const CONTENT_VERSION = 14;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -407,7 +407,7 @@ export class Simulation {
     if (full) return [full]; // the thing stays in the world
     (s.removed[chunkKeyAt(e.x, e.y)] ??= {})[e.id] = true;
     this.gain(def.item, 1);
-    return [`${ITEMS[def.item].label} 획득`];
+    return [`${ITEMS[def.item].label} 획득` + (def.tool ? this.useTool(def.tool, a.seq) : '')];
   }
   /** Terminal transition (TDD T06): one outcome, no further commands, time or events. */
   private end(kind: OutcomeKind, cause: string): string {
@@ -467,6 +467,14 @@ export class Simulation {
     if (random(s.config.seed, s.config.runId, 'knapCut', s.elapsedMs) >= p) return '';
     s.injuries = addInjury(s.injuries, hurt('handL', 'cut', this.dirty()));
     return ' 돌을 깨다 왼손을 베였다.';
+  }
+  /** Use a tool of `tag` once: the sturdiest carried one is used; a breakable one may break (run RNG keyed by `key`). */
+  private useTool(tag: string, key: number): string {
+    const s = this.state, item = (Object.keys(s.bag) as ItemId[]).filter(k => ITEMS[k].tags.includes(tag)).sort((a, b) => (ITEMS[a].breakChance ?? 0) - (ITEMS[b].breakChance ?? 0) || a.localeCompare(b))[0];
+    const p = item && ITEMS[item].breakChance;
+    if (!p || random(s.config.seed, s.config.runId, 'toolBreak', key) >= p) return '';
+    this.lose(item, 1);
+    return ` 쓰던 ${ITEMS[item].label}${(ITEMS[item].label.charCodeAt(ITEMS[item].label.length - 1) - 0xac00) % 28 ? '이' : '가'} 부서졌다.`;
   }
   /** Whether a new cut will fester unless dressed (one roll per game ms of the injury, run RNG). */
   private dirty() {
@@ -756,17 +764,18 @@ export class Simulation {
     if (!r || why) return why || '만들 수 없다.';
     // Inputs are consumed only now (cancelling keeps them).
     for (const [item, n] of pickInputs(s.bag, r.inputs)!) this.lose(item, n);
+    const worn = r.tools.map(t => this.useTool(t, s.nextSeq++)).join('');
     if ('item' in r.make) {
       if (noRoom(s.bag, r.make.item, 1, this.limits())) {
         this.put(r.make.item, 1);
         return `${obj(r.label)} 만들었다. 들 자리가 없어 발밑에 두었다.`;
       }
       this.gain(r.make.item, 1);
-      return `${obj(r.label)} 만들었다.` + this.knapCut(id);
+      return `${obj(r.label)} 만들었다.` + this.knapCut(id) + worn;
     }
     const kind: FacilityKind = r.make.facility, seq = s.nextSeq++, at = this.placeSpot();
     this.addPlaced(kind === 'campfire' ? { id: `campfire:${seq}`, kind, ...at, fuelUntilMs: s.elapsedMs + FACILITIES.campfire.burnMs } : { id: `${kind}:${seq}`, kind, ...at });
-    return `${obj(r.label)} 만들었다.`;
+    return `${obj(r.label)} 만들었다.` + worn;
   }
   /** Drop `n` of `item` from the bag where the player stands (instant, GDD G06: stays in the world). */
   drop(item: ItemId, n: number): string {

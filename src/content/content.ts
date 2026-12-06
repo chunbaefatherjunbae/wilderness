@@ -11,7 +11,7 @@ export type FoodDef = { energyMs: number; waterMs: number; durationMs: number; /
 /** returns: the container left after consuming (a bottle stays a bottle: one item, never created or lost). */
 /** pack: storage gear (GDD G06) - extra bag volume and comfortable mass while carried; only the best one counts. */
 /** spoilMs: perishable - each unit spoils this long after it was gathered (State.ages). dried/from: drying at a fire swaps a fresh unit for its dried form. */
-export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId; pack?: { volumeMl: number; comfortG: number }; /** Worn in this slot (State.worn): its mass still counts, its volume does not; effects need it worn. */ wear?: Slot; spoilMs?: number; dried?: ItemId; from?: ItemId };
+export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId; pack?: { volumeMl: number; comfortG: number }; /** Worn in this slot (State.worn): its mass still counts, its volume does not; effects need it worn. */ wear?: Slot; /** Tool wear: chance to break each time it is used as a tool. */ breakChance?: number; spoilMs?: number; dried?: ItemId; from?: ItemId };
 /** [임시] Masses/volumes are P1 placeholders (ROADMAP: provisional in P1, tuned in P2/P5). */
 export const ITEMS: Record<ItemId, ItemDef> = {
   branch: { id: 'branch', label: '나뭇가지', massG: 300, volumeMl: 600, tags: ['wood', 'fuel'] },
@@ -23,7 +23,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   fruit_yellow: { id: 'fruit_yellow', label: '노란 열매', massG: 150, volumeMl: 200, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 }, spoilMs: 172_800_000, dried: 'fruit_yellow_dried' },
   fruit_red_dried: { id: 'fruit_red_dried', label: '말린 붉은 열매', massG: 50, volumeMl: 80, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 120_000 }, from: 'fruit_red' },
   fruit_yellow_dried: { id: 'fruit_yellow_dried', label: '말린 노란 열매', massG: 50, volumeMl: 80, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 120_000 }, from: 'fruit_yellow' },
-  sharp_stone: { id: 'sharp_stone', label: '뗀석기', massG: 250, volumeMl: 150, tags: ['tool', 'cutting'] },
+  // [임시] A knapped edge chips: 20% to break per use as a tool (cutting a bush, building a shelter). The knife keeps.
+  sharp_stone: { id: 'sharp_stone', label: '뗀석기', massG: 250, volumeMl: 150, tags: ['tool', 'cutting'], breakChance: .2 },
   // Starting gear (M5). Each has a rule behind it: bearing (compass), cutting tool (knife), plant ID (guide), treatment (kit).
   compass: { id: 'compass', label: '나침반', massG: 60, volumeMl: 50, tags: ['compass'] },
   knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
@@ -146,6 +147,7 @@ export function validateContent(): string[] {
     if (!(d.massG > 0 && Number.isFinite(d.massG))) errors.push(`item ${key}: 질량은 양수`);
     if (!(d.volumeMl > 0 && Number.isFinite(d.volumeMl))) errors.push(`item ${key}: 부피는 양수`);
     if (d.spoilMs !== undefined && !(Number.isInteger(d.spoilMs) && d.spoilMs > 0)) errors.push(`item ${key}: 상하는 시간은 양의 정수`);
+    if (d.breakChance !== undefined && !(d.breakChance > 0 && d.breakChance < 1)) errors.push(`item ${key}: 부서질 확률은 0과 1 사이`);
     if (d.pack && d.wear !== 'back') errors.push(`item ${key}: 배낭은 등에 착용`);
     if (d.dried && (ITEMS[d.dried]?.from !== d.id || !d.spoilMs || ITEMS[d.dried].spoilMs)) errors.push(`item ${key}: 말린 형태 정의 불일치`);
     if (d.food && ![d.food.energyMs, d.food.waterMs, d.food.durationMs].every(n => Number.isInteger(n) && n >= 0) || d.food?.durationMs === 0) errors.push(`item ${key}: 음식 값은 0 이상의 정수`);

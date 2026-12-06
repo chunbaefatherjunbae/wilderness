@@ -82,11 +82,11 @@ test('craft: reasons first, inputs consumed only on completion, tools kept', () 
   assert.deepEqual(s.bag, { sharp_stone: 1 });
   s.bag = { branch: 8 };
   assert.match(sim.craftProblem('shelter'), /자르는 도구/);
-  s.bag = { branch: 8, sharp_stone: 1 };
+  s.bag = { branch: 8, knife: 1 }; // the knife never breaks (sharp stone wear: tests/tools.test.mjs)
   assert.equal(sim.craftProblem('shelter'), '');
   sim.beginSelf('craft', 'shelter');
   finish(sim, s);
-  assert.deepEqual(s.bag, { sharp_stone: 1 }, 'tool kept, wood used');
+  assert.deepEqual(s.bag, { knife: 1 }, 'tool kept, wood used');
   assert.equal(Object.values(s.placed).flat()[0].kind, 'shelter');
   s.bag = { branch: 8, sharp_stone: 1 };
   assert.match(sim.craftProblem('shelter'), /가깝다/, 'no stacking facilities');

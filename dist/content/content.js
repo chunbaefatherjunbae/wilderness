@@ -10,7 +10,8 @@ export const ITEMS = {
     fruit_yellow: { id: 'fruit_yellow', label: '노란 열매', massG: 150, volumeMl: 200, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 7_200_000, durationMs: 120_000 }, spoilMs: 172_800_000, dried: 'fruit_yellow_dried' },
     fruit_red_dried: { id: 'fruit_red_dried', label: '말린 붉은 열매', massG: 50, volumeMl: 80, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 120_000 }, from: 'fruit_red' },
     fruit_yellow_dried: { id: 'fruit_yellow_dried', label: '말린 노란 열매', massG: 50, volumeMl: 80, tags: ['food', 'fruit'], food: { energyMs: 43_200_000, waterMs: 0, durationMs: 120_000 }, from: 'fruit_yellow' },
-    sharp_stone: { id: 'sharp_stone', label: '뗀석기', massG: 250, volumeMl: 150, tags: ['tool', 'cutting'] },
+    // [임시] A knapped edge chips: 20% to break per use as a tool (cutting a bush, building a shelter). The knife keeps.
+    sharp_stone: { id: 'sharp_stone', label: '뗀석기', massG: 250, volumeMl: 150, tags: ['tool', 'cutting'], breakChance: .2 },
     // Starting gear (M5). Each has a rule behind it: bearing (compass), cutting tool (knife), plant ID (guide), treatment (kit).
     compass: { id: 'compass', label: '나침반', massG: 60, volumeMl: 50, tags: ['compass'] },
     knife: { id: 'knife', label: '나이프', massG: 150, volumeMl: 120, tags: ['tool', 'cutting'] },
@@ -130,6 +131,8 @@ export function validateContent() {
             errors.push(`item ${key}: 부피는 양수`);
         if (d.spoilMs !== undefined && !(Number.isInteger(d.spoilMs) && d.spoilMs > 0))
             errors.push(`item ${key}: 상하는 시간은 양의 정수`);
+        if (d.breakChance !== undefined && !(d.breakChance > 0 && d.breakChance < 1))
+            errors.push(`item ${key}: 부서질 확률은 0과 1 사이`);
         if (d.pack && d.wear !== 'back')
             errors.push(`item ${key}: 배낭은 등에 착용`);
         if (d.dried && (ITEMS[d.dried]?.from !== d.id || !d.spoilMs || ITEMS[d.dried].spoilMs))
