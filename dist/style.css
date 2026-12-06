@@ -45,10 +45,12 @@ input::placeholder{color:#5e5840}
 #cone{position:absolute;inset:0}
 #rain{position:absolute;inset:-40px;pointer-events:none;opacity:0;transition:opacity 2s}
 #rain[data-sky=cloudy]{opacity:1;background:#1a24300f}
-#rain[data-sky=rain],#rain[data-sky=storm]{opacity:1;background-image:repeating-linear-gradient(105deg,transparent 0 9px,#c6d4e044 9px 10px,transparent 10px 23px),repeating-linear-gradient(105deg,transparent 0 17px,#c6d4e02a 17px 18px,transparent 18px 31px);background-size:62px 140px,90px 200px;animation:rain .45s linear infinite}
-#rain[data-sky=storm]{background-color:#0a121c40;animation-duration:.28s}
+/* Owner pack rain/storm frames (64px tileable), drawn at 3x and stepped through the three frames while falling. */
+#rain[data-sky=rain],#rain[data-sky=storm]{opacity:.7;background:url(art/fx/rain_01.png) 0 0/192px;image-rendering:pixelated;animation:rain .45s steps(3) infinite}
+#rain[data-sky=storm]{background-image:url(art/fx/storm_01.png);background-color:#0a121c40;animation-name:storm;animation-duration:.3s}
 #game:has(#overlay:not([hidden])) #rain{animation-play-state:paused}
-@keyframes rain{to{background-position:-36px 140px,-52px 200px}}
+@keyframes rain{0%{background-image:url(art/fx/rain_01.png);background-position:0 0}33%{background-image:url(art/fx/rain_02.png);background-position:-12px 64px}66%{background-image:url(art/fx/rain_03.png);background-position:-24px 128px}100%{background-image:url(art/fx/rain_01.png);background-position:-36px 192px}}
+@keyframes storm{0%{background-image:url(art/fx/storm_01.png);background-position:0 0}33%{background-image:url(art/fx/storm_02.png);background-position:-18px 64px}66%{background-image:url(art/fx/storm_03.png);background-position:-36px 128px}100%{background-image:url(art/fx/storm_01.png);background-position:-54px 192px}}
 @media(prefers-reduced-motion:reduce){#rain{animation:none!important}button:active:not(:disabled){transform:none}}
 
 /* HUD: a canvas tag clipped to the corner of the screen. */
@@ -59,6 +61,15 @@ input::placeholder{color:#5e5840}
 .clock #time{font-size:15px;font-weight:700}
 .clock small{grid-column:span 2;color:var(--pencil);font-size:12px}
 .clock #symptoms{color:var(--blood);font-weight:700}
+/* Owner pack 12x12 icons (light monochrome): darkened to ink on the canvas sheet, kept pixel-sharp. */
+#time[data-icon]::before,#terrain[data-icon]::before,.sym[data-icon]::before{content:'';display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px;background-position:center;background-size:12px;background-repeat:no-repeat;image-rendering:pixelated;filter:brightness(0);opacity:.72}
+.sym[data-icon]::before{filter:brightness(0) sepia(1) saturate(6) hue-rotate(-30deg) brightness(.5);opacity:1}
+[data-icon=time_day]::before{background-image:url(art/ui/time_day.png)}[data-icon=time_night]::before{background-image:url(art/ui/time_night.png)}
+[data-icon=weather_clear]::before{background-image:url(art/ui/weather_clear.png)}[data-icon=weather_cloudy]::before{background-image:url(art/ui/weather_cloudy.png)}
+[data-icon=weather_rain]::before{background-image:url(art/ui/weather_rain.png)}[data-icon=weather_storm]::before{background-image:url(art/ui/weather_storm.png)}
+[data-icon=thirst]::before{background-image:url(art/ui/thirst.png)}[data-icon=hunger]::before{background-image:url(art/ui/hunger.png)}[data-icon=fatigue]::before{background-image:url(art/ui/fatigue.png)}
+[data-icon=poison]::before{background-image:url(art/ui/poison.png)}[data-icon=temp]::before{background-image:url(art/ui/temp.png)}[data-icon=wet]::before{background-image:url(art/ui/wet.png)}
+[data-icon=hp]::before{background-image:url(art/ui/hp.png)}[data-icon=injury]::before{background-image:url(art/ui/injury.png)}
 #sleeping{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);background:var(--canvas);color:var(--ink);padding:8px 16px;font-size:13px;font-weight:700;box-shadow:var(--notch),4px 5px 0 0 #0000004d}
 .topright{display:flex;gap:10px;align-items:center;pointer-events:auto}
 #saveStatus:not([data-state=error]){display:none}

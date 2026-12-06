@@ -37,7 +37,11 @@
 
 > Generate one isolated original SPRITE for a pixel-art rainforest survival game, of a realistic adult civilian field explorer standing at rest facing screen-down (south). IMPORTANT: orthographic TOP-DOWN three-quarter view looking downward at roughly a 55-degree depression angle, show substantially more top of short dark hair and shoulders/backpack than face, foreshorten the torso/legs naturally. Absolutely no eye-level portrait and no stylized big head; use realistically small head clustered within 4–5 logic pixels, narrow build, open space between planted hiking boots, arms at sides. Single 24 × 36 logical pixel frame, character around 14 pixels wide and 30 tall, rendered enlarged as strict flat pixel clusters with hard stepped edges, roughly 12 colors. Medium-light dusty khaki short-sleeved shirt, dark brown-grey trousers and boots, small olive backpack behind the shoulders, warm subdued skin. Soft upper-left lighting. Clear silhouette at 1×, transparent background, no gradients, no highlights outside the silhouette, no glow, no halo, no cast shadow, no other objects, no text, no weapon. The whole figure is visible.
 
-## Option A (소유자 제작, 2026-12-06)
+## Part 1 핵심 묶음 (소유자 제작, 2026-12-06, 현재 사용)
+
+[art/source/owner_part1](source/owner_part1)의 185장(탐사대원 8방향 서기·걷기 24×36, 지형 9종 32/64px 무늬 타일과 경계 덮개 48장, 나무 6·수풀 5·소품 5, 시설·지형지물 12종, 효과 30장, 12×12 UI 아이콘 16장, 미리보기 2장, `anchors.json`)은 프로젝트 소유자가 직접 만든 그림이다(사용자 확인 2026-12-06, "내가 만들었어"). [build-wilderness.mjs](direction/build-wilderness.mjs)가 아틀라스(`public/art/woodland.png/json`)로 묶고, UI 아이콘은 `public/art/ui`, 비·폭우 프레임은 `public/art/fx`로 복사한다. 파생은 좌우 반전과 열매 덤불의 약한 색 변형뿐. 쓰지 않는 것: 32px 무늬 타일(64px 타일의 사분면을 씀), 경계 덮개의 안쪽 모서리(corner_in, 두 변 조합으로 대신), 밤 어둠·손전등 빛(기존 시야 그림자가 규칙과 맞물려 있어 유지), 발자국·반짝임(붙일 자리 미정).
+
+## Option A (소유자 제작, 2026-12-06, 이제 쓰지 않음)
 
 [art/source/option_a](source/option_a)의 16장(캐릭터 앞·뒤 24×36, 활엽수 84×94, 섬유 수풀 36×36, 돌 10×8, 나뭇가지 22×10, 숲 바닥 64×64 2종과 32×32 사분면)은 프로젝트 소유자가 직접 만든 그림이다(사용자 확인 2026-12-06). 기준점·충돌 힌트는 같은 폴더의 `anchors.json`.
 [build-wilderness.mjs](direction/build-wilderness.mjs)가 이 그림으로 `public/art/woodland.png/json`을 만들고, 없는 그림을 같은 팔레트·픽셀 크기로 파생한다: 캐릭터 옆모습(픽셀 배치)·걷기 프레임(다리 1px 들기)·대각선(앞·뒤 재사용)·좌우 반전, 나무·수풀·돌·나뭇가지 색 변형, 열매 덤불(섬유 수풀 아래쪽 + 열매), 숲 외 지형 바닥(숲 바닥 명도→색 램프). 파생 그림은 임시이며 소유자 그림이 오면 교체한다.

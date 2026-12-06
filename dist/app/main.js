@@ -905,6 +905,9 @@ function doAction(id, kind) {
     toast(sim.begin(id, k));
     updateHud();
 }
+/** Pack UI icon (public/art/ui) for a symptom word. */
+const symptomIcon = (t) => /갈증|탈수/.test(t) ? 'thirst' : /허기|기력/.test(t) ? 'hunger' : /피로|탈진/.test(t) ? 'fatigue' : /배탈/.test(t) ? 'poison'
+    : /저체온|오한/.test(t) ? 'temp' : /젖음/.test(t) ? 'wet' : /쇠약|의식/.test(t) ? 'hp' : 'injury';
 function updateHud() {
     if (!sim)
         return;
@@ -914,9 +917,14 @@ function updateHud() {
     const t = sim.world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE));
     el('terrain').textContent = ({ forest: '밀림', clearing: '개활지', water: '물', ford: '얕은 물길', mud: '습지', rock: '암석', ridge: '고지대', sea: '바다', sand: '모래톱' })[t] + ', ' + WEATHER.label[sim.weather()] + (sim.sheltered() ? ', 쉼터 안' : '');
     el('count').textContent = String(Object.values(s.bag).reduce((a, b) => a + b, 0));
-    const sym = sim.symptoms().slice(0, 2).join(', '), symEl = el('symptoms');
-    symEl.textContent = sym;
+    const syms = sim.symptoms().slice(0, 2), sym = syms.join(', '), symEl = el('symptoms');
+    if (symEl.dataset.k !== sym) {
+        symEl.dataset.k = sym; // rebuilt only on change (updateHud runs every frame)
+        symEl.replaceChildren(...syms.map((t, i) => { const sp = Object.assign(document.createElement('span'), { textContent: t + (i < syms.length - 1 ? ', ' : ''), className: 'sym' }); sp.dataset.icon = symptomIcon(t); return sp; }));
+    }
     symEl.hidden = !sym;
+    el('time').dataset.icon = sim.night() ? 'time_night' : 'time_day';
+    el('terrain').dataset.icon = 'weather_' + sim.weather();
     el('sleeping').hidden = !compressed(s.action);
     const e = actionPointer !== null ? sim.targetById(actionTarget) : sim.target();
     const target = el('target');

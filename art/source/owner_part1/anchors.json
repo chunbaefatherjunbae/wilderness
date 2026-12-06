@@ -1,0 +1,1584 @@
+{
+  "project": "PROJECT WILDERNESS",
+  "pack": "Part 1 — Core A-Spec (8-Dir Explorer, 9 Terrains + Transitions, Trees/Bushes/Props, 12 Facilities, Effects, 12x12 UI Icons)",
+  "logical_tile_size": [
+    32,
+    32
+  ],
+  "character_size": [
+    24,
+    36
+  ],
+  "rules": {
+    "filter_mode": "Point / Nearest-Neighbor",
+    "opaque_sprites_alpha": "0 or 255 (strict binary)",
+    "effects_alpha": "Translucent RGBA (0..255) for blending overlays/particles",
+    "ui_icons": "12x12 monochrome (#E4E8DC) ready for runtime tinting",
+    "pivot_convention": "0-indexed [x, y] exact ground contact coordinate for Y-sorting"
+  },
+  "assets": {
+    "characters/explorer_8dir/explorer_south_idle.png": {
+      "category": "character_explorer",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_southeast_idle.png": {
+      "category": "character_explorer",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_east_idle.png": {
+      "category": "character_explorer",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_northeast_idle.png": {
+      "category": "character_explorer",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_north_idle.png": {
+      "category": "character_explorer",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_south_walk_01.png": {
+      "category": "character_explorer",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_southeast_walk_01.png": {
+      "category": "character_explorer",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_east_walk_01.png": {
+      "category": "character_explorer",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_northeast_walk_01.png": {
+      "category": "character_explorer",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_north_walk_01.png": {
+      "category": "character_explorer",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_south_walk_02.png": {
+      "category": "character_explorer",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_southeast_walk_02.png": {
+      "category": "character_explorer",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_east_walk_02.png": {
+      "category": "character_explorer",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_northeast_walk_02.png": {
+      "category": "character_explorer",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_north_walk_02.png": {
+      "category": "character_explorer",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_west_idle.png": {
+      "category": "character_explorer",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_west_walk_01.png": {
+      "category": "character_explorer",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_west_walk_02.png": {
+      "category": "character_explorer",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_southwest_idle.png": {
+      "category": "character_explorer",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_southwest_walk_01.png": {
+      "category": "character_explorer",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_southwest_walk_02.png": {
+      "category": "character_explorer",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_northwest_idle.png": {
+      "category": "character_explorer",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_northwest_walk_01.png": {
+      "category": "character_explorer",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "characters/explorer_8dir/explorer_northwest_walk_02.png": {
+      "category": "character_explorer",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "nature/trees/tree_broadleaf_01.png": {
+      "category": "tree",
+      "size": [
+        84,
+        94
+      ],
+      "anchor": [
+        41,
+        92
+      ]
+    },
+    "nature/bushes/bush_fiber_01.png": {
+      "category": "bush_fiber",
+      "size": [
+        36,
+        36
+      ],
+      "anchor": [
+        19,
+        34
+      ]
+    },
+    "props/item_stone_01.png": {
+      "category": "prop_item",
+      "size": [
+        10,
+        8
+      ],
+      "anchor": [
+        5,
+        6
+      ]
+    },
+    "props/item_twig_01.png": {
+      "category": "prop_item",
+      "size": [
+        22,
+        10
+      ],
+      "anchor": [
+        9,
+        8
+      ]
+    },
+    "nature/trees/tree_broadleaf_02.png": {
+      "category": "tree",
+      "size": [
+        86,
+        94
+      ],
+      "anchor": [
+        42,
+        92
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -8,
+          -6
+        ],
+        "size": [
+          16,
+          7
+        ]
+      }
+    },
+    "nature/trees/tree_broadleaf_03.png": {
+      "category": "tree",
+      "size": [
+        88,
+        94
+      ],
+      "anchor": [
+        45,
+        92
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -8,
+          -6
+        ],
+        "size": [
+          16,
+          7
+        ]
+      }
+    },
+    "nature/trees/tree_palm_01.png": {
+      "category": "tree",
+      "size": [
+        76,
+        98
+      ],
+      "anchor": [
+        56,
+        96
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -8,
+          -6
+        ],
+        "size": [
+          16,
+          7
+        ]
+      }
+    },
+    "nature/trees/tree_palm_02.png": {
+      "category": "tree",
+      "size": [
+        76,
+        98
+      ],
+      "anchor": [
+        54,
+        96
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -8,
+          -6
+        ],
+        "size": [
+          16,
+          7
+        ]
+      }
+    },
+    "nature/trees/tree_tall_01.png": {
+      "category": "tree",
+      "size": [
+        54,
+        104
+      ],
+      "anchor": [
+        26,
+        102
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -8,
+          -6
+        ],
+        "size": [
+          16,
+          7
+        ]
+      }
+    },
+    "nature/bushes/bush_fiber_02.png": {
+      "category": "bush_fiber",
+      "size": [
+        38,
+        34
+      ],
+      "anchor": [
+        20,
+        32
+      ]
+    },
+    "nature/bushes/bush_fiber_03.png": {
+      "category": "bush_fiber",
+      "size": [
+        36,
+        36
+      ],
+      "anchor": [
+        18,
+        34
+      ]
+    },
+    "nature/bushes/bush_berry_red.png": {
+      "category": "bush_berry_red",
+      "size": [
+        36,
+        30
+      ],
+      "anchor": [
+        17,
+        28
+      ]
+    },
+    "nature/bushes/bush_berry_yellow.png": {
+      "category": "bush_berry_yellow",
+      "size": [
+        36,
+        30
+      ],
+      "anchor": [
+        17,
+        28
+      ]
+    },
+    "props/prop_dropped_pile.png": {
+      "category": "prop_dropped_pile",
+      "size": [
+        30,
+        22
+      ],
+      "anchor": [
+        16,
+        20
+      ]
+    },
+    "props/item_stone_02.png": {
+      "category": "prop_item",
+      "size": [
+        12,
+        9
+      ],
+      "anchor": [
+        6,
+        7
+      ]
+    },
+    "props/item_twig_02.png": {
+      "category": "prop_item",
+      "size": [
+        22,
+        10
+      ],
+      "anchor": [
+        9,
+        8
+      ]
+    },
+    "facilities/campfire_off.png": {
+      "category": "facility_campfire",
+      "size": [
+        38,
+        42
+      ],
+      "anchor": [
+        19,
+        36
+      ]
+    },
+    "facilities/campfire_lit_01.png": {
+      "category": "facility_campfire",
+      "size": [
+        38,
+        42
+      ],
+      "anchor": [
+        19,
+        36
+      ]
+    },
+    "facilities/campfire_lit_02.png": {
+      "category": "facility_campfire",
+      "size": [
+        38,
+        42
+      ],
+      "anchor": [
+        19,
+        36
+      ]
+    },
+    "facilities/campfire_lit_03.png": {
+      "category": "facility_campfire",
+      "size": [
+        38,
+        42
+      ],
+      "anchor": [
+        19,
+        36
+      ]
+    },
+    "facilities/shelter.png": {
+      "category": "facility_shelter",
+      "size": [
+        78,
+        60
+      ],
+      "anchor": [
+        29,
+        58
+      ]
+    },
+    "facilities/branch_bed.png": {
+      "category": "facility_bed",
+      "size": [
+        54,
+        34
+      ],
+      "anchor": [
+        31,
+        32
+      ]
+    },
+    "facilities/ruins_01.png": {
+      "category": "landmark_ruins",
+      "size": [
+        76,
+        62
+      ],
+      "anchor": [
+        58,
+        60
+      ]
+    },
+    "facilities/ruins_02.png": {
+      "category": "landmark_ruins",
+      "size": [
+        62,
+        58
+      ],
+      "anchor": [
+        45,
+        56
+      ]
+    },
+    "facilities/overlook_rock.png": {
+      "category": "landmark_overlook",
+      "size": [
+        76,
+        58
+      ],
+      "anchor": [
+        30,
+        56
+      ]
+    },
+    "facilities/abandoned_camp.png": {
+      "category": "landmark_camp",
+      "size": [
+        78,
+        56
+      ],
+      "anchor": [
+        39,
+        54
+      ]
+    },
+    "facilities/expedition_camp.png": {
+      "category": "landmark_basecamp",
+      "size": [
+        92,
+        68
+      ],
+      "anchor": [
+        64,
+        66
+      ]
+    },
+    "facilities/rescue_signal.png": {
+      "category": "landmark_rescue",
+      "size": [
+        38,
+        62
+      ],
+      "anchor": [
+        20,
+        60
+      ]
+    },
+    "tiles/32px_seamless/tile_clearing_01.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_clearing_01.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_clearing_02.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_clearing_02.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_water_01.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_water_01.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_water_02.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_water_02.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_shallow_01.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_shallow_01.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_shallow_02.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_shallow_02.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_mud_01.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_mud_01.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_mud_02.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_mud_02.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_rock_01.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_rock_01.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_rock_02.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_rock_02.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_ridge_01.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_ridge_01.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_ridge_02.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_ridge_02.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_ocean_01.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_ocean_01.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_ocean_02.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_ocean_02.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_sand_01.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_sand_01.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "tiles/32px_seamless/tile_sand_02.png": {
+      "category": "ground_tile",
+      "size": [
+        32,
+        32
+      ],
+      "seamless": true
+    },
+    "tiles/64px_seamless/tile_sand_02.png": {
+      "category": "ground_tile",
+      "size": [
+        64,
+        64
+      ],
+      "seamless": true
+    },
+    "effects/fx_rain_01.png": {
+      "category": "effect",
+      "size": [
+        64,
+        64
+      ],
+      "notes": "Tileable jungle rain overlay frame"
+    },
+    "effects/fx_rain_02.png": {
+      "category": "effect",
+      "size": [
+        64,
+        64
+      ],
+      "notes": "Tileable jungle rain overlay frame"
+    },
+    "effects/fx_rain_03.png": {
+      "category": "effect",
+      "size": [
+        64,
+        64
+      ],
+      "notes": "Tileable jungle rain overlay frame"
+    },
+    "effects/fx_storm_01.png": {
+      "category": "effect",
+      "size": [
+        64,
+        64
+      ],
+      "notes": "Tileable heavy storm rain + mist frame"
+    },
+    "effects/fx_storm_02.png": {
+      "category": "effect",
+      "size": [
+        64,
+        64
+      ],
+      "notes": "Tileable heavy storm rain + mist frame"
+    },
+    "effects/fx_storm_03.png": {
+      "category": "effect",
+      "size": [
+        64,
+        64
+      ],
+      "notes": "Tileable heavy storm rain + mist frame"
+    },
+    "effects/fx_smoke_01.png": {
+      "category": "effect",
+      "size": [
+        24,
+        32
+      ],
+      "notes": "Campfire smoke puff frame"
+    },
+    "effects/fx_smoke_02.png": {
+      "category": "effect",
+      "size": [
+        24,
+        32
+      ],
+      "notes": "Campfire smoke puff frame"
+    },
+    "effects/fx_smoke_03.png": {
+      "category": "effect",
+      "size": [
+        24,
+        32
+      ],
+      "notes": "Campfire smoke puff frame"
+    },
+    "effects/fx_smoke_04.png": {
+      "category": "effect",
+      "size": [
+        24,
+        32
+      ],
+      "notes": "Campfire smoke puff frame"
+    },
+    "effects/fx_spark_01.png": {
+      "category": "effect",
+      "size": [
+        16,
+        20
+      ],
+      "notes": "Campfire spark particle frame"
+    },
+    "effects/fx_spark_02.png": {
+      "category": "effect",
+      "size": [
+        16,
+        20
+      ],
+      "notes": "Campfire spark particle frame"
+    },
+    "effects/fx_spark_03.png": {
+      "category": "effect",
+      "size": [
+        16,
+        20
+      ],
+      "notes": "Campfire spark particle frame"
+    },
+    "effects/fx_spark_04.png": {
+      "category": "effect",
+      "size": [
+        16,
+        20
+      ],
+      "notes": "Campfire spark particle frame"
+    },
+    "effects/fx_splash_01.png": {
+      "category": "effect",
+      "size": [
+        24,
+        16
+      ],
+      "notes": "Water splash/ripple animation frame"
+    },
+    "effects/fx_splash_02.png": {
+      "category": "effect",
+      "size": [
+        24,
+        16
+      ],
+      "notes": "Water splash/ripple animation frame"
+    },
+    "effects/fx_splash_03.png": {
+      "category": "effect",
+      "size": [
+        24,
+        16
+      ],
+      "notes": "Water splash/ripple animation frame"
+    },
+    "effects/fx_night_darkness.png": {
+      "category": "effect",
+      "size": [
+        128,
+        128
+      ],
+      "notes": "Night darkness overlay & radial vignette"
+    },
+    "effects/fx_light_campfire.png": {
+      "category": "effect",
+      "size": [
+        128,
+        128
+      ],
+      "notes": "Warm radial lightmap for lit campfire"
+    },
+    "effects/fx_light_flashlight.png": {
+      "category": "effect",
+      "size": [
+        128,
+        128
+      ],
+      "notes": "Directional flashlight cone beam facing East"
+    },
+    "effects/fx_footprint_pair.png": {
+      "category": "effect",
+      "size": [
+        12,
+        12
+      ],
+      "notes": "Boot footprint decal"
+    },
+    "effects/fx_blood_01.png": {
+      "category": "effect",
+      "size": [
+        16,
+        16
+      ],
+      "notes": "Restrained blood drop decal 1"
+    },
+    "effects/fx_blood_02.png": {
+      "category": "effect",
+      "size": [
+        16,
+        16
+      ],
+      "notes": "Restrained blood drop decal 2"
+    },
+    "effects/fx_sparkle_01.png": {
+      "category": "effect",
+      "size": [
+        16,
+        8
+      ],
+      "notes": "Sparkle frame 1"
+    },
+    "effects/fx_sparkle_02.png": {
+      "category": "effect",
+      "size": [
+        16,
+        8
+      ],
+      "notes": "Sparkle frame 2"
+    },
+    "effects/fx_sparkle_03.png": {
+      "category": "effect",
+      "size": [
+        16,
+        8
+      ],
+      "notes": "Sparkle frame 3"
+    },
+    "effects/fx_zzz_01.png": {
+      "category": "effect",
+      "size": [
+        16,
+        16
+      ],
+      "notes": "Sleeping Zzz frame 1"
+    },
+    "effects/fx_zzz_02.png": {
+      "category": "effect",
+      "size": [
+        16,
+        16
+      ],
+      "notes": "Sleeping Zzz frame 2"
+    },
+    "effects/fx_zzz_03.png": {
+      "category": "effect",
+      "size": [
+        16,
+        16
+      ],
+      "notes": "Sleeping Zzz frame 3"
+    },
+    "effects/fx_alert_exclamation.png": {
+      "category": "effect",
+      "size": [
+        12,
+        16
+      ],
+      "notes": "Alert '!' indicator"
+    },
+    "ui_icons_12px/ui_hp.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_hunger.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_thirst.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_fatigue.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_temp.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_wet.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_injury.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_poison.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_weather_clear.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_weather_cloudy.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_weather_rain.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_weather_storm.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_time_day.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_time_night.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_map_pin.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    },
+    "ui_icons_12px/ui_compass.png": {
+      "category": "ui_icon_12px",
+      "size": [
+        12,
+        12
+      ],
+      "monochrome": true
+    }
+  }
+}

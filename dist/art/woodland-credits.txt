@@ -1,12 +1,13 @@
-Woodland atlas (woodland.png / woodland.json): artwork made by the project owner (Option A, unified pixel density,
-art/source/option_a). Sprites not in that set (bush/item colour variants,
-fruit shrubs, non-forest ground tiles, floor.png for the title screen) are derived from it by art/direction/build-wilderness.mjs.
+Woodland atlas (woodland.png / woodland.json), UI icons (art/ui) and rain/storm frames (art/fx): artwork made by the
+project owner (Part 1 core pack, 2026-12-06, art/source/owner_part1): the explorer in 8 directions, the 9 ground
+terrains and their transition overlays, trees, bushes, props, facilities and landmarks, effects and 12x12 UI icons.
+Mirrored and lightly tinted variants are made from it by art/direction/build-wilderness.mjs.
+The owner's earlier Option A set (art/source/option_a) is kept as source but no longer used.
 The previous woodland atlas adapted from Stephen Challener (Redshrike) / Open Surge (CC BY 3.0) is no longer used here;
 its source and credits stay in art/direction for the art=pilot comparison build.
 
-SpriteCook-generated temporary art (2026-12-06, https://spritecook.ai, AI image generation): the broadleaf tree
-(entity:tree*, replaces the owner's tree), coastal palm (entity:palm*), crash wreck (entity:wreck), boar (animal:boar)
-the expedition mate lying/sitting (mate:down, mate:sit) and the explorer (person:*, from a four-view sheet,
-replacing the owner's explorer frames). Sources and asset ids: art/source/spritecook.
+SpriteCook-generated temporary art (2026-12-06, https://spritecook.ai, AI image generation) still used for what the
+owner pack does not cover: the crash wreck (entity:wreck), boar (animal:boar) and the expedition mate lying/sitting
+(mate:down, mate:sit). Sources and asset ids: art/source/spritecook.
 SpriteCook Terms (effective 2026-11-12) section 6 allow using, reproducing and distributing generated outputs;
 commercial use on every plan, no credit required. Recorded here for transparency.

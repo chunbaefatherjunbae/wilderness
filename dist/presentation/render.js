@@ -1,4 +1,4 @@
-import { EDGE_TERRAINS, forestEdge } from './woodland.js';
+import { EDGE_PIECES, EDGE_RULES, groundEdge, validEdgeMask } from './woodland.js';
 import * as Phaser from 'phaser';
 import { TILE, CHUNK, CHUNKS, isRemoved } from '../world/world.js';
 import { random } from '../core/rng.js';
@@ -303,7 +303,9 @@ const TERRAINS = ['forest', 'clearing', 'water', 'ford', 'mud', 'rock', 'ridge',
 const VARIANTS = 8;
 const PILOT = 'art-pilot', WOODLAND = 'woodland';
 const TILE_COLUMNS = TERRAINS.length * VARIANTS;
-const edgeIndex = (terrain, mask) => TILE_COLUMNS + EDGE_TERRAINS.indexOf(terrain) * 15 + mask - 1;
+// Edge tiles after the ground: 256 slots per edge rule (mask 1-255; only valid masks are drawn).
+const edgeIndex = (rule, mask) => TILE_COLUMNS + rule * 256 + mask;
+const EDGE_ROWS = Math.ceil(EDGE_RULES.length * 256 / TILE_COLUMNS);
 // Scale baseline (Option A art, 2026-12-06): every sprite and tile is drawn at one pixel density (1 art px = 1 world
 // unit); the camera zooms instead (camera.targetZoom), so nothing is scaled per sprite.
 /** Eases an alpha toward shown (1) or hidden (0) a little each frame. */
@@ -349,6 +351,7 @@ export class Renderer {
     placed = new Map();
     animals = new Map();
     mate;
+    fx = new Map();
     shade = document.createElement('div');
     /** Darkens what the explorer is not facing (visual only; perception rules are unchanged). */
     cone = document.createElement('div');
@@ -405,7 +408,7 @@ export class Renderer {
         const floor = frame(PILOT_FLOOR, TILE, TILE);
         this.pilotTree = !!frame(PILOT_TREE, 72, 72);
         this.pilotPerson = !!frame(PILOT_PERSON, 24, 36);
-        const strip = bitmap(TILE * TILE_COLUMNS, TILE * (this.forestTiles ? 3 : 1), c => {
+        const strip = bitmap(TILE * TILE_COLUMNS, TILE * (this.forestTiles ? 1 + EDGE_ROWS : 1), c => {
             TERRAINS.forEach((t, ti) => {
                 for (let v = 0; v < VARIANTS; v++) {
                     const x = (ti * VARIANTS + v) * TILE;
@@ -421,25 +424,25 @@ export class Renderer {
             });
             if (!this.forestTiles)
                 return;
-            const forest = c.getImageData(0, 0, TILE, TILE);
-            for (const terrain of EDGE_TERRAINS) {
-                const ground = c.getImageData(TERRAINS.indexOf(terrain) * VARIANTS * TILE, 0, TILE, TILE);
-                for (let mask = 1; mask < 16; mask++) {
-                    const edge = new ImageData(new Uint8ClampedArray(forest.data), TILE, TILE);
-                    for (let y = 0; y < TILE; y++)
-                        for (let x = 0; x < TILE; x++) {
-                            const distances = [y, TILE - 1 - x, TILE - 1 - y, x];
-                            const distance = Math.min(...distances.filter((_, side) => mask & (1 << side)));
-                            const reach = 3 + (x * 11 + y * 7) % 4;
-                            if (distance >= reach)
-                                continue;
-                            const i = (y * TILE + x) * 4;
-                            edge.data.set(ground.data.subarray(i, i + 4), i);
-                        }
-                    const index = edgeIndex(terrain, mask);
-                    c.putImageData(edge, (index % TILE_COLUMNS) * TILE, Math.floor(index / TILE_COLUMNS) * TILE);
+            // Edge tiles: the terrain's first ground tile with the neighbour's fringe pieces drawn over it.
+            const atlasImage = this.woodland.get('tile:forest:0').source.image;
+            EDGE_RULES.forEach(({ base: terrain, set }, rule) => {
+                const base = TERRAINS.indexOf(terrain) * VARIANTS * TILE;
+                if (!EDGE_PIECES.every(piece => this.woodland.has(`edge:${set}:${piece}`)))
+                    return;
+                for (let mask = 1; mask < 256; mask++) {
+                    if (!validEdgeMask(mask))
+                        continue;
+                    const index = edgeIndex(rule, mask), x = (index % TILE_COLUMNS) * TILE, y = Math.floor(index / TILE_COLUMNS) * TILE;
+                    c.drawImage(c.canvas, base, 0, TILE, TILE, x, y, TILE, TILE);
+                    EDGE_PIECES.forEach((piece, bit) => {
+                        if (!(mask & (1 << bit)))
+                            return;
+                        const f = this.woodland.get(`edge:${set}:${piece}`);
+                        c.drawImage(atlasImage, f.cutX, f.cutY, TILE, TILE, x, y, TILE, TILE);
+                    });
                 }
-            }
+            });
         });
         scene.textures.addCanvas('tiles', strip);
         scene.textures.addCanvas('ring', ringBitmap());
@@ -469,10 +472,10 @@ export class Renderer {
             const row = [];
             for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
                 const terrain = world.terrain(x, y);
-                const edge = this.forestTiles && terrain === 'forest' ? forestEdge(world, x, y) : undefined;
+                const edge = this.forestTiles ? groundEdge(world, x, y) : undefined;
                 // Atlas ground: the quadrant follows the tile position (seamless 64px pattern); the calmer floor 02 covers ~30% of 2×2 blocks.
                 const v = this.forestTiles ? x % 2 + (y % 2) * 2 + (random(world.seed, 'tile', x >> 1, y >> 1) < .3 ? 4 : 0) : Math.floor(random(world.seed, 'tile', x, y) * VARIANTS);
-                row.push(edge ? edgeIndex(edge.terrain, edge.mask) : TERRAINS.indexOf(terrain) * VARIANTS + v);
+                row.push(edge ? edgeIndex(edge.rule, edge.mask) : TERRAINS.indexOf(terrain) * VARIANTS + v);
             }
             data.push(row);
         }
@@ -485,7 +488,7 @@ export class Renderer {
             const tree = e.kind === 'tree' || e.kind === 'palm', look = tree ? treeLook(e) : undefined;
             const key = e.kind === 'basecamp' && this.air ? 'entity:wreck' : `entity:${e.kind}${e.variant}`;
             const pilot = this.pilotTree && key === PILOT_TREE;
-            const artKey = this.woodland?.has(key) ? key : undefined;
+            const artKey = this.woodland?.has(key) ? key : this.woodland?.has(`entity:${e.kind}0`) ? `entity:${e.kind}0` : undefined;
             const art = artKey ? this.woodland.get(artKey) : undefined;
             if (!pilot && !art && !scene.textures.exists(key))
                 scene.textures.addCanvas(key, key === 'entity:wreck' ? wreckSprite() : sprite(e));
@@ -617,8 +620,9 @@ export class Renderer {
             this.player.setTexture(woodland ? WOODLAND : pilot ? PILOT : pose, woodland ? woodlandPose : pilot ? pose : undefined).setOrigin(0);
             const f = this.player.frame, ax = woodland ? f.pivotX * f.width : 12, ay = woodland ? f.pivotY * f.height : 31;
             this.player.setPosition(Math.round(p.x - ax), Math.round(p.y - ay)).setDepth(p.y);
-            this.syncPlaced(sim);
+            this.syncPlaced(sim, frame);
             this.syncAnimals(sim);
+            this.effects(sim, p, walking, frame, span);
             const mate = sim.mateSpot();
             if (mate) {
                 // The expedition mate: lying down (sitting up once tended), greyed when dead. Without the atlas art, the explorer figure turned on its side.
@@ -634,7 +638,11 @@ export class Renderer {
             }
             const site = s.rescue.phase === 'window' ? sim.site() : undefined;
             this.marker?.setVisible(!!site);
-            if (site)
+            if (site && this.woodland?.has('entity:rescue0')) {
+                const m = this.marker.setTexture(WOODLAND, 'entity:rescue0').setOrigin(0), f = m.frame;
+                m.setPosition(Math.round(site.x - f.pivotX * f.width), Math.round(site.y - f.pivotY * f.height)).setDepth(site.y);
+            }
+            else if (site)
                 this.marker?.setPosition(Math.round(site.x - 24), Math.round(site.y - 30)).setDepth(site.y);
             this.ring.setVisible(!!target);
             if (target)
@@ -660,7 +668,51 @@ export class Renderer {
                 this.animals.delete(id);
             }
     }
-    syncPlaced(sim) {
+    /**
+     * Translucent effects from the pack (visual only): lit fires glow, smoke and spark; Zzz over a resting explorer;
+     * '!' over a boar that noticed you; splashes when walking in water; a drip of blood while bleeding.
+     */
+    effects(sim, p, walking, now, span) {
+        const used = new Set(), s = sim.state;
+        const show = (id, key, x, y, depth, alpha = 1, add = false) => {
+            if (!this.woodland?.has(key))
+                return;
+            used.add(id);
+            const im = this.fx.get(id) ?? this.scene.add.image(0, 0, WOODLAND, key).setBlendMode(add ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL);
+            const f = im.setTexture(WOODLAND, key).frame;
+            this.fx.set(id, im.setPosition(Math.round(x - f.pivotX * f.width), Math.round(y - f.pivotY * f.height)).setOrigin(0).setDepth(depth).setAlpha(alpha).setVisible(true));
+        };
+        const cycle = (names, ms, offset = 0) => names[Math.floor((now + offset) / ms) % names.length];
+        for (const q of sim.placedNear(p.x, p.y, span)) {
+            if (q.kind !== 'campfire' || !sim.lit(q))
+                continue;
+            const o = q.x * 7 + q.y * 13; // fires out of step with each other
+            show(`glow:${q.id}`, 'fx:light_campfire', q.x, q.y - 8, 1e6, .45 + .05 * Math.sin((now + o) / 300), true);
+            show(`smoke:${q.id}`, `fx:${cycle(['smoke_01', 'smoke_02', 'smoke_03', 'smoke_04'], 260, o)}`, q.x + 2, q.y - 34, q.y + 1, .75);
+            show(`spark:${q.id}`, `fx:${cycle(['spark_01', 'spark_02', 'spark_03', 'spark_04'], 140, o)}`, q.x, q.y - 22, q.y + 1);
+        }
+        const a = s.action?.kind;
+        if (a === 'rest' || a === 'sleep')
+            show('zzz', `fx:${cycle(['zzz_01', 'zzz_02', 'zzz_03'], 450)}`, p.x + 9, p.y - 40, p.y + 1);
+        for (const b of s.animals)
+            if (b.mode === 'alert' || b.mode === 'charge')
+                show(`alert:${b.id}`, 'fx:alert', b.x, b.y - 20, b.y + 1);
+        const t = sim.world.terrain(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
+        if (walking && (t === 'water' || t === 'ford'))
+            show('splash', `fx:${cycle(['splash_01', 'splash_02', 'splash_03'], 120)}`, p.x, p.y, p.y + 1, .9);
+        if (s.injuries.some(i => i.bleedMs > 0))
+            show('blood', `fx:${cycle(['blood_01', 'blood_02'], 700)}`, p.x + 3, p.y + 1, p.y - 1, .85);
+        for (const [id, im] of this.fx)
+            if (!used.has(id)) {
+                if (id.includes(':')) {
+                    im.destroy();
+                    this.fx.delete(id);
+                }
+                else
+                    im.setVisible(false); // per-thing effects go; player ones are reused
+            }
+    }
+    syncPlaced(sim, now) {
         const scene = this.scene, s = sim.state, seen = new Set();
         const look = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile', bottle: 'pile', bottle_raw: 'pile', bottle_boiled: 'pile', bottle_raw_half: 'pile', bottle_boiled_half: 'pile', bottle_raw_1q: 'pile', bottle_raw_3q: 'pile', bottle_boiled_1q: 'pile', bottle_boiled_3q: 'pile', backpack: 'pile', fruit_red_dried: 'pile', fruit_yellow_dried: 'pile', rope: 'pile', forage_kit: 'pile', bandage: 'pile', gloves: 'pile', boots: 'pile', fiber: 'pile', cordage: 'pile', flashlight: 'pile', matches: 'pile', spear: 'pile', meat_raw: 'pile', meat_cooked: 'pile', poncho: 'pile', leaf_cape: 'pile', jungle_hat: 'pile', radio: 'pile', fishing_line: 'pile', fish_raw: 'pile', fish_cooked: 'pile' };
         for (const c of this.loaded.values())
@@ -672,7 +724,14 @@ export class Renderer {
                 const im = this.placed.get(p.id) ?? scene.add.image(0, 0, key).setOrigin(0);
                 if (SMALL_THINGS.includes(p.kind))
                     im.setAlpha(fade(im.alpha, sim.sees(p.x, p.y)));
-                this.placed.set(p.id, im.setTexture(key).setPosition(Math.round(p.x - 24), Math.round(p.y - 30)).setDepth(p.y));
+                // Atlas art where the pack has it (a burning fire cycles three frames); collector and cache keep their code sprites.
+                const art = p.kind === 'pile' ? (kind === 'branch' || kind === 'stone' ? `entity:${kind}0` : 'entity:pile0') : p.kind === 'campfire' ? `entity:campfire${variant ? 1 + Math.floor(now / 160) % 3 : 0}` : `entity:${p.kind}0`;
+                if (this.woodland?.has(art)) {
+                    const f = im.setTexture(WOODLAND, art).setOrigin(0).frame; // setTexture applies the frame pivot as origin
+                    this.placed.set(p.id, im.setPosition(Math.round(p.x - f.pivotX * f.width), Math.round(p.y - f.pivotY * f.height)).setDepth(p.y));
+                }
+                else
+                    this.placed.set(p.id, im.setTexture(key).setPosition(Math.round(p.x - 24), Math.round(p.y - 30)).setDepth(p.y));
             }
         for (const [id, im] of this.placed)
             if (!seen.has(id)) {
