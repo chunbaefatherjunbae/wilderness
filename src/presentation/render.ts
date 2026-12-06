@@ -500,7 +500,7 @@ export class Renderer {
     const span = Math.max(this.w, this.h) / view.zoom;
     const fires = sim.placedNear(p.x, p.y, span).filter(q => sim.lit(q)).map(q => ({ x: Math.round((q.x - origin.x) * view.zoom), y: Math.round((q.y - origin.y) * view.zoom) }));
     this.shadeFor(s, p, origin, sim.night(), fires, sim.torch());
-    const sky = sim.weather();
+    const sky = sim.foggy() ? 'fog' : sim.weather();
     if (this.rainEl.dataset.sky !== sky) this.rainEl.dataset.sky = sky;
     let rebuilt = false;
     if (this.scene && this.player && this.ring) {

@@ -38,7 +38,7 @@
 ## 열려 있는 것
 - 긴박감: HUD에 버틸 시간·경고·붉은 맥동까지 들어감(2026-12-06). 사건/위협 빈도 같은 게임 쪽 긴장은 미설계.
   - 긴박감 규칙 1차: 시작 물 24h, 한낮 뙤약볕 `HEAT`(물 1.6배, 숲은 그늘), `Simulation.sunlit()`. RULES 44. 밤 위협 1차 `BOAR_NIGHT` 1.6·19시 경고, RULES 45. 폭우 1시간 전 예고 `STORM_WARN_MS`, RULES 46. 밤 야영지 습격 `NIGHT_RAID`, RULES 47. 사운드 1차(합성 WebAudio `src/presentation/sound.ts`, `Simulation.sounds()`, 화면 표시 `soundCues` in main.ts, 설정 `wilderness.mute`). 다음 후보: 난이도 프리셋, 사건 빈도, 소리 종류 확장 1차 완료(행동 시작음·모닥불 탁탁·다칠 때·버튼).
-  - 사건: 폭우 속 나뭇가지 `BRANCH_FALL`(2026-12-06), RULES 49.
+  - 사건: 폭우 속 나뭇가지 `BRANCH_FALL`(2026-12-06), RULES 49. 새벽 안개 `FOG`/`Simulation.foggy()`, RULES 50.
   - 직업별 대사 1차 + 알림 묶기(2026-12-06): `VOICE`(content/voice.ts) 시작·밤·폭우. 한 프레임에 나온 시뮬레이션 메시지는 `toastAll`로 한 알림에 줄바꿈해 모두 보임(전에는 마지막 것만 보였음).
   - 난이도 프리셋 1차(2026-12-06): `DIFFICULTY`(content), `config.difficulty`(선택 필드, 없으면 현실; 저장 형식 v25 상위 호환), `Simulation.difficulty()/threat()`. RULES 48. 기록 화면 집계에는 아직 난이도 없음.
   - 캐릭터 묶음 A-v3 적용(2026-12-06): 아틀라스 `job:<직업>:<방향>:<자세>`, `act:<행동>:<left|right>:<0|1>`, `mate:<down|sit>:<left|right>`. 남은 그림: 직업별 행동 자세, 부위 조합 외모, 멧돼지·잔해·빗물 받이. 외모 커스터마이징은 나중(직업군 전용 모습 + 부위 조합, 그림 필요; GDD).

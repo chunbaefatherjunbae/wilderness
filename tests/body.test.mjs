@@ -284,3 +284,18 @@ test('hideSite: saved only when chosen, validated as a boolean', async () => {
   assert.ok(validState(s));
   assert.equal(validState({ ...s, config: { ...s.config, hideSite: 'yes' } }), false);
 });
+
+test('morning fog: after night rain, 05-09 h without rain now shortens reach; none on a dry morning', () => {
+  const { s, sim } = fresh('fog');
+  const normal = sim.reach();
+  // 21:00 rain, then dry: the next morning at 06:00 is foggy.
+  sim.weather = at => { const h = Math.floor((8 * 60 + Math.floor(at / 60_000)) / 60) % 24 + Math.floor((8 * 60 + Math.floor(at / 60_000)) / 1440) * 24; return h === 21 ? 'rain' : 'clear'; };
+  s.elapsedMs = 22 * H; // 06:00 next day
+  assert.equal(sim.foggy(), true);
+  assert.ok(sim.reach() < normal);
+  s.elapsedMs = 26 * H; // 10:00
+  assert.equal(sim.foggy(), false);
+  sim.weather = () => 'clear';
+  s.elapsedMs = 22 * H;
+  assert.equal(sim.foggy(), false);
+});

@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, STORM_WARN_MS, WET, BOAR, BOAR_NIGHT, NIGHT_RAID, BRANCH_FALL, DIFFICULTY, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, RADIO, FISH, MONKEY, SNAKE, MATE, BOTTLE, BOTTLE_Q_MS, bottleId, CHILL, HEAT, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, STORM_WARN_MS, WET, BOAR, BOAR_NIGHT, NIGHT_RAID, BRANCH_FALL, FOG, DIFFICULTY, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, RADIO, FISH, MONKEY, SNAKE, MATE, BOTTLE, BOTTLE_Q_MS, bottleId, CHILL, HEAT, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -19,7 +19,7 @@ export function gameMsPerStep(dayMinutes) {
     return ms;
 }
 /** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. */
-export const RULES_VERSION = 49;
+export const RULES_VERSION = 50;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. */
 export const CONTENT_VERSION = 32;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -302,9 +302,19 @@ export class Simulation {
         return !!s.bag.flashlight && s.battery > 0 && !(s.action && COMPRESSED.includes(s.action.kind)) && this.unlit();
     }
     /** Reach within which things can be told apart and used: shorter in the dark, perception and traits adjust it. */
+    /** Morning fog: early hours after rain in the night before, while the sky is not raining now. */
+    foggy(atMs = this.state.elapsedMs) {
+        const c = this.state.config, hour = Math.floor((c.startMinuteOfDay + Math.floor(atMs / 60_000)) % 1440 / 60);
+        if (hour < FOG.from || hour >= FOG.to || this.raining(atMs))
+            return false;
+        for (let t = atMs - FOG.lookbackMs; t < atMs; t += WEATHER.blockMs)
+            if (t >= 0 && this.raining(t))
+                return true;
+        return false;
+    }
     reach() {
         if (!this.dark())
-            return PERCEPTION.reach;
+            return Math.round(PERCEPTION.reach * (this.foggy() ? FOG.reach : 1));
         const dark = Math.max(12, (PERCEPTION.darkReach + PERCEPTION.perDark * (this.attr('PER') - ATTR.base)) * this.trait('darkSight'));
         return Math.round(dark + (PERCEPTION.reach - dark) * this.glow());
     }
@@ -412,6 +422,8 @@ export class Simulation {
         const off = Math.abs(((Math.atan2(y - s.y, x - s.x) * 180 / Math.PI - s.facing * 45) % 360 + 540) % 360 - 180);
         if (off > PERCEPTION.coneDeg / 2)
             return false;
+        if (this.foggy() && d > PERCEPTION.torchSee)
+            return false; // fog: small things vanish a few steps out
         if (!this.night() || d <= (this.torch() ? PERCEPTION.torchSee : PERCEPTION.nightSee))
             return true;
         const r = FACILITIES.campfire.radiusTiles * TILE;
@@ -493,7 +505,7 @@ export class Simulation {
         const s = this.state, c = this.world.baseCamp;
         if (!c || s.campNoticed || s.campLooted)
             return [];
-        if (dist(s, c) > (PERCEPTION.smokeTiles + PERCEPTION.perSmoke * (this.attr('PER') - ATTR.base)) * TILE)
+        if (this.foggy() || dist(s, c) > (PERCEPTION.smokeTiles + PERCEPTION.perSmoke * (this.attr('PER') - ATTR.base)) * TILE)
             return [];
         s.campNoticed = true;
         return ['바람에 탄 냄새가 실려 온다. 습격당한 야영지가 가까운 것 같다.'];

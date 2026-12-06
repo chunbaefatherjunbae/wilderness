@@ -200,6 +200,8 @@ export const DIFFICULTY = {
     normal: { label: '현실', note: '기본 난이도.', drain: 1, startWaterH: 24, threat: 1 },
     hard: { label: '극한', note: '물·식량이 빨리 줄고 거의 목마른 채 시작한다. 위험한 일도 1.5배.', drain: 1.25, startWaterH: 16, threat: 1.5 }
 };
+/** [임시] Morning fog: 05–09 h after rain or a storm in the night before; nothing in the sky above, but things are told apart only this close (fraction of the normal reach), and smoke is not seen. */
+export const FOG = { from: 5, to: 9, lookbackMs: 9 * 3_600_000, reach: .6 };
 /** [임시] In a storm, under the forest canopy and not under a shelter roof: each game hour a falling branch may hit (a bruise). */
 export const BRANCH_FALL = { chance: .15, parts: ['head', 'armL', 'armR', 'torso'] };
 /** [임시] At night boars notice and charge from further away (owner asked for more urgency, 2026-12-06). */
