@@ -815,6 +815,8 @@ function report(s: State) {
   line('시드', s.config.seed, grid);
   line('난이도', DIFFICULTY[s.config.difficulty ?? 'normal'].label + (s.config.hideSite ? ' · 지점 표시 끔' : ''), grid);
   if (s.dev) line('개발자 모드', '사용함', grid);
+  const met = CODEX.filter(c => s.seen?.includes(c.id)).map(c => c.label);
+  if (met.length) line('이번에 마주친 것', met.join(', '));
   paragraph('이 기록은 영구히 남고, 이 회차는 다시 이어할 수 없어.', true);
   // Share the result and seed (P5): the system share sheet, or the clipboard where there is none. Nothing personal is included.
   const text = `WILDERNESS · ${OUTCOME_TITLE[o.kind]} · ${PROFESSIONS[s.config.professionId].label} · 생존 ${formatDuration(survivalTime(s))} · 시드 ${s.config.seed}${s.dev ? ' (개발자 모드)' : ''}`;
