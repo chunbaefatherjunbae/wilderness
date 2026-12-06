@@ -459,7 +459,7 @@ function showPanel(name: string, reason = '') {
       showPanel('bag');
       void save(); // instant changes are saved at once, not only when the panel closes
     }));
-    const act = (kind: 'eat' | 'treat' | 'fill' | 'boil' | 'dry' | 'bandage', label: string, k: ItemId) => button(label, () => {
+    const act = (kind: 'eat' | 'treat' | 'fill' | 'boil' | 'dry' | 'bandage', label: string, k: ItemId | 'rain') => button(label, () => {
       play();
       if (sim) toast(sim.beginSelf(kind, k));
       updateHud();
@@ -469,6 +469,7 @@ function showPanel(name: string, reason = '') {
       ...(ITEMS[k].food ? [act('eat', ITEMS[k].food!.energyMs ? '먹기' : '마시기', k)] : []),
       ...(k === 'first_aid_kit' && (s.body.sick || s.injuries.length) ? [act('treat', '치료', k)] : []),
       ...(k === 'bottle' && sim!.waterNear() ? [act('fill', '물 담기', k)] : []),
+      ...(k === 'bottle' && sim!.raining() ? [act('fill', '빗물 받기', 'rain')] : []),
       ...(k === 'bottle_raw' && sim!.fireNear() ? [act('boil', '끓이기', k)] : []),
       ...(k === 'bandage' && s.injuries.some(i => i.kind === 'cut') ? [act('bandage', '감기', k)] : []),
       ...(ITEMS[k].wear ? [button('착용', () => {

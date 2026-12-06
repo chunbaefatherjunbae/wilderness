@@ -92,7 +92,7 @@ function validAction(a: unknown) {
     case 'stoke': case 'ignite': return /^campfire:\d+$/.test(x.target);
     case 'craft': return x.target in RECIPES;
     case 'treat': case 'bandage': return x.target === '';
-    case 'fill': return x.target === 'bottle';
+    case 'fill': return x.target === 'bottle' || x.target === 'rain';
     case 'search': return x.target === 'basecamp';
     case 'boil': return /^campfire:\d+$/.test(x.target);
     case 'dry': return x.target in ITEMS && !!ITEMS[x.target as ItemId].dried;

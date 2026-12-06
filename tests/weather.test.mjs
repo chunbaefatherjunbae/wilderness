@@ -62,3 +62,21 @@ test('rain soaks you outside, a shelter keeps you dry, a fire dries you; wet mak
   assert.ok(wet.s.body.energy < dry.s.body.energy, 'wet burns more energy');
   assert.ok(wet.s.wet < WET.maxMs, 'dries when the rain stops');
 });
+
+test('rain catch: an empty bottle fills with clean water in the rain (faster in a storm); not when dry; bottle count kept', () => {
+  const { s, sim } = run();
+  s.elapsedMs = when(sim, 'clear');
+  s.bag = { bottle: 1 };
+  assert.match(sim.beginSelf('fill', 'rain'), /비가 올 때/);
+  s.elapsedMs = when(sim, 'rain');
+  sim.beginSelf('fill', 'rain');
+  assert.equal(s.action.endMs - s.action.startMs, 1_200_000);
+  assert.ok(validState(s));
+  while (s.action) sim.tick(0, 0);
+  if (sim.raining()) assert.deepEqual(s.bag, { bottle_boiled: 1 }); else assert.deepEqual(s.bag, { bottle: 1 });
+  const storm = run('w-storm');
+  storm.s.elapsedMs = when(storm.sim, 'storm');
+  storm.s.bag = { bottle: 1 };
+  storm.sim.beginSelf('fill', 'rain');
+  assert.equal(storm.s.action.endMs - storm.s.action.startMs, 600_000);
+});

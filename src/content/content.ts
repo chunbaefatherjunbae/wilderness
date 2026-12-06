@@ -49,7 +49,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   bandage: { id: 'bandage', label: '붕대', massG: 30, volumeMl: 60, tags: ['medical'] },
   bottle: { id: 'bottle', label: '빈 물병', massG: 150, volumeMl: 1100, tags: ['container'] },
   bottle_raw: { id: 'bottle_raw', label: '물병(떠 온 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000, raw: true }, returns: 'bottle' },
-  bottle_boiled: { id: 'bottle_boiled', label: '물병(끓인 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle' }
+  bottle_boiled: { id: 'bottle_boiled', label: '물병(깨끗한 물)', massG: 1150, volumeMl: 1100, tags: ['container'], food: { energyMs: 0, waterMs: 21_600_000, durationMs: 60_000 }, returns: 'bottle' }
 };
 /** [임시] Carrying (GDD G06): volume is a hard limit (no room = refused), mass over `comfortG` is overload, over `maxG` refused. */
 export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };
@@ -115,6 +115,8 @@ export const WEATHER = {
   label: { clear: '맑음', cloudy: '흐림', rain: '비', storm: '폭우' } as Record<Weather, string>,
   fireShelterTiles: 2,
 };
+/** [임시] Catching rain in an empty bottle: clean water (like boiled), faster in a storm. */
+export const RAIN_CATCH = { rainMs: 1_200_000, stormMs: 600_000 };
 export const WET = { maxMs: 4 * 3_600_000, stormRate: 2, dryRate: .5, fireDryRate: 4, energy: .25, recover: .3 };
 /** [임시] Lighting a fire: a match (1 min, always) or a bow drill with a cord (30 min, 35% + 15% per survival level, nothing used up on failure). */
 export const IGNITE = { matchMs: 60_000, drillMs: 1_800_000, drillBase: .35, drillPerSurvival: .15 };
