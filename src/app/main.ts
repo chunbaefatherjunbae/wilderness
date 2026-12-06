@@ -454,6 +454,7 @@ async function showRecords() {
   line('가장 오래 버틴 시간', formatDuration(duration(r.longestMs)), grid);
   line('가장 멀리 걸은 거리', `${r.farthestTiles}칸`, grid);
   panel.append(grid);
+  paragraph('난이도별 생환/회차: ' + (Object.keys(DIFFICULTY) as Difficulty[]).map(k => `${DIFFICULTY[k].label} ${r.byDifficulty[k].rescued}/${r.byDifficulty[k].runs}`).join(' · '), true);
   const best = Object.entries(r.best) as [ProfessionId, { ms: number; rescued: boolean }][];
   if (best.length) paragraph('직업별 최고 기록: ' + best.map(([k, b]) => `${PROFESSIONS[k].label} ${formatDuration(duration(b.ms))}${b.rescued ? ' 생환' : ''}`).join(' · '), true);
   paragraph(`업적 ${r.achieved.length}/${ACHIEVEMENTS.length} — 기록으로만 남고 능력이나 직업을 열어 주지는 않아.`);

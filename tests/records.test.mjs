@@ -30,7 +30,11 @@ test('stats count outcomes, longest and farthest; best per profession prefers a 
   assert.equal(r.farthestTiles, 1200);
   assert.deepEqual(r.best.guide, { ms: 8 * D, rescued: true }, 'a rescue beats a longer failure');
   assert.deepEqual(new Set(r.achieved), new Set(['first_rescue', 'week', 'boar', 'together', 'salvage', 'radio', 'far', 'all_stories']));
-  assert.equal(ACHIEVEMENTS.length, 8);
+  assert.equal(ACHIEVEMENTS.length, 9);
+  assert.deepEqual(r.byDifficulty, { easy: { runs: 0, rescued: 0 }, normal: { runs: 5, rescued: 3 }, hard: { runs: 0, rescued: 0 } }, 'runs before presets count as normal');
+  const hard = { ...runs[1], config: { ...runs[1].config, difficulty: 'hard' } };
+  assert.ok(records([hard]).achieved.includes('hard_rescue'));
+  assert.deepEqual(records([hard]).byDifficulty.hard, { runs: 1, rescued: 1 });
   assert.ok(!records(runs.slice(0, 3)).achieved.includes('all_stories'));
 });
 

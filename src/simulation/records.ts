@@ -3,6 +3,7 @@
 import { TILE } from '../world/world.js';
 import type { ProfessionId, ScenarioId } from '../content/professions.js';
 import type { OutcomeKind, State } from './simulation.js';
+import type { Difficulty } from '../content/content.js';
 
 export type Achievement = { id: string; label: string; note: string; done: (runs: readonly State[]) => boolean };
 const rescued = (s: State) => s.outcome?.kind === 'rescued';
@@ -15,6 +16,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'salvage', label: '흩어진 물자', note: '탐사대 야영지나 추락 잔해를 뒤졌다.', done: r => r.some(s => s.campLooted) },
   { id: 'radio', label: '교신 성공', note: '특수모드에서 무전으로 구조 요청을 접수시켰다.', done: r => r.some(s => s.config.scenarioId === 'MIL' && s.rescue.openMs > 0) },
   { id: 'far', label: '먼 길', note: '한 회차에서 1000칸 넘게 걸었다.', done: r => r.some(s => s.distance >= 1000 * TILE) },
+  { id: 'hard_rescue', label: '극한 생환', note: '극한 난이도에서 생환했다.', done: r => r.some(s => rescued(s) && s.config.difficulty === 'hard') },
   { id: 'all_stories', label: '세 갈래 길', note: '탐사대·추락·특수모드에서 모두 생환했다.', done: r => (['EXP', 'AIR', 'MIL'] as ScenarioId[]).every(k => r.some(s => rescued(s) && s.config.scenarioId === k)) },
 ];
 export type Records = {
@@ -22,19 +24,25 @@ export type Records = {
   /** Best (longest) survival per profession, rescued runs counted first. */
   best: Partial<Record<ProfessionId, { ms: number; rescued: boolean }>>;
   achieved: string[];
+  /** Ended runs and rescues per difficulty (runs from before presets count as normal). */
+  byDifficulty: Record<Difficulty, { runs: number; rescued: number }>;
 };
 /** Ended runs only (the ledger holds only those; anything else is ignored). */
 export function records(ledger: readonly State[]): Records {
   const runs = ledger.filter(s => s.lifecycle === 'ended' && s.outcome);
   const outcomes: Record<OutcomeKind, number> = { rescued: 0, failed: 0, dead: 0, abandoned: 0 };
   const best: Records['best'] = {};
+  const byDifficulty: Records['byDifficulty'] = { easy: { runs: 0, rescued: 0 }, normal: { runs: 0, rescued: 0 }, hard: { runs: 0, rescued: 0 } };
   for (const s of runs) {
     outcomes[s.outcome!.kind]++;
+    const d = byDifficulty[s.config.difficulty ?? 'normal'];
+    d.runs++;
+    if (rescued(s)) d.rescued++;
     const b = best[s.config.professionId], r = rescued(s);
     if (!b || (r && !b.rescued) || (r === b.rescued && s.elapsedMs > b.ms)) best[s.config.professionId] = { ms: s.elapsedMs, rescued: r };
   }
   return {
-    runs: runs.length, outcomes, best,
+    runs: runs.length, outcomes, best, byDifficulty,
     longestMs: Math.max(0, ...runs.map(s => s.elapsedMs)),
     farthestTiles: Math.floor(Math.max(0, ...runs.map(s => s.distance)) / TILE),
     achieved: ACHIEVEMENTS.filter(a => a.done(runs)).map(a => a.id),

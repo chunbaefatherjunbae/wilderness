@@ -511,6 +511,7 @@ async function showRecords() {
     line('가장 오래 버틴 시간', formatDuration(duration(r.longestMs)), grid);
     line('가장 멀리 걸은 거리', `${r.farthestTiles}칸`, grid);
     panel.append(grid);
+    paragraph('난이도별 생환/회차: ' + Object.keys(DIFFICULTY).map(k => `${DIFFICULTY[k].label} ${r.byDifficulty[k].rescued}/${r.byDifficulty[k].runs}`).join(' · '), true);
     const best = Object.entries(r.best);
     if (best.length)
         paragraph('직업별 최고 기록: ' + best.map(([k, b]) => `${PROFESSIONS[k].label} ${formatDuration(duration(b.ms))}${b.rescued ? ' 생환' : ''}`).join(' · '), true);
