@@ -7,7 +7,7 @@ import { cameraOrigin, targetZoom, viewFor } from './camera.js';
 import { overloaded } from '../simulation/inventory.js';
 import { walkFactor } from '../simulation/injury.js';
 /** Owner pack A-v3 action poses for what the explorer is doing (explorer outfit for every profession until per-job poses exist). */
-const ACT_POSE = { collect: 'gather', pickup: 'gather', search: 'gather', craft: 'gather', dry: 'gather', boil: 'gather', stoke: 'gather', ignite: 'gather', treat: 'gather', bandage: 'gather', aid: 'gather', fill: 'gather', fish: 'fish', rest: 'rest', sleep: 'sleep', drink: 'drink', eat: 'drink' };
+const ACT_POSE = { collect: 'gather', pickup: 'gather', search: 'gather', craft: 'gather', dry: 'gather', boil: 'gather', stoke: 'gather', ignite: 'gather', treat: 'gather', bandage: 'gather', aid: 'gather', fill: 'gather', fish: 'fish', clam: 'gather', rest: 'rest', sleep: 'sleep', drink: 'drink', eat: 'drink' };
 const tileColors = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'], sea: ['#2c4d63', '#33576c', '#27455a', '#3d6478'], sand: ['#a39a72', '#b0a67c', '#958c66', '#bdb38a'] };
 function bitmap(w, h, paint) {
     const a = document.createElement('canvas');
@@ -738,7 +738,7 @@ export class Renderer {
     }
     syncPlaced(sim, now) {
         const scene = this.scene, s = sim.state, seen = new Set();
-        const look = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile', bottle: 'pile', bottle_raw: 'pile', bottle_boiled: 'pile', bottle_raw_half: 'pile', bottle_boiled_half: 'pile', bottle_raw_1q: 'pile', bottle_raw_3q: 'pile', bottle_boiled_1q: 'pile', bottle_boiled_3q: 'pile', backpack: 'pile', fruit_red_dried: 'pile', fruit_yellow_dried: 'pile', rope: 'pile', forage_kit: 'pile', bandage: 'pile', gloves: 'pile', boots: 'pile', fiber: 'pile', cordage: 'pile', flashlight: 'pile', matches: 'pile', spear: 'pile', meat_raw: 'pile', meat_cooked: 'pile', poncho: 'pile', leaf_cape: 'pile', jungle_hat: 'pile', radio: 'pile', fishing_line: 'pile', fish_raw: 'pile', fish_cooked: 'pile' };
+        const look = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile', bottle: 'pile', bottle_raw: 'pile', bottle_boiled: 'pile', bottle_raw_half: 'pile', bottle_boiled_half: 'pile', bottle_raw_1q: 'pile', bottle_raw_3q: 'pile', bottle_boiled_1q: 'pile', bottle_boiled_3q: 'pile', backpack: 'pile', fruit_red_dried: 'pile', fruit_yellow_dried: 'pile', rope: 'pile', forage_kit: 'pile', bandage: 'pile', gloves: 'pile', boots: 'pile', fiber: 'pile', cordage: 'pile', flashlight: 'pile', matches: 'pile', spear: 'pile', meat_raw: 'pile', meat_cooked: 'pile', poncho: 'pile', leaf_cape: 'pile', jungle_hat: 'pile', radio: 'pile', fishing_line: 'pile', fish_raw: 'pile', fish_cooked: 'pile', clam_raw: 'pile', clam_cooked: 'pile' };
         for (const c of this.loaded.values())
             for (const p of s.placed[c.key] ?? []) {
                 seen.add(p.id);

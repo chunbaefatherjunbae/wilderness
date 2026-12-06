@@ -1,6 +1,6 @@
 import { World, TILE } from '../world/world.js';
 import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES } from '../simulation/simulation.js';
-import { BOTTLE, DIFFICULTY, ENTITIES, FACILITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER } from '../content/content.js';
+import { BOTTLE, DIFFICULTY, ENTITIES, FACILITIES, ITEMS, RECIPES, TAG_LABEL, TIDE, WEATHER } from '../content/content.js';
 import { VOICE } from '../content/voice.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem } from '../content/traits.js';
 import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, specialProfessions, skillPointsLeft } from '../content/professions.js';
@@ -60,7 +60,7 @@ document.addEventListener('click', e => { if (e.target.closest?.('button'))
     sound.fx('tap'); }, { capture: true });
 const renderer = new Renderer(el('world'), new URLSearchParams(location.search).get('art'));
 /** What carried gear does (bag notes; the rules live in simulation/content). */
-const ITEM_NOTE = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어지고 거머리가 덜 붙는다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', cordage: '로프처럼 가지고 있으면 시설을 더 빨리 짓는다.', fiber: '세 묶음으로 노끈을 꼴 수 있다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.', poncho: '입고 있으면 비에 훨씬 덜 젖는다.', leaf_cape: '두르고 있으면 비에 덜 젖는다.', jungle_hat: '쓰고 있으면 비에 조금 덜 젖는다.', spear: '멧돼지를 사냥할 수 있다. 실패하면 달려든다.', meat_raw: '불에 구워 먹어야 안전하다.', radio: '능선이나 높은 바위 곁에서 구조를 요청할 수 있다. 부서지지 않는다.', fishing_line: '물가에서 낚시할 수 있다.', fish_raw: '불에 구워 먹어야 안전하다.' };
+const ITEM_NOTE = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어지고 거머리가 덜 붙는다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', cordage: '로프처럼 가지고 있으면 시설을 더 빨리 짓는다.', fiber: '세 묶음으로 노끈을 꼴 수 있다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.', poncho: '입고 있으면 비에 훨씬 덜 젖는다.', leaf_cape: '두르고 있으면 비에 덜 젖는다.', jungle_hat: '쓰고 있으면 비에 조금 덜 젖는다.', spear: '멧돼지를 사냥할 수 있다. 실패하면 달려든다.', meat_raw: '불에 구워 먹어야 안전하다.', radio: '능선이나 높은 바위 곁에서 구조를 요청할 수 있다. 부서지지 않는다.', fishing_line: '물가에서 낚시할 수 있다.', fish_raw: '불에 구워 먹어야 안전하다.', clam_raw: '불에 구워 먹어야 안전하다.' };
 const pad = (n) => String(n).padStart(2, '0');
 const formatDuration = (d) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
 const formatClock = (s, ms) => {
@@ -823,6 +823,17 @@ function showPanel(name, reason = '') {
             updateHud();
         };
         buttons(button('휴식 1시간', start('rest', 1)), button('잠 4시간', start('sleep', 4)), button('잠 8시간', start('sleep', 8), true));
+        if (sim.shore()) {
+            if (sim.lowTide())
+                buttons(button(`조개 캐기 ${TIDE.digMs / 60_000}분`, () => {
+                    play();
+                    if (sim)
+                        toast(sim.beginSelf('clam', 0));
+                    updateHud();
+                }));
+            else
+                paragraph(`물이 차 있어. 다음 썰물은 ${formatClock(s, s.elapsedMs + sim.untilLowTide())}쯤. 물이 빠지면 모래밭에서 조개를 캘 수 있어.`, true);
+        }
         buttons(button('취소', play));
     }
     else if (name === 'actions') {
@@ -1057,7 +1068,7 @@ function siteGuide(view, origin) {
 const CUE = { boar: { everyMs: 2600, word: '그르릉' }, charge: { everyMs: 750, word: '꾸에엑!' }, mate: { everyMs: 7000, word: '으으…' } };
 let cueNext = {}, nextStep = 0, nextCrackle = 0, lastSeq = -1, lastHurt = -1, lastRun = '';
 /** One-shot at the start of each action (presentation only). */
-const ACTION_FX = { collect: 'rustle', pickup: 'rustle', search: 'rustle', hunt: 'rustle', craft: 'knock', bandage: 'rustle', treat: 'rustle', aid: 'rustle', fish: 'splash', fill: 'splash', drink: 'gulp', eat: 'gulp', stoke: 'knock', ignite: 'knock', dry: 'knock', boil: 'knock' };
+const ACTION_FX = { collect: 'rustle', pickup: 'rustle', search: 'rustle', hunt: 'rustle', craft: 'knock', bandage: 'rustle', treat: 'rustle', aid: 'rustle', fish: 'splash', clam: 'rustle', fill: 'splash', drink: 'gulp', eat: 'gulp', stoke: 'knock', ignite: 'knock', dry: 'knock', boil: 'knock' };
 function soundCues(view, origin, now, walking) {
     if (!sim)
         return;

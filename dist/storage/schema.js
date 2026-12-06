@@ -109,7 +109,8 @@ function validAction(a) {
         case 'treat':
         case 'bandage':
         case 'radio':
-        case 'fish': return x.target === '';
+        case 'fish':
+        case 'clam': return x.target === '';
         case 'fill': return x.target in BOTTLE || x.target === 'rain'; // 'rain': a pre-collector held-up rain catch (fails safely on completion)
         case 'search': return x.target === 'basecamp' || x.target === 'mate';
         case 'aid': return x.target === 'mate';

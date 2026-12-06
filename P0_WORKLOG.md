@@ -646,3 +646,4 @@
 - 설정 소리 크기 작게/보통/크게(localStorage `wilderness.volume`), 누르면 소리 켜짐. 규칙 변화 없음. layout·rescue E2E 29 통과.
 - 안개 화면 캡처 확인(06:33, 뿌연 막, 몇 걸음 밖 돌은 대상 아님). HUD 날씨 아이콘은 안개일 때 흐림 아이콘.
 - 안개를 별도 층(#fog)으로 밤 그늘 위에 올려 해 뜨기 전에도 보이게.
+- 물때·조개: `TIDE`, `Simulation.lowTide()/untilLowTide()/shore()`, 행동 `clam`(쉬기 창 버튼), 아이템 `clam_raw/clam_cooked`, 도감 '조개'. RULES 54, CONTENT 33. `tests/clam.test.mjs`. 도감 E2E 0/18.

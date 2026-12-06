@@ -70,6 +70,7 @@ export const CODEX: readonly { id: string; label: string; note: string }[] = [
   { id: 'snake', label: '덤불 뱀', note: '덤불을 뒤지다 물린다. 장갑이 도움이 된다.' },
   { id: 'leech', label: '거머리', note: '진흙과 여울에서 다리에 붙는다. 등산화가 막아 준다.' },
   { id: 'fish', label: '민물고기', note: '낚싯줄로 잡는다. 구워 먹어야 안전하다.' },
+  { id: 'clam', label: '조개', note: '썰물 때 바닷가 모래밭에서 캔다. 구워 먹어야 안전하다.' },
 ];
 /** Codex ids met across the given runs (ledger plus the active run). */
 export const codexSeen = (runs: readonly Pick<State, 'seen'>[]) => CODEX.filter(c => runs.some(s => s.seen?.includes(c.id))).map(c => c.id);

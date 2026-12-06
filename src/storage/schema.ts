@@ -103,7 +103,7 @@ function validAction(a: unknown) {
     case 'pickup': return /^pile:\d+$/.test(x.target);
     case 'stoke': case 'ignite': return /^campfire:\d+$/.test(x.target);
     case 'craft': return x.target in RECIPES;
-    case 'treat': case 'bandage': case 'radio': case 'fish': return x.target === '';
+    case 'treat': case 'bandage': case 'radio': case 'fish': case 'clam': return x.target === '';
     case 'fill': return x.target in BOTTLE || x.target === 'rain'; // 'rain': a pre-collector held-up rain catch (fails safely on completion)
     case 'search': return x.target === 'basecamp' || x.target === 'mate';
     case 'aid': return x.target === 'mate';
