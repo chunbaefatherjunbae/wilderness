@@ -91,3 +91,19 @@ test('sea turtles: a night on the beach may bring a clutch of eggs a few steps a
   assert.ok(found.seen.includes('turtle'));
   assert.ok(validState(found));
 });
+
+test('asleep at the water edge at high tide: soaked and woken; a step back from the sea is dry', async () => {
+  const { WET } = await import('../dist/content/content.js');
+  const { s, sim } = onShore('flood-tide');
+  sim.raining = () => false;
+  sim.lowTide = () => false;
+  const x0 = s.x, y0 = s.y;
+  const spot = [...Array(25).keys()].map(i => ({ x: x0 + ((i % 5) - 2) * TILE, y: y0 + (Math.floor(i / 5) - 2) * TILE })).find(p => { Object.assign(s, p); return sim.shore() && sim.nearTerrain(['sea'], 1); });
+  assert.ok(spot, 'a sand tile right by the sea');
+  s.wet = 0;
+  sim.beginSelf('sleep', 4);
+  const out = sim.compress(2 * 3_600_000).messages;
+  assert.ok(out.some(m => m.includes('밀물이 발밑까지')), out.join('|'));
+  assert.equal(s.action, null);
+  assert.ok(s.wet > WET.maxMs / 2);
+});
