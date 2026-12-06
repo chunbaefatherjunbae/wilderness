@@ -148,6 +148,15 @@ export const IGNITE = { matchMs: 60_000, drillMs: 1_800_000, drillBase: .35, dri
 export const RESCUE_CONFIRM_MS = 600_000;
 /** [임시] Searching the expedition camp once (P2-M5): 30 game min; each item rolled once per run (seed + runId). */
 export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }, { item: 'gloves', chance: .5 }, { item: 'boots', chance: .4 }, { item: 'flashlight', chance: .4 }, { item: 'matches', chance: .6, n: 8 }, { item: 'poncho', chance: .4 }, { item: 'jungle_hat', chance: .4 }] as readonly { item: ItemId; chance: number; n?: number }[] };
+/**
+ * [임시 2026-12-06] AIR (P4 기본안): the crash wreck stands where the expedition camp would be, and the run starts
+ * `startTiles` from it, hurt (one bruise or cut from the crash, run RNG). Its own words and loot; search like the camp.
+ */
+export const WRECK = {
+  label: '추락한 비행기', inspect: '우리가 타고 있던 소형 비행기의 잔해다. 동체가 찢겨 짐칸이 드러나 있다.', startTiles: 2, cut: .4,
+  mateLabel: '동승자', mateInspect: '추락 때 튕겨 나간 동승자다.',
+  loot: [{ item: 'first_aid_kit', chance: .7 }, { item: 'bottle', chance: .9 }, { item: 'backpack', chance: .5 }, { item: 'flashlight', chance: .5 }, { item: 'matches', chance: .5, n: 6 }, { item: 'knife', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .4, n: 2 }, { item: 'compass', chance: .4 }, { item: 'poncho', chance: .3 }] as readonly { item: ItemId; chance: number; n?: number }[]
+};
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**
@@ -182,7 +191,7 @@ export const DRIFT = { tiles: 12, chance: .6, loot: [{ item: 'branch', chance: .
  * is within `activeChunks` chunks of its home (farther ones are not tracked: the aggregate is "somewhere in its range").
  * Speeds in px per real second (walking is 82); timers in game ms. A killed boar's home stays empty for `cullMs`.
  */
-export const BOAR = { signTiles: 10, chance: .08, rangeTiles: 6, alertTiles: 4, chargeTiles: 2.5, calmTiles: 7, wanderSpeed: 28, chargeSpeed: 125, fleeSpeed: 95, alertMs: 216_000, chargeMs: 180_000, fleeMs: 600_000, activeChunks: 2, cullMs: 7 * 24 * 3_600_000, huntMs: 60_000, huntBase: .3, huntPerSurvival: .1, huntTiles: 2, meat: 2, bruise: .7 };
+export const BOAR = { signTiles: 10, chance: .08, rangeTiles: 6, alertTiles: 4, chargeTiles: 2.5, calmTiles: 7, wanderSpeed: 28, chargeSpeed: 125, fleeSpeed: 95, alertMs: 216_000, chargeMs: 180_000, fleeMs: 600_000, activeChunks: 2, cullMs: 7 * 24 * 3_600_000, huntMs: 60_000, huntBase: .3, huntPerSurvival: .1, huntPerHunt: .1, trackSigns: 1.5, huntTiles: 2, meat: 2, bruise: .7 };
 /** [임시] Leeches: walking through mud or a ford, each game minute; boots halve it. A small bleeding bite on a leg. */
 export const LEECH = { chance: .03, boots: .5, healMs: 24 * 3_600_000, bleedMs: 1_800_000 };
 /** [임시] Gear time multipliers: carrying rope makes building facilities 25% faster; a forage kit makes gathering 25% faster. */

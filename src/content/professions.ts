@@ -32,10 +32,11 @@ export const attributePointsLeft = (a: Attributes) => ATTRIBUTES.length * ATTR.b
 /** Chosen value plus the profession's bonus, never above the range. */
 export const finalAttribute = (professionId: ProfessionId, chosen: Attributes, a: AttributeId) => Math.min(ATTR.max, chosen[a] + (PROFESSIONS[professionId].attributeBonus[a] ?? 0));
 /** Skills with a rule in this build: free points are offered only here (no UI that does nothing). */
-export const EFFECTIVE_SKILLS: readonly SkillId[] = ['survival', 'navigation', 'medical', 'forage', 'crafting', 'building'];
+export const EFFECTIVE_SKILLS: readonly SkillId[] = ['survival', 'navigation', 'medical', 'forage', 'crafting', 'building', 'hunt', 'cooking'];
 export const SKILL_NOTE: Partial<Record<SkillId, string>> = {
   survival: '넘어질 확률이 줄고 모닥불을 빨리 만든다', navigation: '기초: 내 위치 · 숙련: 구조 지점 방향', medical: '응급처치가 빠르고 잘 듣는다',
-  forage: '열매를 빨리 딴다', crafting: '뗀석기를 빨리 만든다', building: '쉼터를 빨리 짓는다'
+  forage: '열매를 빨리 딴다', crafting: '뗀석기를 빨리 만든다', building: '쉼터를 빨리 짓는다',
+  hunt: '창 사냥이 잘 맞는다', cooking: '고기를 굽고 열매를 말리는 시간이 짧다'
 };
 export const skillPointsLeft = (professionId: ProfessionId, skills: Partial<Record<SkillId, number>>) => PROFESSIONS[professionId].freeSkillPoints
   - (Object.keys(SKILL_LABEL) as SkillId[]).reduce((n, k) => n + Math.max(0, (skills[k] ?? 0) - (PROFESSIONS[professionId].skills[k] ?? 0)), 0);
@@ -60,8 +61,8 @@ export function allocationProblem(professionId: ProfessionId, attributes: unknow
 }
 /** EXP: expedition camp attacked; AIR: light aircraft crash; MIL: separated from the unit (special mode). GDD G02. */
 export type ScenarioId = 'EXP' | 'AIR' | 'MIL';
-/** Scenarios this build actually runs (AIR/MIL: ROADMAP P4). */
-export const IMPLEMENTED_SCENARIOS: readonly ScenarioId[] = ['EXP'];
+/** Scenarios this build actually runs (MIL: ROADMAP P4). */
+export const IMPLEMENTED_SCENARIOS: readonly ScenarioId[] = ['EXP', 'AIR'];
 /**
  * Starting-gear candidate. `item` only when the item exists in this build; label-only candidates are design notes
  * and are never shown or given. `chance` already includes loss in the scenario's opening (fleeing, crash).
@@ -90,7 +91,7 @@ export const PROFESSIONS: Record<ProfessionId, ProfessionDef> = {
   },
   zoologist: {
     id: 'zoologist', label: '동물학자', summary: '동물의 종류와 흔적, 위험 징후를 읽는다.', scenario: 'EXP',
-    skills: { survival: 2, hunt: 1 }, knowledge: ['zoology'], freeSkillPoints: 2, attributeBonus: {}, playable: false,
+    skills: { survival: 2, hunt: 1 }, knowledge: ['zoology'], freeSkillPoints: 2, attributeBonus: {}, playable: true,
     gear: [{ label: '쌍안경', chance: .6 }, { label: '관찰 기록장', chance: .7 }]
   },
   medic: {
@@ -100,13 +101,13 @@ export const PROFESSIONS: Record<ProfessionId, ProfessionDef> = {
   },
   carpenter: {
     id: 'carpenter', label: '목수', summary: '도구와 구조물을 잘 만든다.', scenario: 'AIR',
-    skills: { crafting: 3, building: 3, mechanics: 1 }, knowledge: ['carpentry'], freeSkillPoints: 1, attributeBonus: {}, playable: false,
-    gear: [{ label: '소형 공구', chance: .3 }]
+    skills: { crafting: 3, building: 3, mechanics: 1 }, knowledge: ['carpentry'], freeSkillPoints: 1, attributeBonus: {}, playable: true,
+    gear: [{ label: '작업용 칼', item: 'knife', chance: .3 }, { label: '작업 장갑', item: 'gloves', chance: .4 }]
   },
   cook: {
     id: 'cook', label: '요리사', summary: '식재료를 가공하고 보존한다.', scenario: 'AIR',
-    skills: { cooking: 3, forage: 1 }, knowledge: ['cookery'], freeSkillPoints: 2, attributeBonus: {}, playable: false,
-    gear: [{ label: '개인 식량', chance: .6 }, { label: '조리 도구', chance: .2 }]
+    skills: { cooking: 3, forage: 1 }, knowledge: ['cookery'], freeSkillPoints: 2, attributeBonus: {}, playable: true,
+    gear: [{ label: '개인 식량', item: 'meat_cooked', chance: .6 }, { label: '성냥', item: 'matches', n: 4, chance: .5 }, { label: '조리 도구', chance: .2 }]
   },
   fisher: {
     id: 'fisher', label: '어부', summary: '물에서 식량을 구하고 수생생물을 알아본다.', scenario: 'AIR',
@@ -115,17 +116,17 @@ export const PROFESSIONS: Record<ProfessionId, ProfessionDef> = {
   },
   hunter: {
     id: 'hunter', label: '사냥꾼', summary: '동물을 추적하고 사냥한다.', scenario: 'AIR',
-    skills: { hunt: 3, survival: 1, navigation: 1 }, knowledge: ['tracking'], freeSkillPoints: 1, attributeBonus: {}, playable: false,
+    skills: { hunt: 3, survival: 1, navigation: 1 }, knowledge: ['tracking'], freeSkillPoints: 1, attributeBonus: {}, playable: true,
     gear: [{ label: '나이프', item: 'knife', chance: .4 }, { label: '소형 쌍안경', chance: .3 }]
   },
   athlete: {
     id: 'athlete', label: '운동선수', summary: '체력이 좋아 오래 움직인다.', scenario: 'AIR',
-    skills: { swimming: 2, survival: 1 }, knowledge: [], freeSkillPoints: 2, attributeBonus: { END: 1, STR: 1 }, playable: false,
-    gear: [{ label: '스포츠 물병', chance: .7 }]
+    skills: { swimming: 2, survival: 1 }, knowledge: [], freeSkillPoints: 2, attributeBonus: { END: 1, STR: 1 }, playable: true,
+    gear: [{ label: '스포츠 물병', item: 'bottle', chance: .7 }]
   },
   unemployed: {
     id: 'unemployed', label: '무직', summary: '전문 분야 대신 원하는 대로 능력을 나눈다.', scenario: 'AIR',
-    skills: {}, knowledge: [], freeSkillPoints: 7, attributeBonus: {}, playable: false,
+    skills: {}, knowledge: [], freeSkillPoints: 7, attributeBonus: {}, playable: true,
     gear: [{ label: '무작위 개인 소지품', chance: 1 }]
   },
   soldier: {

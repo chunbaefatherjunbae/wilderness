@@ -2,7 +2,7 @@ import { World, TILE } from '../world/world.js';
 import { compressed, Simulation, newState, STEP, SUPPORTED_DAY_MINUTES, type Character, type OutcomeKind, type State } from '../simulation/simulation.js';
 import { ENTITIES, ITEMS, RECIPES, TAG_LABEL, WEATHER, type ItemId, type RecipeId, type Slot } from '../content/content.js';
 import { TRAITS, TRAIT_IDS, TRAIT_MAX, traitPoints, traitProblem, type TraitId } from '../content/traits.js';
-import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, skillPointsLeft, type Attributes, type ProfessionId, type SkillId } from '../content/professions.js';
+import { ATTR, ATTRIBUTES, ATTRIBUTE_LABEL, ATTRIBUTE_NOTE, EFFECTIVE_SKILLS, FREE_SKILL_CAP, KNOWLEDGE_LABEL, LEVEL_LABEL, PROFESSIONS, SKILL_LABEL, SKILL_NOTE, attributePointsLeft, baseAttributes, finalAttribute, playableProfessions, skillPointsLeft, type Attributes, type ProfessionId, type ScenarioId, type SkillId } from '../content/professions.js';
 import { clockAt, playTimeMs, survivalTime, worldClock, type Duration } from '../simulation/time.js';
 import { Renderer } from '../presentation/render.js';
 import { toScreen } from '../presentation/camera.js';
@@ -65,12 +65,12 @@ function pauseFor(reason: string) {
     void save();
   }
 }
-function toast(text: string) {
+function toast(text: string, ms = 2200) {
   const t = el('toast');
   t.textContent = text;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => t.classList.remove('show'), 2200);
+  toastTimer = window.setTimeout(() => t.classList.remove('show'), ms);
 }
 function button(label: string, fn: () => void, primary = false) {
   const b = document.createElement('button');
@@ -204,7 +204,7 @@ function chooseProfession(seed: string, id: ProfessionId = 'guide') {
   add(p.summary, false);
   add('숙련: ' + (Object.entries(p.skills) as [SkillId, number][]).map(([k, v]) => `${SKILL_LABEL[k]} ${LEVEL_LABEL[v]}`).join(' · '));
   if (p.knowledge.length) add('전문 지식: ' + p.knowledge.map(k => KNOWLEDGE_LABEL[k]).join(' · '));
-  if (gear.length) add(`가지고 있을 수 있는 물건: ${gear.join(', ')} (도주 중 잃어버렸을 수 있어)`);
+  if (gear.length) add(`가지고 있을 수 있는 물건: ${gear.join(', ')} (사고 때 잃어버렸을 수 있어)`);
   wrap.append(list, info);
   panel.append(wrap);
   buttons(button('취소', home), button('다음: 능력 배분', () => allocate(seed, id, baseAttributes(), { ...p.skills }), true));
@@ -345,6 +345,12 @@ async function save() {
     return false
   }
 }
+/** [임시 2026-12-06] Opening lines (GDD G02 기본안): why help is 7 days away is the remote island and the storm season. */
+const OPENING: Record<ScenarioId, string> = {
+  EXP: '습격을 피해 달아나다 정신을 잃었다. 구조 요청은 접수됐지만, 폭풍철 외딴 섬이라 구조대는 7일 뒤에야 들어올 수 있다.',
+  AIR: '타고 있던 소형 비행기가 정글에 추락했다. 사고 신고는 접수됐지만, 폭풍철 외딴 섬이라 구조대는 7일 뒤에야 들어올 수 있다. 잔해를 뒤져 보자.',
+  MIL: '부대와 떨어졌다. 높은 곳에서 무전으로 구조를 요청해야 한다.'
+};
 async function startNew(seed: string, professionId: ProfessionId, character?: Character) {
   beginPanel('loading');
   title('정글 생성 중');
@@ -353,7 +359,10 @@ async function startNew(seed: string, professionId: ProfessionId, character?: Ch
   try {
     const world = new World(seed);
     sim = new Simulation(world, newState(world, undefined, professionId, character));
-    if (await save()) play();
+    if (await save()) {
+      play();
+      toast(OPENING[sim.state.config.scenarioId], 6000);
+    }
   } catch (e) {
     beginPanel('home');
     title('월드 생성 실패');
@@ -557,7 +566,7 @@ function showPanel(name: string, reason = '') {
     c.setAttribute('aria-label', '탐색한 지역 지도');
     panel.append(c);
     drawMap(c, sim);
-    paragraph(`걸어 다닌 곳과 높은 곳에서 본 곳만 그려져. ■ 내가 지은 시설${sim.mapMarks().some(m => m.kind === 'basecamp') ? ' · ◆ 탐사대 야영지' : ''}.${sim.knowsPosition() ? '' : ' 지도에서 지금 위치를 확신할 수 없어.'}`, true);
+    paragraph(`걸어 다닌 곳과 높은 곳에서 본 곳만 그려져. ■ 내가 지은 시설${sim.mapMarks().some(m => m.kind === 'basecamp') ? ` · ◆ ${sim.label('basecamp')}` : ''}.${sim.knowsPosition() ? '' : ' 지도에서 지금 위치를 확신할 수 없어.'}`, true);
     buttons(button('현황', () => showPanel('journal')), button('닫기', play, true));
   } else if (name === 'rest') {
     title('쉬기');
@@ -571,7 +580,7 @@ function showPanel(name: string, reason = '') {
     buttons(button('취소', play));
   } else if (name === 'actions') {
     const e = sim.targetById(reason);
-    title(e ? ENTITIES[e.kind].label : '대상 없음');
+    title(e ? sim.label(e.kind) : '대상 없음');
     if (e) {
       const id = e.id;
       buttons(button('조사하기', () => {
@@ -702,7 +711,7 @@ function updateHud() {
   const target = el('target');
   target.hidden = !e;
   const pile = e?.kind === 'pile' ? sim.placedById(e.id) : undefined;
-  target.textContent = pile?.kind === 'pile' ? `${ITEMS[pile.item].label} ${pile.n}개` : e ? ENTITIES[e.kind].label : '';
+  target.textContent = pile?.kind === 'pile' ? `${ITEMS[pile.item].label} ${pile.n}개` : e ? sim!.label(e.kind) : '';
   const busy = !!s.action;
   action.disabled = !e && actionPointer === null && !busy;
   action.textContent = busy ? '중단' : e ? actionLabel(e) : '행동';

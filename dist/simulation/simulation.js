@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, TILE, CHUNK, chunkKeyAt, dist, isRemoved } from '../world/world.js';
-import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, WET, BOAR, LEECH, COOK_MS, FLOOD, DRIFT, MONKEY, SNAKE, MATE, RAIN_CATCH, CHILL, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
+import { BASECAMP, CARRY, ENTITIES, PERCEPTION, SMALL_THINGS, FACILITIES, ITEMS, PICKUP_MS, POISON, RECIPES, RESCUE_CONFIRM_MS, SKILL_TIME_STEP, SPOIL, STOKE_MS, IGNITE, WEATHER, WET, BOAR, LEECH, COOK_MS, FLOOD, DRIFT, WRECK, MONKEY, SNAKE, MATE, RAIN_CATCH, CHILL, GEAR, BANDAGE, WEAR, FLASHLIGHT, TAG_LABEL, TREAT, TRIP, WATER_RISK, obj } from '../content/content.js';
 import { add, hasTool, load, noRoom, overloaded, pickInputs, room, take } from './inventory.js';
 import { random } from '../core/rng.js';
 import { DEATH_CAUSE, MAX, START, critical, drain, levels, speedFactor, symptoms, worsened } from './body.js';
@@ -17,8 +17,8 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. */
-export const RULES_VERSION = 39;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. */
+export const RULES_VERSION = 40;
 /** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). */
 export const CONTENT_VERSION = 30;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
@@ -77,10 +77,20 @@ export function newState(world, runId, professionId = 'guide', character) {
         }
     }
     const ages = Object.fromEntries(Object.keys(bag).filter(k => ITEMS[k].spoilMs).map(k => [k, Array(bag[k]).fill(0)]));
+    const air = config.scenarioId === 'AIR' ? airStart(world, config) : undefined;
     return {
-        config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: [], campLooted: false, campNoticed: false,
-        ...world.start, elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, wet: 0, chill: 0, regrowAt: {}, animals: [], culled: {}, mate: 'unheard', action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
+        config, lifecycle: 'active', rescue: { phase: 'waiting', requestMs: 0, openMs, closeMs, siteId: null }, outcome: null, body: { ...START }, injuries: air?.injuries ?? [], campLooted: false, campNoticed: !!air,
+        ...(air?.at ?? world.start), elapsedMs: 0, activeTicks: 0, distance: 0, removed: {}, placed: {}, bag, ages, worn, battery: FLASHLIGHT.batteryMs, wet: 0, chill: 0, regrowAt: {}, animals: [], culled: {}, mate: 'unheard', action: null, events, nextSeq: 3, revision: 0, facing: 4, map: reveal(emptyMap(), c.cx, c.cy, WALK_REVEAL)
     };
+}
+/** AIR (P4 기본안): wake a few tiles from the wreck (first open spot around it), with one crash injury (run RNG). */
+function airStart(world, c) {
+    const w = world.baseCamp, r = WRECK.startTiles * TILE;
+    const at = w && [2, 1, 3, 0, 4, 5, 6, 7].map(d => ({ x: Math.round(w.x + Math.cos(d * Math.PI / 4) * r), y: Math.round(w.y + Math.sin(d * Math.PI / 4) * r) }))
+        .find(p => !world.blocked(p.x, p.y, {}) && world.reachable(Math.floor(p.x / TILE), Math.floor(p.y / TILE)));
+    const parts = Object.keys(PART_LABEL), part = parts[Math.floor(random(c.seed, c.runId, 'crash', 'part') * parts.length)];
+    const kind = random(c.seed, c.runId, 'crash', 'kind') < WRECK.cut ? 'cut' : 'bruise';
+    return { at: at ?? world.start, injuries: [hurt(part, kind)] };
 }
 export class Simulation {
     world;
@@ -419,7 +429,7 @@ export class Simulation {
     signed = new Set();
     /** Encounter chain, step 1: tracks and rooted soil warn of a boar before it notices you (once per boar, walking). */
     signs() {
-        const s = this.state, near = s.animals.find(a => !this.signed.has(a.id) && a.mode === 'wander' && dist(s, a) <= BOAR.signTiles * TILE && dist(s, a) > BOAR.alertTiles * TILE);
+        const s = this.state, near = s.animals.find(a => !this.signed.has(a.id) && a.mode === 'wander' && dist(s, a) <= BOAR.signTiles * (this.knows('tracking') || this.knows('zoology') ? BOAR.trackSigns : 1) * TILE && dist(s, a) > BOAR.alertTiles * TILE);
         if (!near)
             return [];
         this.signed.add(near.id);
@@ -677,7 +687,8 @@ export class Simulation {
                 return ['이미 뒤진 곳이다.'];
             s.campLooted = true;
             const found = [];
-            BASECAMP.loot.forEach((l, i) => {
+            const air = s.config.scenarioId === 'AIR';
+            (air ? WRECK.loot : BASECAMP.loot).forEach((l, i) => {
                 if (random(s.config.seed, s.config.runId, 'camp', i) >= l.chance)
                     return;
                 const n = l.n ?? 1, k = Math.min(n, room(s.bag, l.item, this.limits()));
@@ -687,7 +698,7 @@ export class Simulation {
                     this.put(l.item, n - k); // no room: left at your feet, never lost
                 found.push(ITEMS[l.item].label);
             });
-            return [found.length ? `야영지를 뒤져 찾았다: ${found.join(', ')}.` : '쓸 만한 것이 남아 있지 않았다.'];
+            return [found.length ? `${air ? '잔해' : '야영지'}를 뒤져 찾았다: ${found.join(', ')}.` : '쓸 만한 것이 남아 있지 않았다.'];
         }
         if (a.kind === 'fill' && a.target === 'rain') {
             if (!s.bag.bottle)
@@ -735,7 +746,7 @@ export class Simulation {
             const boar = s.animals.find(x => x.id === a.target);
             if (!boar || dist(s, boar) > BOAR.huntTiles * TILE)
                 return ['멧돼지가 창이 닿지 않는 곳으로 물러났다.'];
-            const p = Math.min(.9, (BOAR.huntBase + BOAR.huntPerSurvival * this.skill('survival')) * this.more('AGI'));
+            const p = Math.min(.9, (BOAR.huntBase + BOAR.huntPerSurvival * this.skill('survival') + BOAR.huntPerHunt * this.skill('hunt')) * this.more('AGI'));
             if (random(s.config.seed, s.config.runId, 'hunt', a.seq) >= p) {
                 boar.mode = 'charge';
                 boar.untilMs = s.elapsedMs + BOAR.chargeMs;
@@ -836,8 +847,8 @@ export class Simulation {
     /** What the character remembers about the expedition camp: direction from where they woke; distance with navigation. */
     campHint() {
         const s = this.state, c = this.world.baseCamp;
-        if (!c)
-            return '';
+        if (!c || s.config.scenarioId === 'AIR')
+            return ''; // AIR wakes beside the wreck
         const from = this.world.start, dx = c.x - from.x, dy = c.y - from.y;
         const dir = DIRECTIONS[(Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8];
         const far = this.skill('navigation') >= 2 || this.knows('terrain') ? `, 걸어서 약 ${Math.max(1, Math.round(Math.hypot(dx, dy) / WALK_SPEED * STEPS_PER_SECOND * this.msPerStep / 3_600_000))}시간` : '';
@@ -1158,6 +1169,8 @@ export class Simulation {
             s.map = reveal(s.map, c.cx, c.cy, VIEWPOINT_REVEAL);
             return before === s.map ? `${def.inspect} 이미 살펴본 곳이다.` : '높은 곳에 올라 주변 지형을 살펴 지도에 그렸다.';
         }
+        if (kind === 'inspect' && e.kind === 'basecamp' && s.config.scenarioId === 'AIR')
+            return WRECK.inspect + (s.campLooted ? ' 이미 뒤졌다.' : '');
         if (kind === 'inspect')
             return this.describe(e.id) || [def.inspect, def.collect ? this.foodNote(def.collect.item) : ''].filter(Boolean).join(' ');
         if (kind === 'drink')
@@ -1167,7 +1180,7 @@ export class Simulation {
         if (kind === 'search' && e.kind === 'mate')
             return s.mate === 'dead' ? this.start('search', 'mate', PICKUP_MS * 4, '동료의 소지품을 챙기는 중…') : '챙길 것이 없다.';
         if (kind === 'search')
-            return e.kind !== 'basecamp' ? '여기서는 뒤질 것이 없다.' : s.campLooted ? '이미 뒤진 곳이다.' : this.start('search', e.id, this.skilled(BASECAMP.searchMs), '야영지를 뒤지는 중…');
+            return e.kind !== 'basecamp' ? '여기서는 뒤질 것이 없다.' : s.campLooted ? '이미 뒤진 곳이다.' : this.start('search', e.id, this.skilled(BASECAMP.searchMs), s.config.scenarioId === 'AIR' ? '잔해를 뒤지는 중…' : '야영지를 뒤지는 중…');
         if (kind === 'hunt')
             return e.kind !== 'boar' ? '사냥할 수 없다.' : !s.bag.spear ? '창이 있어야 사냥할 수 있다.' : this.start('hunt', e.id, BOAR.huntMs, '창을 겨누는 중…');
         if (kind === 'signal')
@@ -1374,10 +1387,19 @@ export class Simulation {
             q *= FACILITIES.campfire.sleepQuality;
         return q;
     }
+    /** The scenario's name for a world thing (AIR: the camp is the crash wreck, the mate a fellow passenger). */
+    label(kind) {
+        if (this.state.config.scenarioId === 'AIR' && kind === 'basecamp')
+            return WRECK.label;
+        if (this.state.config.scenarioId === 'AIR' && kind === 'mate')
+            return WRECK.mateLabel;
+        return ENTITIES[kind].label;
+    }
+    get crew() { return this.state.config.scenarioId === 'AIR' ? '동승자' : '탐사대 동료'; }
     /** Run-state description for placed things (inspect), words not numbers. */
     describe(id) {
         if (id === 'mate')
-            return ({ unheard: '다리를 다쳐 쓰러진 탐사대 동료다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.', heard: '다리를 다쳐 쓰러진 탐사대 동료다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.', helped: '상처를 돌봐 준 동료가 기운을 차리고 쉬고 있다. 구조가 오면 함께 나갈 것이다.', dead: '늦었다. 동료는 이미 숨져 있다. 소지품이 곁에 남아 있다.', looted: '숨진 동료다. 소지품은 이미 챙겼다.' })[this.state.mate];
+            return ({ unheard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, heard: `다리를 다쳐 쓰러진 ${this.crew}다. 붕대나 응급처치 키트로 돌봐 줄 수 있다.`, helped: '상처를 돌봐 준 동료가 기운을 차리고 쉬고 있다. 구조가 오면 함께 나갈 것이다.', dead: '늦었다. 동료는 이미 숨져 있다. 소지품이 곁에 남아 있다.', looted: '숨진 동료다. 소지품은 이미 챙겼다.' })[this.state.mate];
         const p = this.placedById(id);
         if (!p)
             return '';

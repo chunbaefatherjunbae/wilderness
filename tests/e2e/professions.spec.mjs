@@ -14,12 +14,12 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => noErrors());
 
-test('new run: choose a profession; only the three playable ones are listed; the choice is saved', async ({ page }) => {
+test('new run: choose a profession; only playable ones are listed; the choice is saved', async ({ page }) => {
   await openHome(page);
   await page.getByRole('button', { name: '새 탐사', exact: true }).click();
   await expect(page.getByRole('heading', { name: '직업 선택' })).toBeVisible();
   const list = page.locator('.choices button');
-  await expect(list).toHaveText(['탐사 가이드', '식물학자', '탐사대 의료진']);
+  await expect(list).toHaveText(['탐사 가이드', '식물학자', '동물학자', '탐사대 의료진', '목수', '요리사', '사냥꾼', '운동선수', '무직']);
   await expect(page.locator('#panel')).toContainText('항법 전문');
   await page.getByRole('button', { name: '식물학자', exact: true }).click();
   await expect(page.locator('#panel')).toContainText('전문 지식: 식물 식별');
@@ -171,4 +171,16 @@ test('expedition camp: the action button searches it once; the status remembers 
   await expect(page.locator('#action')).toHaveText('조사');
   await page.locator('#journal').click();
   await expect(page.locator('#panel')).toContainText(/탐사대 야영지\s*깨어난 곳에서 대략 \S+쪽, 걸어서 약 \d+시간 \(이미 뒤졌다\)/);
+});
+
+test('AIR: a carpenter wakes by the crash wreck, hurt, with the crash opening line', async ({ page }, info) => {
+  await openHome(page);
+  await page.locator('#seed').fill('harvest');
+  await page.getByRole('button', { name: '새 탐사', exact: true }).click();
+  await chooseProfession(page, '목수');
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#toast')).toContainText('비행기가 정글에 추락했다');
+  await page.screenshot({ path: info.outputPath('air-start.png') });
+  await expect.poll(async () => (await idb(page, 'get', 'active'))?.current.config.scenarioId).toBe('AIR');
+  expect((await idb(page, 'get', 'active')).current.injuries).toHaveLength(1);
 });

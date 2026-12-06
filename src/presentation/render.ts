@@ -88,6 +88,21 @@ function treeLook(e: Entity) {
   const tint = [0xffffff, 0xeef5e6, 0xdde8d6, 0xfff6e8][Math.floor(random('tree-tint', e.id) * 4)];
   return { mirror: m, tint } as const;
 }
+/** Code-drawn crash wreck (AIR; temporary art): a broken light-aircraft fuselage with a torn wing, the camp layout at 2x (96x80). */
+function wreckSprite() {
+  return bitmap(96, 80, c => {
+    const p = (col: string, x: number, y: number, w: number, h: number) => px(c, col, x * 2, y * 2, w * 2, h * 2);
+    p('#232c22', 3, 30, 42, 6); // shadow
+    p('#c9c7bd', 6, 20, 30, 10); p('#e2e0d6', 7, 20, 28, 3); p('#8f8d84', 6, 28, 30, 2); // fuselage
+    p('#4f6f8a', 28, 21, 5, 3); p('#4f6f8a', 22, 21, 4, 3); // cabin windows
+    p('#b23a2c', 6, 25, 30, 1); // stripe
+    p('#a9a79d', 14, 12, 8, 9); p('#d4d2c8', 15, 12, 6, 2); // wing stub, bent up
+    p('#2e2a26', 33, 22, 6, 7); p('#5a4a3a', 36, 27, 6, 3); // torn nose, crumpled
+    p('#c9c7bd', 2, 17, 6, 5); p('#b23a2c', 2, 16, 3, 2); // tail fin
+    p('#9a988f', 24, 31, 14, 3); p('#7a786f', 40, 31, 5, 2); // detached wing on the ground
+    p('#6b5a44', 10, 31, 5, 3); p('#3d4c5e', 17, 32, 4, 2); // spilled luggage
+  });
+}
 function sprite(e: Entity) {
   const k = e.kind + e.variant;
   if (sprites.has(k)) return sprites.get(k)!;
@@ -256,6 +271,8 @@ export class Renderer {
   private scene?: Phaser.Scene;
   private world?: World;
   /** Only chunks around the camera exist in the scene: ground tilemap + entity images (TDD T07). */
+  /** AIR run: the expedition-camp site is drawn as the crash wreck. */
+  private air = false;
   private loaded = new Map<number, { key: string; map: Phaser.Tilemaps.Tilemap; ims: Map<string, Phaser.GameObjects.Image>; small: [Entity, Phaser.GameObjects.Image][] }>();
   private faded: Phaser.GameObjects.Image[] = [];
   private player?: Phaser.GameObjects.Image;
@@ -390,14 +407,15 @@ export class Renderer {
     const small: [Entity, Phaser.GameObjects.Image][] = [];
     for (const e of world.chunk(cx, cy)) {
       const tree = e.kind === 'tree' || e.kind === 'palm', look = tree ? treeLook(e) : undefined;
-      const key = `entity:${e.kind}${e.variant}`;
+      const key = e.kind === 'basecamp' && this.air ? 'entity:wreck' : `entity:${e.kind}${e.variant}`;
       const pilot = this.pilotTree && key === PILOT_TREE;
       const artKey = this.woodland?.has(key) ? key : undefined;
       const art = artKey ? this.woodland!.get(artKey) : undefined;
-      if (!pilot && !art && !scene.textures.exists(key)) scene.textures.addCanvas(key, sprite(e));
-      const w = art ? art.width : tree ? 72 : 48;
-      let ax = art ? art.pivotX * art.width : tree ? 36 : 24;
-      const ay = art ? art.pivotY * art.height : tree ? 57 : 30;
+      if (!pilot && !art && !scene.textures.exists(key)) scene.textures.addCanvas(key, key === 'entity:wreck' ? wreckSprite() : sprite(e));
+      const big = key === 'entity:wreck' ? 2 : 1; // the wreck is drawn at twice the camp's size
+      const w = art ? art.width : tree ? 72 : 48 * big;
+      let ax = art ? art.pivotX * art.width : tree ? 36 : 24 * big;
+      const ay = art ? art.pivotY * art.height : tree ? 57 : 30 * big;
       if (look?.mirror) ax = w - ax; // flipX mirrors around the frame, so the trunk anchor mirrors too
       const image = scene.add.image(Math.round(e.x - ax), Math.round(e.y - ay),
         art ? WOODLAND : pilot ? PILOT : key, art ? artKey : pilot ? key : undefined);
@@ -456,6 +474,8 @@ export class Renderer {
   /** `at`: render position of the character, interpolated between simulation steps (visual only; defaults to the sim state). */
   draw(sim: Simulation, walking: boolean, frame: number, lockedTarget?: string, at?: { x: number; y: number }) {
     const { world, state: s } = sim, view = this.view, p = at ?? s;
+    const air = s.config.scenarioId === 'AIR';
+    if (air !== this.air) { this.air = air; for (const i of [...this.loaded.keys()]) this.unload(i); } // the site sprite follows the scenario
     const origin = cameraOrigin(view, p.x, p.y);
     const target = lockedTarget ? sim.targetById(lockedTarget) : sim.target();
     const span = Math.max(this.w, this.h) / view.zoom;
