@@ -75,7 +75,9 @@
    - **사건 확장(2026-12-06)**: 폭우 뒤 떠밀려 온 물건 `DRIFT`, `Simulation.washUp()`. RULES 39, CONTENT 30.
    - **P4 AIR 1차(2026-12-06, 사용자가 판단 위임)**: `WRECK`(content), `airStart()`(simulation, 잔해 2칸 옆·부상 1곳), `Simulation.label()`(잔해·동승자 이름), 잔해 수색, 오프닝 `OPENING`(main), 렌더 `wreckSprite()`(2배, `this.air`). 공개 직업 9종(어부·군인 숨김), `BOAR.huntPerHunt`·`trackSigns`. RULES 40. 테스트 `tests/air.test.mjs`, E2E professions AIR. 최신 배포 `wilderness-76f5e87f062d`. 단위 145, E2E 101+2 skip.
    - **사용자 위임(2026-12-06)**: "중간에 물어볼 것은 자체 판단 후 진행, 완성된 걸 보고 싶다" → P4 미정 항목도 기본안으로 정해 GDD [임시]로 기록하고 진행한다.
-   - **다음 작업**: MIL 특수모드(홈의 별도 진입 → 군인, 무전기 아이템, 높은 바위(viewpoint)에서 구조 요청 → 그때부터 168h? 아니 GDD: 접수 후 72h 창, 요청 전 타이머 없음, 재전송 초기화 금지, 무전기 분실 대체 경로), 어부(낚시), 해금/도감/업적.
+   - **P4 MIL 특수모드(2026-12-06)**: `RADIO`, `radio` 아이템/행동, `rescue.phase 'unrequested'`, `highGround()/acceptCall()/devRadio()`, 홈 `특수모드`(`specialProfessions()`), SCHEMA 25 상위 호환. RULES 41. `tests/mil.test.mjs`.
+   - **낚시(2026-12-06)**: `FISH`, `fishing_line`/`fish_raw`/`fish_cooked`, 행동 `fish`, 어부 공개, 직업 화면 4열. RULES 42, CONTENT 31. 최신 배포 `wilderness-f690cda274cc`. 단위 151, E2E 103+2 skip.
+   - **(완료된 옛 계획)** MIL 특수모드(홈의 별도 진입 → 군인, 무전기 아이템, 높은 바위(viewpoint)에서 구조 요청 → 그때부터 168h? 아니 GDD: 접수 후 72h 창, 요청 전 타이머 없음, 재전송 초기화 금지, 무전기 분실 대체 경로), 어부(낚시), 해금/도감/업적.
    - **다음 후보**: 사건 종류 확장, 장시간 성능 측정(실기기), 수치 균형. 알려진 문제: `art.spec.mjs` 첫 테스트 간헐 실패(재실행 통과, 멧돼지와 무관 확인).
    - **다음 후보(P2 남은 것)**: 저장 시설(야영지 보관함, 위협이 생기는 P3와 함께 권장), 머리·상의 등 나머지 착용 칸은 기상(P3) 이후. WebKit 간헐 오류 "The provided value is non-finite" 원인 미확인.
    - 이후 P2 순서 제안: M3 부위별 부상, M4 식품·물·장비 속성(끓이기, 신선도, 착용 칸/배낭), M5 속성 제작·원래 야영지, M6 장비/능력 기반 인지.
