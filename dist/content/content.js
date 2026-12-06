@@ -27,12 +27,15 @@ export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };
  */
 export const FACILITIES = {
     campfire: { label: '모닥불', radiusTiles: 3, sleepQuality: 1.2, burnMs: 6 * 3_600_000, stokeMs: 2 * 3_600_000, maxFuelMs: 12 * 3_600_000 },
-    shelter: { label: '간이 쉼터', radiusTiles: 1, sleepQuality: 1.4 }
+    shelter: { label: '간이 쉼터', radiusTiles: 1, sleepQuality: 1.4 },
+    // [임시] P2 camp facility: a raised bed of branches keeps you off the wet ground.
+    bed: { label: '나뭇가지 잠자리', radiusTiles: 1, sleepQuality: 1.2 }
 };
 export const RECIPES = {
     sharp_stone: { id: 'sharp_stone', label: '뗀석기', skill: 'crafting', inputs: [{ tag: 'stone', n: 2 }], tools: [], durationMs: 600_000, make: { item: 'sharp_stone' } },
     campfire: { id: 'campfire', label: '모닥불', skill: 'survival', inputs: [{ tag: 'fuel', n: 5 }, { tag: 'stone', n: 3 }], tools: [], durationMs: 1_200_000, make: { facility: 'campfire' } },
-    shelter: { id: 'shelter', label: '간이 쉼터', skill: 'building', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } }
+    shelter: { id: 'shelter', label: '간이 쉼터', skill: 'building', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } },
+    bed: { id: 'bed', label: '나뭇가지 잠자리', skill: 'building', inputs: [{ tag: 'wood', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'bed' } }
 };
 export const TAG_LABEL = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구' };
 /** [임시] Durations in game ms (1 game min = 0.83 real s at the 20-minute day). */
@@ -52,7 +55,8 @@ export const ENTITIES = {
     rescue: { label: '구조 지점', inspect: '통보받은 구조 지점이다. 신호 표식이 세워져 있다.' },
     pile: { label: '내려놓은 물건', inspect: '직접 내려놓은 물건이다.' },
     campfire: { label: '모닥불', inspect: '돌로 둘러싼 모닥불 자리다.' },
-    shelter: { label: '간이 쉼터', inspect: '나뭇가지로 엮은 비스듬한 쉼터다. 안에서 자면 더 잘 쉴 수 있다.' }
+    shelter: { label: '간이 쉼터', inspect: '나뭇가지로 엮은 비스듬한 쉼터다. 안에서 자면 더 잘 쉴 수 있다.' },
+    bed: { label: '나뭇가지 잠자리', inspect: '땅에서 조금 띄워 엮은 잠자리다. 위에서 자면 덜 축축하다.' }
 };
 /** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */
 export const PICKUP_MS = 30_000, STOKE_MS = 60_000;

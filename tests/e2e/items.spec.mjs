@@ -22,7 +22,7 @@ test('drop one item from the bag, see it in the world, pick it back up', async (
   await resumeRun(page);
   await page.locator('#bag').click();
   await expect(page.locator('#panel')).toContainText('돌 2개');
-  await page.getByRole('button', { name: '1개 내려놓기' }).click();
+  await page.getByRole('button', { name: '내려놓기', exact: true }).click();
   await expect(page.locator('#panel')).toContainText('돌 1개');
   await page.getByRole('button', { name: '닫기' }).click();
   await expect(page.locator('#target')).toHaveText('돌 1개');

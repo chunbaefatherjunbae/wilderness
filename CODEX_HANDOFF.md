@@ -44,6 +44,7 @@
    - **P2-M5 1차(원래 야영지) 구현(2026-12-06)**: `World.baseCamp`(생성기 v4, POI 'basecamp'), `search` 행동, `BASECAMP` 물자표, `State.campLooted`, `Simulation.campHint()`. 현황 패널은 2열 격자로 바꿈(작은 화면 높이). SCHEMA 14, RULES 12, CONTENT 7.
    - **수납 장비 1차(배낭) 구현(2026-12-06)**: `ItemDef.pack`, `Simulation.limits(bag)`, 내려놓기 보호. RULES 13, CONTENT 8(저장 형식은 v14 그대로, 이전 규칙 회차는 호환 검사로 거부).
    - **P2-M6 1차(인지) 구현(2026-12-06)**: `PERCEPTION`, `Simulation.reach()`(어둠·관찰력·야맹증·불빛), 연기 단서 `smoke()`/`State.campNoticed`. SCHEMA 15, RULES 14. WebKit 환경 회복 후 전체 E2E 91 PASS.
+   - **야영지 시설 1차(잠자리) 구현(2026-12-06)**: 레시피·시설 `bed`, `restQuality`에 곱. 제작·가방 화면을 2열 격자로(320px 높이). RULES 15, CONTENT 9(저장 형식 v15 유지).
    - 이후 P2 순서 제안: M3 부위별 부상, M4 식품·물·장비 속성(끓이기, 신선도, 착용 칸/배낭), M5 속성 제작·원래 야영지, M6 장비/능력 기반 인지.
 3. 그래픽: **Redshrike 환경 + 직접 픽셀 제작 B안의 1차 적용(2026-12-06)**. 로컬 기본 빌드는 숲, 숲 경계, 나무·수풀·돌과 탐사대원 8방향 정지·보행을 표시한다. Immunity v1.1은 시각 기준이며 배포 파일에는 Redshrike CC BY 3.0 환경을 사용한다. 재현과 크레딧은 `art/direction/README.md`. iPhone 14 실기기 검토와 나머지 환경·자원 자산 제작이 남아 있다.
 4. 하드코어 모드(구조 지점 화면 표시 없음): 나중에 옵션으로(GDD G02 기록).

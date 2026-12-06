@@ -31,16 +31,18 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 };
 /** [임시] Carrying (GDD G06): volume is a hard limit (no room = refused), mass over `comfortG` is overload, over `maxG` refused. */
 export const CARRY = { volumeMl: 8000, comfortG: 12_000, maxG: 25_000 };
-export type FacilityKind = 'campfire' | 'shelter';
+export type FacilityKind = 'campfire' | 'shelter' | 'bed';
 /**
  * [임시] Facilities improve rest/sleep nearby (sleep quality multiplies fatigue and health recovery).
  * A campfire burns `burnMs` when built and `stokeMs` per added wood, up to `maxFuelMs` ahead.
  */
 export const FACILITIES = {
   campfire: { label: '모닥불', radiusTiles: 3, sleepQuality: 1.2, burnMs: 6 * 3_600_000, stokeMs: 2 * 3_600_000, maxFuelMs: 12 * 3_600_000 },
-  shelter: { label: '간이 쉼터', radiusTiles: 1, sleepQuality: 1.4 }
+  shelter: { label: '간이 쉼터', radiusTiles: 1, sleepQuality: 1.4 },
+  // [임시] P2 camp facility: a raised bed of branches keeps you off the wet ground.
+  bed: { label: '나뭇가지 잠자리', radiusTiles: 1, sleepQuality: 1.2 }
 } as const;
-export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter';
+export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter' | 'bed';
 /**
  * Role-based recipes (GDD G06): inputs name a tag, so any item with that tag can serve; tools are needed, not consumed.
  * [임시] P1 minimal set. Ignition for the campfire is not modelled yet (starting gear is decided in M5).
@@ -49,7 +51,8 @@ export type RecipeDef = { id: RecipeId; label: string; skill: SkillId; inputs: r
 export const RECIPES: Record<RecipeId, RecipeDef> = {
   sharp_stone: { id: 'sharp_stone', label: '뗀석기', skill: 'crafting', inputs: [{ tag: 'stone', n: 2 }], tools: [], durationMs: 600_000, make: { item: 'sharp_stone' } },
   campfire: { id: 'campfire', label: '모닥불', skill: 'survival', inputs: [{ tag: 'fuel', n: 5 }, { tag: 'stone', n: 3 }], tools: [], durationMs: 1_200_000, make: { facility: 'campfire' } },
-  shelter: { id: 'shelter', label: '간이 쉼터', skill: 'building', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } }
+  shelter: { id: 'shelter', label: '간이 쉼터', skill: 'building', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } },
+  bed: { id: 'bed', label: '나뭇가지 잠자리', skill: 'building', inputs: [{ tag: 'wood', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'bed' } }
 };
 export const TAG_LABEL: Record<string, string> = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구' };
 export type EntityDef = { label: string; inspect: string; collect?: { item: ItemId; durationMs: number; skill?: SkillId }; drink?: { waterMs: number; durationMs: number } };
@@ -70,7 +73,8 @@ export const ENTITIES: Record<Kind, EntityDef> = {
   rescue: { label: '구조 지점', inspect: '통보받은 구조 지점이다. 신호 표식이 세워져 있다.' },
   pile: { label: '내려놓은 물건', inspect: '직접 내려놓은 물건이다.' },
   campfire: { label: '모닥불', inspect: '돌로 둘러싼 모닥불 자리다.' },
-  shelter: { label: '간이 쉼터', inspect: '나뭇가지로 엮은 비스듬한 쉼터다. 안에서 자면 더 잘 쉴 수 있다.' }
+  shelter: { label: '간이 쉼터', inspect: '나뭇가지로 엮은 비스듬한 쉼터다. 안에서 자면 더 잘 쉴 수 있다.' },
+  bed: { label: '나뭇가지 잠자리', inspect: '땅에서 조금 띄워 엮은 잠자리다. 위에서 자면 덜 축축하다.' }
 };
 /** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */
 export const PICKUP_MS = 30_000, STOKE_MS = 60_000;

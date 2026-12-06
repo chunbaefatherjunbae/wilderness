@@ -455,15 +455,25 @@ function showPanel(name: string, reason = '') {
       ...(k === 'bottle_raw' && sim!.fireNear() ? [act('boil', '끓이기', k)] : [])
     ];
     const note = (k: ItemId) => sim!.foodNote(k) || (k === 'bottle_raw' ? '끓이지 않은 물. 마시면 탈이 날 수 있다.' : k === 'bottle' ? '물가에서 물을 담을 수 있다.' : '');
-    for (const [k, n] of entries) row(`${ITEMS[k].label} ${n}개`, note(k), ...uses(k), button('1개 내려놓기', () => {
-      if (sim) toast(sim.drop(k, 1));
-      showPanel('bag');
-    }));
+    // Two columns: starting gear plus finds still fit a 320 px landscape height.
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (const [k, n] of entries) {
+      row(`${ITEMS[k].label} ${n}개`, note(k), ...uses(k), button('내려놓기', () => {
+        if (sim) toast(sim.drop(k, 1));
+        showPanel('bag');
+      }));
+      grid.append(panel.lastElementChild!);
+    }
+    panel.append(grid);
     line('무게 · 부피 (임시 수치)', `${(l.massG / 1000).toFixed(1)} kg · ${(l.volumeMl / 1000).toFixed(1)} / ${(sim.limits().volumeMl / 1000).toFixed(1)} L`);
     if (l.massG > sim.limits().comfortG) paragraph('짐이 무거워 느려지고 쉽게 지쳐.', true);
     buttons(button('제작', () => showPanel('craft')), button('닫기', play, true));
   } else if (name === 'craft') {
     title('제작');
+    // Two columns: four recipes still fit a 320 px landscape height.
+    const grid = document.createElement('div');
+    grid.className = 'grid';
     for (const r of Object.values(RECIPES)) {
       const why = sim.craftProblem(r.id), needs = [...r.inputs.map(i => `${TAG_LABEL[i.tag]} ${i.n}`), ...r.tools.map(t => TAG_LABEL[t]), `${r.durationMs / 60_000}분`].join(' · ');
       const make = button('만들기', () => {
@@ -473,7 +483,9 @@ function showPanel(name: string, reason = '') {
       });
       make.disabled = !!why;
       row(r.label, why || needs, make);
+      grid.append(panel.lastElementChild!);
     }
+    panel.append(grid);
     paragraph('재료는 완성될 때 쓰여. 중간에 멈추면 그대로 남아. 시설은 바라보는 방향 바로 앞에 세워져.', true);
     buttons(button('가방', () => showPanel('bag')), button('닫기', play, true));
   } else if (name === 'journal') {

@@ -17,10 +17,10 @@ export function gameMsPerStep(dayMinutes) {
         throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
     return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). */
-export const RULES_VERSION = 14;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. */
-export const CONTENT_VERSION = 8;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. */
+export const RULES_VERSION = 15;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. */
+export const CONTENT_VERSION = 9;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20];
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -710,7 +710,7 @@ export class Simulation {
             return `${obj(r.label)} 만들었다.` + this.knapCut(id);
         }
         const kind = r.make.facility, seq = s.nextSeq++, at = this.placeSpot();
-        this.addPlaced(kind === 'campfire' ? { id: `campfire:${seq}`, kind, ...at, fuelUntilMs: s.elapsedMs + FACILITIES.campfire.burnMs } : { id: `shelter:${seq}`, kind, ...at });
+        this.addPlaced(kind === 'campfire' ? { id: `campfire:${seq}`, kind, ...at, fuelUntilMs: s.elapsedMs + FACILITIES.campfire.burnMs } : { id: `${kind}:${seq}`, kind, ...at });
         return `${obj(r.label)} 만들었다.`;
     }
     /** Drop `n` of `item` from the bag where the player stands (instant, GDD G06: stays in the world). */
@@ -773,6 +773,8 @@ export class Simulation {
         let q = 1;
         if (this.placedNear(s.x, s.y, FACILITIES.shelter.radiusTiles * TILE).some(p => p.kind === 'shelter'))
             q *= FACILITIES.shelter.sleepQuality;
+        if (this.placedNear(s.x, s.y, FACILITIES.bed.radiusTiles * TILE).some(p => p.kind === 'bed'))
+            q *= FACILITIES.bed.sleepQuality;
         if (this.placedNear(s.x, s.y, FACILITIES.campfire.radiusTiles * TILE).some(p => this.lit(p)))
             q *= FACILITIES.campfire.sleepQuality;
         return q;
@@ -784,8 +786,8 @@ export class Simulation {
             return '';
         if (p.kind === 'pile')
             return `내려놓은 ${ITEMS[p.item].label} ${p.n}개.`;
-        if (p.kind === 'shelter')
-            return ENTITIES.shelter.inspect;
+        if (p.kind !== 'campfire')
+            return ENTITIES[p.kind].inspect;
         const left = p.fuelUntilMs - this.state.elapsedMs;
         return left <= 0 ? '불이 꺼져 있다. 땔감을 넣으면 다시 피울 수 있다.' : left < 2 * HOUR ? '불이 약해지고 있다.' : '불이 잘 타고 있다.';
     }

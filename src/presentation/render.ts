@@ -134,6 +134,11 @@ case 'bush':
         for (let i = 0; i < 9; i++) p(i % 2 ? '#6e563a' : '#8b7755', 4 + i * 4.5, 6 + i * 2.4, 4, 30 - i * 2.4);
         p('#3e5d38', 4, 6, 40, 4);
         p('#557245', 8, 10, 30, 3);
+        break; case 'bed':
+        p('#22301f', 6, 30, 36, 5);
+        for (let i = 0; i < 6; i++) p(i % 2 ? '#6e563a' : '#8b7755', 7, 20 + i * 2, 34, 2);
+        p('#557245', 9, 19, 30, 3);
+        p('#3e5d38', 12, 22, 22, 2);
         break; case 'rescue':
         // Signal marker: pole with an orange panel and a stone ring (readable from a distance, ART_GUIDE contrast).
         p('#2b362a', 8, 31, 32, 5);

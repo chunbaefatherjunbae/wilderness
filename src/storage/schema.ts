@@ -115,7 +115,7 @@ function validPlaced(s: State) {
     for (const p of list as unknown[]) {
       if (!record(p) || typeof p.id !== 'string' || ids.has(p.id)) return false;
       ids.add(p.id);
-      const x = p.x as number, y = p.y as number, m = /^(pile|campfire|shelter):(\d+)$/.exec(p.id);
+      const x = p.x as number, y = p.y as number, m = /^(pile|campfire|shelter|bed):(\d+)$/.exec(p.id);
       if (!m || m[1] !== p.kind || Number(m[2]) >= s.nextSeq || ![x, y].every(Number.isFinite) || x < 0 || y < 0 || x >= WORLD || y >= WORLD || chunkKeyAt(x, y) !== key) return false;
       if (p.kind === 'pile' && !(typeof p.item === 'string' && p.item in ITEMS && positiveInt(p.n))) return false;
       if (p.kind === 'campfire' && !nonNegativeInt(p.fuelUntilMs)) return false;
