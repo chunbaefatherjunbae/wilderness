@@ -889,7 +889,7 @@ function updateHud() {
   symEl.hidden = !sym;
   el('time').dataset.icon = sim.night() ? 'time_night' : 'time_day';
   urgency(s);
-  el('terrain').dataset.icon = 'weather_' + sim.weather();
+  el('terrain').dataset.icon = 'weather_' + (sim.foggy() ? 'cloudy' : sim.weather());
   el('sleeping').hidden = !compressed(s.action);
   const e = actionPointer !== null ? sim.targetById(actionTarget) : sim.target();
   const target = el('target');
