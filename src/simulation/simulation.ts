@@ -18,10 +18,10 @@ export function gameMsPerStep(dayMinutes: number) {
   if (!Number.isInteger(ms)) throw Error(`하루 ${dayMinutes}분은 정수 tick으로 표현할 수 없음`);
   return ms;
 }
-/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. v54: tides; clams dug at low tide. v55: climbing palms for coconuts. v56: mosquito fever by water at night. v57: storm waves take piles left on the beach. v58: hard starts with a bruised leg. v59: lightning on high ground in a storm. v60: stars give the bearing on a clear night (navigation 1+). v61: crows circle over the dead mate. v62: fishing from the beach. v63: torches (a burning one keeps boars off). v64: sea turtles lay eggs on the beach at night. v65: sleeping at the water's edge at high tide soaks you. */
-export const RULES_VERSION = 65;
-/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. v33: clams, tide. v34: coconut. v35: torch. v36: turtle egg. */
-export const CONTENT_VERSION = 36;
+/** Bump when action/physiology/time rules change results for the same inputs. v2: timed actions + event queue. v3: rescue state machine. v4: physiology, eat/drink, rest/sleep. v5: carrying limits, drop/pickup, crafting, facilities. v6: professions (skills, knowledge, gear), food poisoning, first aid, bearings. v7: explored map, viewpoints, tripping/sprain. v8: attributes (carry, drain, trip, work time, identification), free skill points. v9: traits. v10: injuries by body part (sprain/cut/bruise, bleeding, slower walking/handwork). v11: untreated water risk, fill/boil. v12: expedition camp search. v13: backpack storage. v14: perception (dark reach, smoke cue). v15: branch bed. v16: perishable fruit, drying. v17: wound infection. v18: profession gear effects (rope, forage kit, bandage). v19: worn gear slots (pack works worn, gloves, boots). v20: fibre from bushes (cutting tool), cordage. v21: tool wear (sharp stones break). v22: flashlight. v23: fruit regrows. v24: pick-up stones no longer block walking. v25: night reach fades with distance from a lit fire; small things are seen (and targeted) only ahead and in light. v26: fires must be lit (match or bow drill). v27: weather (rain/storm: fires, wetness). v28: catching rain. v29: chill (wet at night/storm), hypothermia. v30: danger also stops long (compressed) work. v31: a nearly full body drinks half a bottle. v32: leeches, boars (charge, hunting with a spear), raw meat and cooking; the rescue confirm is never compressed. v33: fords swell after storms. v34: rain gear. v35: monkeys raid food piles, caches guard them. v36: snake bites when gathering in bushes. v37: an injured expedition mate (aid, death, belongings). v38: boar signs before an encounter. v39: storms wash things up on fords and beaches. v40: AIR scenario (start by the crash wreck, hurt; wreck search); hunt skill and tracking knowledge. v41: MIL special mode (no timer until a radio call from high ground). v42: fishing. v43: bottles fill and drink in quarters (drink only what the body needs); rain is caught by an installed collector, not a held bottle. v54: tides; clams dug at low tide. v55: climbing palms for coconuts. v56: mosquito fever by water at night. v57: storm waves take piles left on the beach. v58: hard starts with a bruised leg. v59: lightning on high ground in a storm. v60: stars give the bearing on a clear night (navigation 1+). v61: crows circle over the dead mate. v62: fishing from the beach. v63: torches (a burning one keeps boars off). v64: sea turtles lay eggs on the beach at night. v65: sleeping at the water's edge at high tide soaks you. v66: fish traps. */
+export const RULES_VERSION = 66;
+/** Bump when item/entity definitions (ids, meaning) change. v2: typed item ids (fruit -> fruit_unknown), POI kinds. v3: food/drink values. v4: sharp stone, recipes, facilities. v5: two fruit species, starting gear, professions. v6: bottles (empty/raw/boiled). v7: expedition camp, its loot table. v8: backpack. v9: branch bed. v10: perishable fruit, dried fruit. v11: rope, forage kit, bandage. v12: wear slots, gloves, boots. v13: fibre, cordage, bush gathering. v14: sharp stone break chance. v15: flashlight. v16: fruit regrowth time. v17: matches, ignition. v18: weather odds, wetness. v19: rain catch time; boiled bottle reads as clean water. v20: chill rates. v21: half bottles. v22: palm, survey-facility landmarks (setting). v23: spear, meat, boar, leech values. v24: flood time. v25: poncho, leaf cape, jungle hat. v26: cache, monkey odds. v27: snake odds. v28: expedition mate. v29: boar sign distance. v30: storm wash-up (DRIFT). v31: radio, fishing line, fish. v32: bottle quarters, rain collector. v33: clams, tide. v34: coconut. v35: torch. v36: turtle egg. v37: fish trap. */
+export const CONTENT_VERSION = 37;
 /** Only the 20-minute day is implemented and validated (GDD G03; fixed for P1, decision 2026-12-05). */
 export const SUPPORTED_DAY_MINUTES = [20] as const;
 /** Base walking speed, world px per real second (P0 movement model). */
@@ -76,7 +76,7 @@ export type RescueState = { phase: 'unrequested' | 'waiting' | 'window' | 'over'
 export type Placed =
   | { id: string; kind: 'pile'; x: number; y: number; item: ItemId; n: number; /** Perishable items only: gathered-at ms per unit, oldest first. */ ages?: number[] }
   | { id: string; kind: 'campfire'; x: number; y: number; fuelUntilMs: number; /** Wood laid and never lit: the first lighting needs no extra fuel. */ ready?: true }
-  | { id: string; kind: 'shelter' | 'bed' | 'cache'; x: number; y: number }
+  | { id: string; kind: 'shelter' | 'bed' | 'cache' | 'trap'; x: number; y: number }
   /** rainMs: rain caught so far, in rain-ms (FACILITIES.collector.rainMsPerQ per quarter bottle), capped at capQ quarters. */
   | { id: string; kind: 'collector'; x: number; y: number; rainMs: number };
 export type OutcomeKind = 'rescued' | 'failed' | 'dead' | 'abandoned';
@@ -166,6 +166,7 @@ export function startingGear(c: RunConfig): Bag {
 }
 /** [임시] The rescue craft over the site is heard this far while the window is open. */
 const RESCUE_HEAR_TILES = 40;
+const TRAP_WATER = ['water', 'ford', 'sea'];
 const DIRECTIONS = ['동쪽', '북동쪽', '북쪽', '북서쪽', '서쪽', '남서쪽', '남쪽', '남동쪽'];
 export function newState(world: World, runId?: string, professionId: ProfessionId = 'guide', character?: Character): State {
   const openMs = RESCUE_WAIT_MS, closeMs = openMs + RESCUE_WINDOW_MS;
@@ -625,7 +626,7 @@ export class Simulation {
     if (sky !== 'storm' && this.weather(s.elapsedMs + STORM_WARN_MS) === 'storm' && this.weather(s.elapsedMs - ms + STORM_WARN_MS) !== 'storm') messages.push('하늘이 검게 내려앉고 바람이 거세진다. 한 시간 안에 폭우가 온다. 쉼터와 불을 챙기고 높은 곳에서는 내려가야 한다.', `“${VOICE[s.config.professionId].storm}”`);
     if (this.lowTide() && !this.lowTide(s.elapsedMs - ms) && this.shore()) messages.push('물이 빠지기 시작했다. 모래밭에서 조개를 캘 수 있다.');
     messages.push(...this.rain(sky, ms));
-    if (Math.floor(s.elapsedMs / 3_600_000) !== Math.floor((s.elapsedMs - ms) / 3_600_000)) messages.push(...this.monkeys(), ...this.raid(mode), ...this.branchFall(), ...this.lightning(), ...this.bites(), ...this.turtle(), ...this.floodTide(mode));
+    if (Math.floor(s.elapsedMs / 3_600_000) !== Math.floor((s.elapsedMs - ms) / 3_600_000)) messages.push(...this.monkeys(), ...this.raid(mode), ...this.branchFall(), ...this.lightning(), ...this.bites(), ...this.turtle(), ...this.floodTide(mode), ...this.traps());
     if ((s.mate === 'unheard' || s.mate === 'heard') && s.elapsedMs >= MATE.lastsMs) s.mate = 'dead'; // unfound in time: no news reaches the player
     for (const [key, at] of Object.entries(s.regrowAt)) if (at <= s.elapsedMs) {
       const [chunk, id] = key.split('|');
@@ -1008,6 +1009,18 @@ export class Simulation {
     this.cancel();
     return ['밀물이 발밑까지 차올라 흠뻑 젖은 채 잠이 깼다. 물가에서 조금 떨어져 자야 한다.'];
   }
+  /** Each game hour every trap by the water may catch a fish, left as a pile beside it (run RNG keyed by trap and hour). */
+  private traps(): string[] {
+    const s = this.state, hour = Math.floor(s.elapsedMs / 3_600_000), f = FACILITIES.trap, out: string[] = [];
+    for (const p of Object.values(s.placed).flat()) {
+      if (p.kind !== 'trap' || !this.nearTerrain(TRAP_WATER, 1, p.x, p.y) || random(s.config.seed, s.config.runId, 'trap', p.id, hour) >= f.chance) continue;
+      const pile = this.placedNear(p.x, p.y + 12, 6).find((q): q is Extract<Placed, { kind: 'pile' }> => q.kind === 'pile' && q.item === 'fish_raw');
+      if (pile && pile.n >= f.maxPile) continue;
+      if (pile) { pile.n++; pile.ages = [...(pile.ages ?? []), s.elapsedMs]; } else this.addPlaced({ id: `pile:${s.nextSeq++}`, kind: 'pile', x: p.x, y: p.y + 12, item: 'fish_raw', n: 1, ages: [s.elapsedMs] });
+      if (dist(s, p) < 10 * TILE) out.push('통발에 물고기가 걸렸다.');
+    }
+    return out;
+  }
   /** A night hour on the beach: a sea turtle may come up and lay eggs a few steps away (run RNG). */
   private turtle(): string[] {
     const s = this.state;
@@ -1386,7 +1399,7 @@ export class Simulation {
     if (short.length || !pickInputs(s.bag, r.inputs)) return `재료가 모자란다: ${short.join(', ') || '재료 조합'}`;
     const tool = r.tools.find(t => !hasTool(s.bag, t));
     if (tool) return `${TAG_LABEL[tool]}가 필요하다.`;
-    if ('facility' in r.make) return this.placeProblem();
+    if ('facility' in r.make) return this.placeProblem(r.make.facility);
     return '';
   }
   /** Facilities go one step ahead of the player (facing direction), so the character never stands inside one. */
@@ -1395,9 +1408,10 @@ export class Simulation {
     return { x: Math.round(s.x + Math.cos(a) * 26), y: Math.round(s.y + Math.sin(a) * 26) };
   }
   /** Open dry ground in front, clear of obstacles, water and other facilities. */
-  private placeProblem(): string {
+  private placeProblem(kind?: FacilityKind): string {
     const at = this.placeSpot(), t = this.world.terrain(Math.floor(at.x / TILE), Math.floor(at.y / TILE));
     if (!['forest', 'clearing', 'ridge', 'sand'].includes(t) || this.world.blocked(at.x, at.y, this.state.removed)) return '앞이 막혀 있다. 마른 평지를 바라보고 만들어야 한다.';
+    if (kind === 'trap' && !this.nearTerrain(TRAP_WATER, 1, at.x, at.y)) return '물가 바로 옆을 바라보고 놓아야 한다.';
     if (this.placedNear(at.x, at.y, TILE * 2).some(p => p.kind !== 'pile')) return '다른 시설과 너무 가깝다.';
     return '';
   }

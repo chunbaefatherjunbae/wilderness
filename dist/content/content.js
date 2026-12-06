@@ -85,7 +85,9 @@ export const FACILITIES = {
     // [임시] P3 animals 2nd: piles within radiusTiles of a cache are safe from monkeys (no inventory of its own).
     cache: { label: '보관함', radiusTiles: 1.5, sleepQuality: 1 },
     // [임시 2026-12-06] Installed rain catch: fills while it rains (storm twice as fast), holds capQ quarters; fill a bottle beside it.
-    collector: { label: '빗물 받이', radiusTiles: 1.5, sleepQuality: 1, capQ: 8, rainMsPerQ: 600_000 }
+    collector: { label: '빗물 받이', radiusTiles: 1.5, sleepQuality: 1, capQ: 8, rainMsPerQ: 600_000 },
+    // [임시 2026-12-06] Fish trap: set at the water's edge; each game hour it may catch a fish (a pile beside it, up to maxPile).
+    trap: { label: '통발', radiusTiles: 1, sleepQuality: 1, chance: .12, maxPile: 3 }
 };
 export const RECIPES = {
     sharp_stone: { id: 'sharp_stone', label: '뗀석기', skill: 'crafting', inputs: [{ tag: 'stone', n: 2 }], tools: [], durationMs: 600_000, make: { item: 'sharp_stone' } },
@@ -97,6 +99,7 @@ export const RECIPES = {
     fishing_line: { id: 'fishing_line', label: '낚싯줄', skill: 'crafting', inputs: [{ tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 900_000, make: { item: 'fishing_line' } },
     leaf_cape: { id: 'leaf_cape', label: '잎 망토', skill: 'crafting', inputs: [{ tag: 'fiber', n: 4 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { item: 'leaf_cape' } },
     cache: { id: 'cache', label: '보관함', skill: 'building', inputs: [{ tag: 'wood', n: 6 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { facility: 'cache' } },
+    trap: { id: 'trap', label: '통발', skill: 'building', inputs: [{ tag: 'wood', n: 2 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 900_000, make: { facility: 'trap' } },
     torch: { id: 'torch', label: '횃불', skill: 'crafting', inputs: [{ tag: 'wood', n: 1 }, { tag: 'fiber', n: 1 }], tools: [], durationMs: 600_000, make: { item: 'torch_wood' } },
     collector: { id: 'collector', label: '빗물 받이', skill: 'building', inputs: [{ tag: 'wood', n: 3 }, { tag: 'fiber', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'collector' } }
 };
@@ -126,6 +129,7 @@ export const ENTITIES = {
     bed: { label: '나뭇가지 잠자리', inspect: '땅에서 조금 띄워 엮은 잠자리다. 위에서 자면 덜 축축하다.' },
     mate: { label: '탐사대 동료', inspect: '습격 때 흩어진 우리 탐사대원이다.' },
     collector: { label: '빗물 받이', inspect: '나뭇가지 틀에 넓은 잎을 깔아 빗물이 고이게 했다.' },
+    trap: { label: '통발', inspect: '나뭇가지와 끈으로 엮은 통발이다. 물고기가 걸리면 곁에 꺼내 둔다.' },
     cache: { label: '보관함', inspect: '나뭇가지를 엮어 끈으로 묶은 상자다. 곁에 내려놓은 물건은 원숭이가 가져가지 못한다.' }
 };
 /** [임시] Picking up a dropped pile and adding wood to a fire, in game ms. */

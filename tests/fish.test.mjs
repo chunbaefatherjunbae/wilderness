@@ -51,3 +51,21 @@ test('fisher is offered, its line is real; a line is crafted from cordage with a
   sim.devGive('branch', 2);
   assert.match(sim.beginSelf('dry', 'fish_raw'), /가까이에서 구울 수 있다/);
 });
+
+test('fish trap: set at the water edge it fills a fish pile beside it, never past maxPile; away from water it cannot be placed', async () => {
+  const { FACILITIES } = await import('../dist/content/content.js');
+  const { chunkKeyAt, TILE } = await import('../dist/world/world.js');
+  const { s, sim } = atWater('trap', 'fisher');
+  s.bag = { branch: 2, cordage: 1 };
+  const far = newState(world, 'trap-far', 'fisher'), fsim = new Simulation(world, far);
+  far.bag = { branch: 2, cordage: 1 };
+  if (!fsim.nearTerrain(['water', 'ford', 'sea'], 2)) assert.equal(fsim.craftProblem('trap'), '물가 바로 옆을 바라보고 놓아야 한다.');
+  const trap = { id: `trap:${s.nextSeq++}`, kind: 'trap', x: s.x, y: s.y };
+  assert.ok(sim.nearTerrain(['water', 'ford', 'sea'], 1, trap.x, trap.y));
+  s.placed = { [chunkKeyAt(trap.x, trap.y)]: [trap] };
+  const out = sim.devSkip(48 * 3_600_000, true);
+  const piles = Object.values(s.placed).flat().filter(p => p.kind === 'pile' && p.item === 'fish_raw');
+  assert.ok(out.includes('통발에 물고기가 걸렸다.'));
+  assert.ok(piles.length >= 1 && piles.every(p => p.n <= FACILITIES.trap.maxPile), JSON.stringify(piles));
+  assert.ok(validState(s));
+});

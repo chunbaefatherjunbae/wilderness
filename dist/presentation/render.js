@@ -252,6 +252,14 @@ function sprite(e) {
                     if (e.variant)
                         p('#7b9c92', 14, 18, 21, 2);
                     break;
+                case 'trap':
+                    // Fish trap: a woven cone of sticks lashed with cord, lying at the water's edge.
+                    p('#22301f', 8, 32, 32, 4);
+                    for (let i = 0; i < 5; i++)
+                        p(i % 2 ? '#6e563a' : '#8b7755', 10 + i * 2, 18 + i, 26 - i * 4, 3);
+                    p('#c9b98f', 18, 18, 2, 14);
+                    p('#c9b98f', 28, 19, 2, 12);
+                    break;
                 case 'rescue':
                     // Signal marker: pole with an orange panel and a stone ring (readable from a distance, ART_GUIDE contrast).
                     p('#2b362a', 8, 31, 32, 5);

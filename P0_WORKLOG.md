@@ -668,3 +668,4 @@
 - 바다거북 `TURTLE`, `Simulation.turtle()`(밤 시간당 굴림), 아이템 `turtle_egg`, 도감 21. RULES 64, CONTENT 36. 테스트 181.
 - 극한 정보 범위: `roughly()`가 극한에서 어림말로(HUD·현황·경고). 규칙 변화 없음.
 - 밀물 잠 `Simulation.floodTide()`(잠·밀물·바다 1칸). RULES 65. 테스트 182.
+- 통발 `FACILITIES.trap`, 제작법 `trap`, `Simulation.traps()`(시간당, 생선 더미), 배치 검사 `placeProblem(kind)`, 그림 코드 스프라이트, 저장 id 정규식에 trap. RULES 66, CONTENT 37. 테스트 183, E2E 117 통과.
