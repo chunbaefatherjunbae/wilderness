@@ -29,7 +29,7 @@ const setPref = (k: string, on: boolean) => {
 let devMode = pref('dev'), flip = pref('flip'), turned = false;
 const renderer = new Renderer(el<HTMLCanvasElement>('world'), new URLSearchParams(location.search).get('art'));
 /** What carried gear does (bag notes; the rules live in simulation/content). */
-const ITEM_NOTE: Partial<Record<ItemId, string>> = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어진다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', cordage: '로프처럼 가지고 있으면 시설을 더 빨리 짓는다.', fiber: '세 묶음으로 노끈을 꼴 수 있다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.' };
+const ITEM_NOTE: Partial<Record<ItemId, string>> = { backpack: '등에 메면 가방 부피와 편한 무게가 늘어난다.', gloves: '끼고 있으면 돌을 깨다 손을 베일 위험이 줄어든다.', boots: '신고 있으면 험한 땅에서 덜 넘어지고 거머리가 덜 붙는다.', rope: '가지고 있으면 시설을 더 빨리 짓는다.', cordage: '로프처럼 가지고 있으면 시설을 더 빨리 짓는다.', fiber: '세 묶음으로 노끈을 꼴 수 있다.', forage_kit: '가지고 있으면 채집이 빨라진다.', bandage: '베인 상처를 감아 피를 멎게 하고 곪지 않게 한다.', poncho: '입고 있으면 비에 훨씬 덜 젖는다.', leaf_cape: '두르고 있으면 비에 덜 젖는다.', jungle_hat: '쓰고 있으면 비에 조금 덜 젖는다.', spear: '멧돼지를 사냥할 수 있다. 실패하면 달려든다.', meat_raw: '불에 구워 먹어야 안전하다.' };
 const pad = (n: number) => String(n).padStart(2, '0');
 const formatDuration = (d: Duration) => `${d.days}일 ${d.hours}시간 ${d.minutes}분`;
 const formatClock = (s: State, ms: number) => {

@@ -2,7 +2,7 @@
 import type { Kind } from '../world/world.js';
 import type { SkillId } from './professions.js';
 
-export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked';
+export type ItemId = 'branch' | 'stone' | 'fruit_red' | 'fruit_yellow' | 'sharp_stone' | 'compass' | 'knife' | 'field_guide' | 'first_aid_kit' | 'bottle' | 'bottle_raw' | 'bottle_boiled' | 'bottle_raw_half' | 'bottle_boiled_half' | 'backpack' | 'fruit_red_dried' | 'fruit_yellow_dried' | 'rope' | 'forage_kit' | 'bandage' | 'gloves' | 'boots' | 'fiber' | 'cordage' | 'flashlight' | 'matches' | 'spear' | 'meat_raw' | 'meat_cooked' | 'poncho' | 'leaf_cape' | 'jungle_hat';
 /** Body slots for worn gear (GDD G06). Only some have items yet. */
 export type Slot = 'head' | 'face' | 'body' | 'legs' | 'hands' | 'feet' | 'waist' | 'back';
 export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', body: '상의', legs: '하의', hands: '손', feet: '발', waist: '허리', back: '등' };
@@ -11,7 +11,7 @@ export type FoodDef = { energyMs: number; waterMs: number; durationMs: number; /
 /** returns: the container left after consuming (a bottle stays a bottle: one item, never created or lost). */
 /** pack: storage gear (GDD G06) - extra bag volume and comfortable mass while carried; only the best one counts. */
 /** spoilMs: perishable - each unit spoils this long after it was gathered (State.ages). dried/from: drying at a fire swaps a fresh unit for its dried form. */
-export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId; pack?: { volumeMl: number; comfortG: number }; /** Worn in this slot (State.worn): its mass still counts, its volume does not; effects need it worn. */ wear?: Slot; /** Tool wear: chance to break each time it is used as a tool. */ breakChance?: number; spoilMs?: number; dried?: ItemId; from?: ItemId; /** A full bottle: when the body needs half of it or less, drinking leaves this half bottle instead. */ half?: ItemId };
+export type ItemDef = { id: ItemId; label: string; massG: number; volumeMl: number; tags: readonly string[]; food?: FoodDef; returns?: ItemId; pack?: { volumeMl: number; comfortG: number }; /** Worn in this slot (State.worn): its mass still counts, its volume does not; effects need it worn. */ wear?: Slot; /** Tool wear: chance to break each time it is used as a tool. */ breakChance?: number; spoilMs?: number; dried?: ItemId; from?: ItemId; /** Worn: share of rain it keeps off (wetting x (1 - rainproof)). */ rainproof?: number; /** A full bottle: when the body needs half of it or less, drinking leaves this half bottle instead. */ half?: ItemId };
 /** [임시] Masses/volumes are P1 placeholders (ROADMAP: provisional in P1, tuned in P2/P5). */
 export const ITEMS: Record<ItemId, ItemDef> = {
   branch: { id: 'branch', label: '나뭇가지', massG: 300, volumeMl: 600, tags: ['wood', 'fuel'] },
@@ -36,6 +36,10 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   // [임시] Worn protection (WEAR): gloves guard the hands, boots steady the feet.
   gloves: { id: 'gloves', label: '작업 장갑', massG: 120, volumeMl: 200, tags: ['wear'], wear: 'hands' },
   boots: { id: 'boots', label: '등산화', massG: 1100, volumeMl: 2500, tags: ['wear'], wear: 'feet' },
+  // [임시] Rain gear (P3 weather): worn, it keeps part of the rain off; the shares multiply.
+  poncho: { id: 'poncho', label: '판초 우의', massG: 400, volumeMl: 600, tags: ['wear'], wear: 'body', rainproof: .7 },
+  leaf_cape: { id: 'leaf_cape', label: '잎 망토', massG: 700, volumeMl: 1500, tags: ['wear'], wear: 'body', rainproof: .4 },
+  jungle_hat: { id: 'jungle_hat', label: '정글 모자', massG: 120, volumeMl: 400, tags: ['wear'], wear: 'head', rainproof: .15 },
   // [임시] Profession gear (P2): rope speeds building (GEAR.cord), a forage kit speeds gathering (GEAR.forage),
   // bandages dress cuts only (stop bleeding, clean against infection) and leave illness alone.
   // [임시] Property crafting (P2): fibre cut from a bush, twisted into cordage that serves as a cord like rope.
@@ -70,7 +74,7 @@ export const FACILITIES = {
   // [임시] P2 camp facility: a raised bed of branches keeps you off the wet ground.
   bed: { label: '나뭇가지 잠자리', radiusTiles: 1, sleepQuality: 1.2 }
 } as const;
-export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter' | 'bed' | 'cordage' | 'spear';
+export type RecipeId = 'sharp_stone' | 'campfire' | 'shelter' | 'bed' | 'cordage' | 'spear' | 'leaf_cape';
 /**
  * Role-based recipes (GDD G06): inputs name a tag, so any item with that tag can serve; tools are needed, not consumed.
  * [임시] P1 minimal set. Ignition for the campfire is not modelled yet (starting gear is decided in M5).
@@ -82,7 +86,8 @@ export const RECIPES: Record<RecipeId, RecipeDef> = {
   shelter: { id: 'shelter', label: '간이 쉼터', skill: 'building', inputs: [{ tag: 'wood', n: 8 }], tools: ['cutting'], durationMs: 2_400_000, make: { facility: 'shelter' } },
   bed: { id: 'bed', label: '나뭇가지 잠자리', skill: 'building', inputs: [{ tag: 'wood', n: 4 }], tools: [], durationMs: 1_200_000, make: { facility: 'bed' } },
   cordage: { id: 'cordage', label: '노끈', skill: 'crafting', inputs: [{ tag: 'fiber', n: 3 }], tools: [], durationMs: 1_800_000, make: { item: 'cordage' } },
-  spear: { id: 'spear', label: '나무창', skill: 'crafting', inputs: [{ tag: 'wood', n: 1 }, { tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 1_200_000, make: { item: 'spear' } }
+  spear: { id: 'spear', label: '나무창', skill: 'crafting', inputs: [{ tag: 'wood', n: 1 }, { tag: 'cord', n: 1 }], tools: ['cutting'], durationMs: 1_200_000, make: { item: 'spear' } },
+  leaf_cape: { id: 'leaf_cape', label: '잎 망토', skill: 'crafting', inputs: [{ tag: 'fiber', n: 4 }, { tag: 'cord', n: 1 }], tools: [], durationMs: 1_800_000, make: { item: 'leaf_cape' } }
 };
 export const TAG_LABEL: Record<string, string> = { stone: '돌', fuel: '땔감', wood: '나무 재료', cutting: '자르는 도구', fiber: '식물 섬유', cord: '끈' };
 export type EntityDef = { label: string; inspect: string; collect?: { item: ItemId; durationMs: number; skill?: SkillId; /** Tool tag the gathering needs (the tool is kept). */ tool?: string; /** Comes back this long after gathering (game ms). */ regrowMs?: number }; drink?: { waterMs: number; durationMs: number } };
@@ -137,7 +142,7 @@ export const IGNITE = { matchMs: 60_000, drillMs: 1_800_000, drillBase: .35, dri
 /** [임시] P1 minimal rescue-confirm action (TDD T06: final rule in P4). 10 game minutes. */
 export const RESCUE_CONFIRM_MS = 600_000;
 /** [임시] Searching the expedition camp once (P2-M5): 30 game min; each item rolled once per run (seed + runId). */
-export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }, { item: 'gloves', chance: .5 }, { item: 'boots', chance: .4 }, { item: 'flashlight', chance: .4 }, { item: 'matches', chance: .6, n: 8 }] as readonly { item: ItemId; chance: number; n?: number }[] };
+export const BASECAMP = { searchMs: 1_800_000, loot: [{ item: 'backpack', chance: .5 }, { item: 'bottle', chance: .8 }, { item: 'first_aid_kit', chance: .6 }, { item: 'knife', chance: .5 }, { item: 'compass', chance: .4 }, { item: 'field_guide', chance: .3 }, { item: 'rope', chance: .3 }, { item: 'bandage', chance: .5 }, { item: 'gloves', chance: .5 }, { item: 'boots', chance: .4 }, { item: 'flashlight', chance: .4 }, { item: 'matches', chance: .6, n: 8 }, { item: 'poncho', chance: .4 }, { item: 'jungle_hat', chance: .4 }] as readonly { item: ItemId; chance: number; n?: number }[] };
 /** [임시] Food poisoning (GDD G05 delayed symptom): onset 2-6 game h after eating, 12 h of illness per fruit. */
 export const POISON = { onsetMinMs: 2 * 3_600_000, onsetMaxMs: 6 * 3_600_000, sickMs: 12 * 3_600_000 };
 /**

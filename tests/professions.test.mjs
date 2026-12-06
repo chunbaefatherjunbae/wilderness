@@ -33,11 +33,11 @@ test('starting gear: fixed per run, only implemented items, plausible rates', ()
   let compass = 0;
   for (let i = 0; i < 300; i++) {
     const bag = startingGear(newConfig('profession', `run-${i}`, 'guide'));
-    assert.ok(Object.keys(bag).every(k => ['compass', 'knife', 'bottle', 'backpack', 'rope', 'matches'].includes(k)), JSON.stringify(bag));
+    assert.ok(Object.keys(bag).every(k => ['compass', 'knife', 'bottle', 'backpack', 'rope', 'matches', 'poncho'].includes(k)), JSON.stringify(bag));
     compass += bag.compass ?? 0;
   }
   assert.ok(compass > 300 * .55 && compass < 300 * .85, `compass ${compass}/300`);
-  for (let i = 0; i < 50; i++) assert.ok(Object.keys(startingGear(newConfig('profession', `run-${i}`, 'botanist'))).every(k => k === 'field_guide' || k === 'bottle' || k === 'forage_kit'));
+  for (let i = 0; i < 50; i++) assert.ok(Object.keys(startingGear(newConfig('profession', `run-${i}`, 'botanist'))).every(k => k === 'field_guide' || k === 'bottle' || k === 'forage_kit' || k === 'jungle_hat'));
   const { s } = run('medic');
   assert.ok(validState(s));
   assert.equal(s.config.scenarioId, 'EXP');

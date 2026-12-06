@@ -120,3 +120,25 @@ test('fords swell in a storm and for 3 h after: no wading in, but one in the wat
   for (let i = 0; i < 90 && world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) !== 'ford'; i++) sim.tick(1, 0);
   assert.equal(world.terrain(Math.floor(s.x / TILE), Math.floor(s.y / TILE)), 'ford', 'wades in once the water is down');
 });
+
+test('rain gear: a worn poncho keeps most rain off, hat and cape less; shares multiply; a leaf cape is crafted from fibre', async () => {
+  const { ITEMS } = await import('../dist/content/content.js');
+  const soak = worn => {
+    const { s, sim } = run('gear');
+    const t = when(sim, 'rain');
+    Object.assign(s, { elapsedMs: t, events: s.events.filter(e => e.at > t), worn, wet: 0, placed: {} });
+    sim.devSkip(H, true);
+    return s.wet;
+  };
+  const bare = soak({}), poncho = soak({ body: 'poncho' }), both = soak({ body: 'poncho', head: 'jungle_hat' });
+  assert.ok(bare > 0);
+  assert.ok(Math.abs(poncho - bare * (1 - ITEMS.poncho.rainproof)) <= bare * .02, `${poncho} vs ${bare}`);
+  assert.ok(both < poncho);
+  const { s, sim } = run('cape');
+  s.bag = { fiber: 4, cordage: 1 };
+  assert.equal(sim.craftProblem('leaf_cape'), '');
+  sim.beginSelf('craft', 'leaf_cape');
+  while (s.action) sim.compress(1e9);
+  assert.deepEqual(s.bag, { leaf_cape: 1 });
+  assert.ok(validState(s));
+});

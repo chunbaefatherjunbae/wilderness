@@ -514,7 +514,7 @@ export class Renderer {
   }
   private syncPlaced(sim: Simulation) {
     const scene = this.scene!, s = sim.state, seen = new Set<string>();
-    const look: Record<ItemId, Entity['kind']> = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile', bottle: 'pile', bottle_raw: 'pile', bottle_boiled: 'pile', bottle_raw_half: 'pile', bottle_boiled_half: 'pile', backpack: 'pile', fruit_red_dried: 'pile', fruit_yellow_dried: 'pile', rope: 'pile', forage_kit: 'pile', bandage: 'pile', gloves: 'pile', boots: 'pile', fiber: 'pile', cordage: 'pile', flashlight: 'pile', matches: 'pile', spear: 'pile', meat_raw: 'pile', meat_cooked: 'pile' };
+    const look: Record<ItemId, Entity['kind']> = { branch: 'branch', stone: 'stone', fruit_red: 'fruit_red', fruit_yellow: 'fruit_yellow', sharp_stone: 'pile', compass: 'pile', knife: 'pile', field_guide: 'pile', first_aid_kit: 'pile', bottle: 'pile', bottle_raw: 'pile', bottle_boiled: 'pile', bottle_raw_half: 'pile', bottle_boiled_half: 'pile', backpack: 'pile', fruit_red_dried: 'pile', fruit_yellow_dried: 'pile', rope: 'pile', forage_kit: 'pile', bandage: 'pile', gloves: 'pile', boots: 'pile', fiber: 'pile', cordage: 'pile', flashlight: 'pile', matches: 'pile', spear: 'pile', meat_raw: 'pile', meat_cooked: 'pile', poncho: 'pile', leaf_cape: 'pile', jungle_hat: 'pile' };
     for (const c of this.loaded.values()) for (const p of s.placed[c.key] ?? []) {
       seen.add(p.id);
       const kind = p.kind === 'pile' ? look[p.item] : p.kind, variant = p.kind === 'campfire' && sim.lit(p) ? 1 : 0, key = `placed:${kind}${variant}`;
