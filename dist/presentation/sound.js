@@ -110,11 +110,48 @@ export class Sound {
             voice('triangle', 230, 160, 0, 1.3, .7);
         }
     }
-    burst(freq, len, peak, pan) {
+    /** Short one-shots: work at hand, a crackle by the fire, getting hurt, a button tap. */
+    fx(kind) {
+        const ctx = this.ctx;
+        if (!ctx)
+            return;
+        if (kind === 'rustle') {
+            this.burst(3200, .3, .06, 0);
+            this.burst(2400, .25, .04, 0, .12);
+        }
+        else if (kind === 'knock') {
+            this.burst(260, .07, .18, 0);
+            this.burst(240, .07, .15, 0, .22);
+        }
+        else if (kind === 'splash')
+            this.burst(1800, .35, .1, 0);
+        else if (kind === 'crackle')
+            this.burst(2500 + Math.random() * 2500, .02, .05 + Math.random() * .05, Math.random() * .4 - .2);
+        else if (kind === 'tap')
+            this.burst(1500, .025, .05, 0);
+        else
+            this.tone(kind === 'gulp' ? 320 : 150, kind === 'gulp' ? 190 : 70, kind === 'gulp' ? .12 : .35, kind === 'gulp' ? .12 : .3, kind === 'gulp' ? 'sine' : 'square');
+        if (kind === 'hurt')
+            this.burst(180, .12, .25, 0);
+    }
+    tone(f0, f1, len, peak, type) {
+        const ctx = this.ctx, t = ctx.currentTime, o = ctx.createOscillator(), e = ctx.createGain(), lp = ctx.createBiquadFilter();
+        o.type = type;
+        lp.type = 'lowpass';
+        lp.frequency.value = 900;
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(f1, t + len);
+        e.gain.setValueAtTime(peak, t);
+        e.gain.exponentialRampToValueAtTime(.001, t + len);
+        o.connect(lp).connect(e).connect(this.master);
+        o.start(t);
+        o.stop(t + len + .02);
+    }
+    burst(freq, len, peak, pan, delay = 0) {
         const ctx = this.ctx, master = this.master;
         if (!ctx || !master || !this.noise)
             return;
-        const t = ctx.currentTime, src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), e = ctx.createGain(), p = ctx.createStereoPanner();
+        const t = ctx.currentTime + delay, src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), e = ctx.createGain(), p = ctx.createStereoPanner();
         src.buffer = this.noise;
         bp.type = 'bandpass';
         bp.frequency.value = freq;
