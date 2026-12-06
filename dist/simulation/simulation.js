@@ -585,6 +585,8 @@ export class Simulation {
         const hourAt = (t) => Math.floor((s.config.startMinuteOfDay + Math.floor(t / 60_000)) / 60);
         if (hourAt(s.elapsedMs) !== hourAt(s.elapsedMs - ms) && hourAt(s.elapsedMs) % 24 === TRIP.nightFrom)
             messages.push('해가 진다. 밤에는 멧돼지가 예민해지고 뱀과 발 헛디딤이 잦다. 불 곁이 안전하다.', ...(this.mosquitoes() ? ['물가에서 모기가 앵앵거린다. 모닥불 연기 곁이면 덜 문다.'] : []), `“${VOICE[s.config.professionId].night}”`);
+        if (hourAt(s.elapsedMs) !== hourAt(s.elapsedMs - ms) && hourAt(s.elapsedMs) % 24 === TRIP.nightTo && s.elapsedMs > ms)
+            messages.push('날이 밝았다.', `“${VOICE[s.config.professionId].dawn}”`);
         if (sky !== 'storm' && this.weather(s.elapsedMs + STORM_WARN_MS) === 'storm' && this.weather(s.elapsedMs - ms + STORM_WARN_MS) !== 'storm')
             messages.push('하늘이 검게 내려앉고 바람이 거세진다. 한 시간 안에 폭우가 온다. 쉼터와 불을 챙기고 높은 곳에서는 내려가야 한다.', `“${VOICE[s.config.professionId].storm}”`);
         if (this.lowTide() && !this.lowTide(s.elapsedMs - ms) && this.shore())
@@ -651,7 +653,7 @@ export class Simulation {
             const site = this.site();
             if (compressed(s.action))
                 this.cancel(); // the notice wakes the player
-            return [site ? `구조 통보: ${site.clue}` : '구조 통보: 접근 가능한 구조 지점을 찾지 못했다.'];
+            return [site ? `구조 통보: ${site.clue}` : '구조 통보: 접근 가능한 구조 지점을 찾지 못했다.', ...(site ? [`“${VOICE[s.config.professionId].rescue}”`] : [])];
         }
         if (event.type === 'poison') {
             // Delayed onset (GDD G05): stacks with earlier meals up to the cap. Danger wakes a sleeper via step().
