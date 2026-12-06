@@ -80,7 +80,7 @@ input::placeholder{color:#5e5840}
 [data-icon=thirst]::before{background-image:url(art/ui/thirst.png)}[data-icon=hunger]::before{background-image:url(art/ui/hunger.png)}[data-icon=fatigue]::before{background-image:url(art/ui/fatigue.png)}
 [data-icon=poison]::before{background-image:url(art/ui/poison.png)}[data-icon=temp]::before{background-image:url(art/ui/temp.png)}[data-icon=wet]::before{background-image:url(art/ui/wet.png)}
 [data-icon=hp]::before{background-image:url(art/ui/hp.png)}[data-icon=injury]::before{background-image:url(art/ui/injury.png)}
-#sleeping{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);background:var(--canvas);color:var(--ink);padding:8px 16px;font-size:13px;font-weight:700;box-shadow:var(--notch),4px 5px 0 0 #0000004d}
+#sleeping{position:absolute;top:24%;left:50%;transform:translate(-50%,-50%);background:var(--canvas);color:var(--ink);padding:8px 16px;font-size:13px;font-weight:700;box-shadow:var(--notch),4px 5px 0 0 #0000004d}
 .topright{display:flex;gap:10px;align-items:center;pointer-events:auto}
 #saveStatus:not([data-state=error]){display:none}
 #saveStatus{font-size:12px;font-weight:700;color:var(--bone);background:var(--blood);padding:6px 8px;box-shadow:var(--notch)}

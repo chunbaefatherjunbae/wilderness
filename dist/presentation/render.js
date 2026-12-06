@@ -4,6 +4,10 @@ import { TILE, CHUNK, CHUNKS, isRemoved } from '../world/world.js';
 import { random } from '../core/rng.js';
 import { FACILITIES, PERCEPTION, SMALL_THINGS } from '../content/content.js';
 import { cameraOrigin, targetZoom, viewFor } from './camera.js';
+import { overloaded } from '../simulation/inventory.js';
+import { walkFactor } from '../simulation/injury.js';
+/** Owner pack A-v3 action poses for what the explorer is doing (explorer outfit for every profession until per-job poses exist). */
+const ACT_POSE = { collect: 'gather', pickup: 'gather', search: 'gather', craft: 'gather', dry: 'gather', boil: 'gather', stoke: 'gather', ignite: 'gather', treat: 'gather', bandage: 'gather', aid: 'gather', fill: 'gather', fish: 'fish', rest: 'rest', sleep: 'sleep', drink: 'drink', eat: 'drink' };
 const tileColors = { forest: ['#364b32', '#40573a', '#30452f', '#536043'], clearing: ['#66704a', '#747d53', '#555f40', '#8a8257'], water: ['#426e70', '#527e7c', '#365e62', '#608d85'], ford: ['#6c8575', '#81927a', '#566f64', '#a5a58b'], mud: ['#62634a', '#74735a', '#51543c', '#848064'], rock: ['#6a7064', '#7a8072', '#555e54', '#92968a'], ridge: ['#727b5c', '#87906d', '#646d50', '#a1a186'], sea: ['#2c4d63', '#33576c', '#27455a', '#3d6478'], sand: ['#a39a72', '#b0a67c', '#958c66', '#bdb38a'] };
 function bitmap(w, h, paint) {
     const a = document.createElement('canvas');
@@ -619,8 +623,11 @@ export class Renderer {
             }
             const pose = `person:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 0}`;
             const pilot = this.pilotPerson && !walking && pose === PILOT_PERSON;
-            const woodlandPose = walking ? pose : `person:${s.facing}:idle`;
-            const woodland = this.woodland?.has(woodlandPose);
+            const side = s.facing >= 3 && s.facing <= 5 ? 'left' : 'right', job = `job:${s.config.professionId}:${s.facing}:${walking ? Math.floor(frame / 130) % 2 : 'idle'}`;
+            const act = s.action ? ACT_POSE[s.action.kind] : walking ? (walkFactor(s.injuries) < 1 ? 'injured' : overloaded(s.bag, sim.limits()) ? 'carry_walk' : undefined) : undefined;
+            const actPose = act && `act:${act}:${side}:${Math.floor(frame / (walking ? 130 : 450)) % 2}`;
+            const woodlandPose = [actPose, job, walking ? pose : `person:${s.facing}:idle`].find(k => k && this.woodland?.has(k)) ?? '';
+            const woodland = !!woodlandPose;
             this.player.setTexture(woodland ? WOODLAND : pilot ? PILOT : pose, woodland ? woodlandPose : pilot ? pose : undefined).setOrigin(0);
             const f = this.player.frame, ax = woodland ? f.pivotX * f.width : 12, ay = woodland ? f.pivotY * f.height : 31;
             this.player.setPosition(Math.round(p.x - ax), Math.round(p.y - ay)).setDepth(p.y);
@@ -630,7 +637,7 @@ export class Renderer {
             const mate = sim.mateSpot();
             if (mate) {
                 // The expedition mate: lying down (sitting up once tended), greyed when dead. Without the atlas art, the explorer figure turned on its side.
-                const up = s.mate === 'helped', pose = up ? 'mate:sit' : 'mate:down';
+                const up = s.mate === 'helped', pose = `${up ? 'mate:sit' : 'mate:down'}:${s.x < mate.x ? 'left' : 'right'}`; // faces the explorer
                 const im = this.mate ??= this.scene.add.image(0, 0, WOODLAND);
                 if (this.woodland?.has(pose))
                     im.setTexture(WOODLAND, pose).setOrigin(im.frame.pivotX, im.frame.pivotY).setAngle(0);

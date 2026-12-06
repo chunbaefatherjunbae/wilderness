@@ -37,6 +37,10 @@
 
 > Generate one isolated original SPRITE for a pixel-art rainforest survival game, of a realistic adult civilian field explorer standing at rest facing screen-down (south). IMPORTANT: orthographic TOP-DOWN three-quarter view looking downward at roughly a 55-degree depression angle, show substantially more top of short dark hair and shoulders/backpack than face, foreshorten the torso/legs naturally. Absolutely no eye-level portrait and no stylized big head; use realistically small head clustered within 4–5 logic pixels, narrow build, open space between planted hiking boots, arms at sides. Single 24 × 36 logical pixel frame, character around 14 pixels wide and 30 tall, rendered enlarged as strict flat pixel clusters with hard stepped edges, roughly 12 colors. Medium-light dusty khaki short-sleeved shirt, dark brown-grey trousers and boots, small olive backpack behind the shoulders, warm subdued skin. Soft upper-left lighting. Clear silhouette at 1×, transparent background, no gradients, no highlights outside the silhouette, no glow, no halo, no cast shadow, no other objects, no text, no weapon. The whole figure is visible.
 
+## 캐릭터 완성 묶음 A-v3 (소유자 제작, 2026-12-06, 현재 사용)
+- `art/source/owner_chars_a3/`: 직업 11종 전용 모습(8방향 × 정지·걷기 2), 탐험가 행동 7종(채집·낚시·휴식·수면·부상·마시기·짐 나르기, 좌우 2프레임), 동료(누움·앉음 좌우; 8방향 이동은 아직 미사용). 24×36, 바닥 기준점은 `anchors.json`.
+- 게임: 플레이어는 고른 직업 모습, 행동 중에는 탐험가 행동 자세(직업별 행동 자세가 생기기 전까지 [임시]). SpriteCook 동료 누움/앉음은 이 묶음으로 교체.
+
 ## Part 1 핵심 묶음 (소유자 제작, 2026-12-06, 현재 사용)
 
 [art/source/owner_part1](source/owner_part1)의 185장(탐사대원 8방향 서기·걷기 24×36, 지형 9종 32/64px 무늬 타일과 경계 덮개 48장, 나무 6·수풀 5·소품 5, 시설·지형지물 12종, 효과 30장, 12×12 UI 아이콘 16장, 미리보기 2장, `anchors.json`)은 프로젝트 소유자가 직접 만든 그림이다(사용자 확인 2026-12-06, "내가 만들었어"). [build-wilderness.mjs](direction/build-wilderness.mjs)가 아틀라스(`public/art/woodland.png/json`)로 묶고, UI 아이콘은 `public/art/ui`, 비·폭우 프레임은 `public/art/fx`로 복사한다. 파생은 좌우 반전과 열매 덤불의 약한 색 변형뿐. 쓰지 않는 것: 32px 무늬 타일(64px 타일의 사분면을 씀), 경계 덮개의 안쪽 모서리(corner_in, 두 변 조합으로 대신), 밤 어둠·손전등 빛(기존 시야 그림자가 규칙과 맞물려 있어 유지), 발자국·반짝임(붙일 자리 미정).

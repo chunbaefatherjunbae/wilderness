@@ -1,0 +1,8955 @@
+{
+  "project": "PROJECT WILDERNESS",
+  "package": "Complete Character Pack (Option A — 24x36 Base)",
+  "rules": {
+    "anti_aliasing": false,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "filter_mode": "Point / Nearest-Neighbor",
+    "pivot_convention": "0-indexed pixel coordinate [x, y] representing exact ground contact point for Y-sorting"
+  },
+  "counts": {
+    "explorer_8dir_move": 24,
+    "explorer_7actions_2frames_lr": 28,
+    "companion_8dir_move": 24,
+    "companion_lie_sit_lr": 4,
+    "jobs_11_x_8dir_move": 264,
+    "total_pngs": 344
+  },
+  "assets": {
+    "explorer/move/explorer_idle_south.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_01_south.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_02_south.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_idle_southeast.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_01_southeast.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_02_southeast.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_idle_east.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_01_east.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_02_east.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_idle_northeast.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_01_northeast.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_02_northeast.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_idle_north.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_01_north.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_02_north.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_idle_northwest.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_01_northwest.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_02_northwest.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_idle_west.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_01_west.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_02_west.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_idle_southwest.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_01_southwest.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/move/explorer_walk_02_southwest.png": {
+      "category": "explorer",
+      "character_id": "explorer",
+      "name_ko": "탐험가",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_idle_south.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_01_south.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_02_south.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_idle_southeast.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_01_southeast.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_02_southeast.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_idle_east.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_01_east.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_02_east.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_idle_northeast.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_01_northeast.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_02_northeast.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_idle_north.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_01_north.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_02_north.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_idle_northwest.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_01_northwest.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_02_northwest.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_idle_west.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_01_west.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_02_west.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_idle_southwest.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_01_southwest.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "companion/move/companion_walk_02_southwest.png": {
+      "category": "companion",
+      "character_id": "companion",
+      "name_ko": "동료",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_idle_south.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_01_south.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_02_south.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_idle_southeast.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_idle_east.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_01_east.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_02_east.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_idle_northeast.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_idle_north.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_01_north.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_02_north.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_idle_northwest.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_idle_west.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_01_west.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_02_west.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_idle_southwest.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/guide/guide_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "guide",
+      "name_ko": "탐사 가이드",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_idle_south.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_01_south.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_02_south.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_idle_southeast.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_idle_east.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_01_east.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_02_east.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_idle_northeast.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_idle_north.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_01_north.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_02_north.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_idle_northwest.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_idle_west.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_01_west.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_02_west.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_idle_southwest.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/botanist/botanist_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "botanist",
+      "name_ko": "식물학자",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_idle_south.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_01_south.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_02_south.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_idle_southeast.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_idle_east.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_01_east.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_02_east.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_idle_northeast.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_idle_north.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_01_north.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_02_north.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_idle_northwest.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_idle_west.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_01_west.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_02_west.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_idle_southwest.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/zoologist/zoologist_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "zoologist",
+      "name_ko": "동물학자",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_idle_south.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_01_south.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_02_south.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_idle_southeast.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_idle_east.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_01_east.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_02_east.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_idle_northeast.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_idle_north.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_01_north.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_02_north.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_idle_northwest.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_idle_west.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_01_west.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_02_west.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_idle_southwest.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/medic/medic_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "medic",
+      "name_ko": "탐사대 의료진",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_idle_south.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_01_south.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_02_south.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_idle_southeast.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_idle_east.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_01_east.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_02_east.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_idle_northeast.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_idle_north.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_01_north.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_02_north.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_idle_northwest.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_idle_west.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_01_west.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_02_west.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_idle_southwest.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/carpenter/carpenter_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "carpenter",
+      "name_ko": "목수",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_idle_south.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_01_south.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_02_south.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_idle_southeast.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_idle_east.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_01_east.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_02_east.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_idle_northeast.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_idle_north.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_01_north.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_02_north.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_idle_northwest.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_idle_west.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_01_west.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_02_west.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_idle_southwest.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/cook/cook_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "cook",
+      "name_ko": "요리사",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_idle_south.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_01_south.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_02_south.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_idle_southeast.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_idle_east.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_01_east.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_02_east.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_idle_northeast.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_idle_north.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_01_north.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_02_north.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_idle_northwest.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_idle_west.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_01_west.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_02_west.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_idle_southwest.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/fisherman/fisherman_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "fisherman",
+      "name_ko": "어부",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_idle_south.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_01_south.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_02_south.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_idle_southeast.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_idle_east.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_01_east.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_02_east.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_idle_northeast.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_idle_north.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_01_north.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_02_north.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_idle_northwest.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_idle_west.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_01_west.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_02_west.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_idle_southwest.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/hunter/hunter_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "hunter",
+      "name_ko": "사냥꾼",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_idle_south.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_01_south.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_02_south.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_idle_southeast.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_idle_east.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_01_east.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_02_east.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_idle_northeast.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_idle_north.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_01_north.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_02_north.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_idle_northwest.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_idle_west.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_01_west.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_02_west.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_idle_southwest.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/athlete/athlete_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "athlete",
+      "name_ko": "운동선수",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_idle_south.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_01_south.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_02_south.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_idle_southeast.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_idle_east.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_01_east.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_02_east.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_idle_northeast.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_idle_north.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_01_north.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_02_north.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_idle_northwest.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_idle_west.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_01_west.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_02_west.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_idle_southwest.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/unemployed/unemployed_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "unemployed",
+      "name_ko": "무직",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_idle_south.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "south",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_01_south.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "south",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_02_south.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "south",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_idle_southeast.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "southeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_01_southeast.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "southeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_02_southeast.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "southeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_idle_east.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "east",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_01_east.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "east",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_02_east.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "east",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_idle_northeast.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "northeast",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_01_northeast.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "northeast",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_02_northeast.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "northeast",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_idle_north.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "north",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_01_north.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "north",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_02_north.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "north",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_idle_northwest.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "northwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_01_northwest.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "northwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_02_northwest.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "northwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_idle_west.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "west",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_01_west.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "west",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_02_west.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "west",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_idle_southwest.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "southwest",
+      "state": "idle",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_01_southwest.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "southwest",
+      "state": "walk_01",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "jobs/soldier/soldier_walk_02_southwest.png": {
+      "category": "job",
+      "character_id": "soldier",
+      "name_ko": "군인(멀티캠)",
+      "direction": "southwest",
+      "state": "walk_02",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ],
+      "collider_hint": {
+        "type": "rect",
+        "offset": [
+          -4,
+          -4
+        ],
+        "size": [
+          8,
+          5
+        ]
+      }
+    },
+    "explorer/actions/explorer_gather_01_right.png": {
+      "category": "explorer_action",
+      "action": "gather",
+      "action_ko": "채집",
+      "frame": 1,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_gather_01_left.png": {
+      "category": "explorer_action",
+      "action": "gather",
+      "action_ko": "채집",
+      "frame": 1,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_gather_02_right.png": {
+      "category": "explorer_action",
+      "action": "gather",
+      "action_ko": "채집",
+      "frame": 2,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_gather_02_left.png": {
+      "category": "explorer_action",
+      "action": "gather",
+      "action_ko": "채집",
+      "frame": 2,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_fish_01_right.png": {
+      "category": "explorer_action",
+      "action": "fish",
+      "action_ko": "낚시",
+      "frame": 1,
+      "facing": "right",
+      "size": [
+        32,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        9,
+        34
+      ]
+    },
+    "explorer/actions/explorer_fish_01_left.png": {
+      "category": "explorer_action",
+      "action": "fish",
+      "action_ko": "낚시",
+      "frame": 1,
+      "facing": "left",
+      "size": [
+        32,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        22,
+        34
+      ]
+    },
+    "explorer/actions/explorer_fish_02_right.png": {
+      "category": "explorer_action",
+      "action": "fish",
+      "action_ko": "낚시",
+      "frame": 2,
+      "facing": "right",
+      "size": [
+        32,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        9,
+        34
+      ]
+    },
+    "explorer/actions/explorer_fish_02_left.png": {
+      "category": "explorer_action",
+      "action": "fish",
+      "action_ko": "낚시",
+      "frame": 2,
+      "facing": "left",
+      "size": [
+        32,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        22,
+        34
+      ]
+    },
+    "explorer/actions/explorer_rest_01_right.png": {
+      "category": "explorer_action",
+      "action": "rest",
+      "action_ko": "휴식",
+      "frame": 1,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_rest_01_left.png": {
+      "category": "explorer_action",
+      "action": "rest",
+      "action_ko": "휴식",
+      "frame": 1,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_rest_02_right.png": {
+      "category": "explorer_action",
+      "action": "rest",
+      "action_ko": "휴식",
+      "frame": 2,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_rest_02_left.png": {
+      "category": "explorer_action",
+      "action": "rest",
+      "action_ko": "휴식",
+      "frame": 2,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_sleep_01_right.png": {
+      "category": "explorer_action",
+      "action": "sleep",
+      "action_ko": "수면",
+      "frame": 1,
+      "facing": "right",
+      "size": [
+        36,
+        20
+      ],
+      "transparent": true,
+      "anchor": [
+        18,
+        16
+      ]
+    },
+    "explorer/actions/explorer_sleep_01_left.png": {
+      "category": "explorer_action",
+      "action": "sleep",
+      "action_ko": "수면",
+      "frame": 1,
+      "facing": "left",
+      "size": [
+        36,
+        20
+      ],
+      "transparent": true,
+      "anchor": [
+        18,
+        16
+      ]
+    },
+    "explorer/actions/explorer_sleep_02_right.png": {
+      "category": "explorer_action",
+      "action": "sleep",
+      "action_ko": "수면",
+      "frame": 2,
+      "facing": "right",
+      "size": [
+        36,
+        20
+      ],
+      "transparent": true,
+      "anchor": [
+        18,
+        16
+      ]
+    },
+    "explorer/actions/explorer_sleep_02_left.png": {
+      "category": "explorer_action",
+      "action": "sleep",
+      "action_ko": "수면",
+      "frame": 2,
+      "facing": "left",
+      "size": [
+        36,
+        20
+      ],
+      "transparent": true,
+      "anchor": [
+        18,
+        16
+      ]
+    },
+    "explorer/actions/explorer_injured_01_right.png": {
+      "category": "explorer_action",
+      "action": "injured",
+      "action_ko": "부상",
+      "frame": 1,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_injured_01_left.png": {
+      "category": "explorer_action",
+      "action": "injured",
+      "action_ko": "부상",
+      "frame": 1,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_injured_02_right.png": {
+      "category": "explorer_action",
+      "action": "injured",
+      "action_ko": "부상",
+      "frame": 2,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_injured_02_left.png": {
+      "category": "explorer_action",
+      "action": "injured",
+      "action_ko": "부상",
+      "frame": 2,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_drink_01_right.png": {
+      "category": "explorer_action",
+      "action": "drink",
+      "action_ko": "마시기",
+      "frame": 1,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_drink_01_left.png": {
+      "category": "explorer_action",
+      "action": "drink",
+      "action_ko": "마시기",
+      "frame": 1,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_drink_02_right.png": {
+      "category": "explorer_action",
+      "action": "drink",
+      "action_ko": "마시기",
+      "frame": 2,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_drink_02_left.png": {
+      "category": "explorer_action",
+      "action": "drink",
+      "action_ko": "마시기",
+      "frame": 2,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_carry_walk_01_right.png": {
+      "category": "explorer_action",
+      "action": "carry_walk",
+      "action_ko": "들고 걷기",
+      "frame": 1,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_carry_walk_01_left.png": {
+      "category": "explorer_action",
+      "action": "carry_walk",
+      "action_ko": "들고 걷기",
+      "frame": 1,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_carry_walk_02_right.png": {
+      "category": "explorer_action",
+      "action": "carry_walk",
+      "action_ko": "들고 걷기",
+      "frame": 2,
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "explorer/actions/explorer_carry_walk_02_left.png": {
+      "category": "explorer_action",
+      "action": "carry_walk",
+      "action_ko": "들고 걷기",
+      "frame": 2,
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "companion/states/companion_lie_right.png": {
+      "category": "companion_state",
+      "state": "lie",
+      "state_ko": "누움",
+      "facing": "right",
+      "size": [
+        38,
+        20
+      ],
+      "transparent": true,
+      "anchor": [
+        19,
+        16
+      ]
+    },
+    "companion/states/companion_lie_left.png": {
+      "category": "companion_state",
+      "state": "lie",
+      "state_ko": "누움",
+      "facing": "left",
+      "size": [
+        38,
+        20
+      ],
+      "transparent": true,
+      "anchor": [
+        19,
+        16
+      ]
+    },
+    "companion/states/companion_sit_right.png": {
+      "category": "companion_state",
+      "state": "sit",
+      "state_ko": "앉음",
+      "facing": "right",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    },
+    "companion/states/companion_sit_left.png": {
+      "category": "companion_state",
+      "state": "sit",
+      "state_ko": "앉음",
+      "facing": "left",
+      "size": [
+        24,
+        36
+      ],
+      "transparent": true,
+      "anchor": [
+        12,
+        34
+      ]
+    }
+  }
+}

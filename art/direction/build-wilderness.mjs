@@ -15,9 +15,17 @@ for (const dir of ['characters/explorer_8dir', 'nature/trees', 'nature/bushes', 
 for (const f of await readdir(new URL('tiles/64px_seamless/', pack))) images[f.replace('.png', '_64')] = (await readFile(new URL('tiles/64px_seamless/' + f, pack))).toString('base64');
 const anchorOf = {};
 for (const [k, v] of Object.entries(anchors)) if (v.anchor) anchorOf[k.split('/').pop().replace('.png', '')] = v.anchor;
+// Owner character pack A-v3 (2026-12-06): one look per profession (8 dirs x idle/2 walk), explorer action poses, the companion.
+const chars = new URL('../source/owner_chars_a3/', import.meta.url);
+for (const [k, v] of Object.entries(JSON.parse(await readFile(new URL('anchors.json', chars), 'utf8')).assets)) {
+  if (k.startsWith('companion/move/')) continue; // the mate never walks (yet)
+  const name = 'c3_' + k.split('/').pop().replace('.png', '');
+  images[name] = (await readFile(new URL(k, chars))).toString('base64');
+  anchorOf[name] = v.anchor;
+}
 // SpriteCook-generated temporary art (art/ASSETS.md) for what the pack does not cover yet.
 const cook = new URL('../source/spritecook/', import.meta.url);
-for (const f of ['wreck', 'boar', 'mate-lying', 'mate-sitting']) images['cook_' + f.replace('-', '_')] = (await readFile(new URL(f + '.png', cook))).toString('base64');
+for (const f of ['wreck', 'boar']) images['cook_' + f.replace('-', '_')] = (await readFile(new URL(f + '.png', cook))).toString('base64');
 await mkdir(new URL('ui/', out), { recursive: true });
 await mkdir(new URL('fx/', out), { recursive: true });
 for (const f of await readdir(new URL('ui_icons_12px/', pack))) if (f.endsWith('.png')) await copyFile(new URL('ui_icons_12px/' + f, pack), new URL('ui/' + f.replace('ui_', ''), out));
@@ -91,8 +99,10 @@ try {
       add(`entity:${key}0`, src[name], A(name));
     add('entity:wreck', mute(.85, .2)(src.cook_wreck), [48, 60]);
     add('animal:boar', src.cook_boar, [16, 18]);
-    add('mate:down', src.cook_mate_lying, [20, 14]);
-    add('mate:sit', src.cook_mate_sitting, [12, 27]); // the lowest row is one boot only
+    for (const side of ['left', 'right']) {
+      add(`mate:down:${side}`, src[`c3_companion_lie_${side}`], A(`c3_companion_lie_${side}`));
+      add(`mate:sit:${side}`, src[`c3_companion_sit_${side}`], A(`c3_companion_sit_${side}`));
+    }
     // Effects (translucent RGBA): anchored at their centre unless noted.
     const mid = img => [Math.floor(img.width / 2), Math.floor(img.height / 2)];
     for (const name of ['smoke_01', 'smoke_02', 'smoke_03', 'smoke_04', 'spark_01', 'spark_02', 'spark_03', 'spark_04', 'splash_01', 'splash_02', 'splash_03',
@@ -102,6 +112,12 @@ try {
     // Explorer: 8 directions x idle + two walking frames. Directions: 0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE.
     ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'].forEach((dir, d) =>
       [['idle', 'idle'], ['0', 'walk_01'], ['1', 'walk_02']].forEach(([pose, f]) => add(`person:${d}:${pose}`, src[`explorer_${dir}_${f}`], A(`explorer_${dir}_${f}`))));
+    // Profession looks (pack folder 'fisherman' is the game's 'fisher') and the explorer's action poses (left/right, 2 frames).
+    for (const [job, file] of [['guide'], ['botanist'], ['zoologist'], ['medic'], ['carpenter'], ['cook'], ['fisher', 'fisherman'], ['hunter'], ['athlete'], ['unemployed'], ['soldier']].map(([j, f]) => [j, f ?? j]))
+      ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'].forEach((dir, d) =>
+        [['idle', 'idle'], ['0', 'walk_01'], ['1', 'walk_02']].forEach(([pose, f]) => add(`job:${job}:${d}:${pose}`, src[`c3_${file}_${f}_${dir}`], A(`c3_${file}_${f}_${dir}`))));
+    for (const act of ['gather', 'fish', 'rest', 'sleep', 'injured', 'drink', 'carry_walk']) for (const side of ['left', 'right']) for (const n of [0, 1])
+      add(`act:${act}:${side}:${n}`, src[`c3_explorer_${act}_0${n + 1}_${side}`], A(`c3_explorer_${act}_0${n + 1}_${side}`));
     const used = cy + rowH;
     if (used > 1024) throw new Error(`atlas overflow: ${used}px > 1024`);
     const H = Math.ceil(used / 64) * 64, cut = canvas(1024, H).getContext('2d');
